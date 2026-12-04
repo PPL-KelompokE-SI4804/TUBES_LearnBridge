@@ -18,11 +18,11 @@ class PortalController extends Controller
         'materi' => ['table'=>'materials','roles'=>['admin','institusi','pelajar'],'title'=>'Materi','fields'=>['program_type'=>'Jenis program','program_id'=>'ID program','title'=>'Judul materi','body'=>'Deskripsi materi','source_url'=>'Tautan materi','attachment'=>'Berkas materi','position'=>'Urutan']],
         'pendaftaran' => ['table'=>'enrollments','roles'=>['admin','institusi','pelajar'],'title'=>'Pendaftaran','fields'=>['program_type'=>'Jenis program','program_id'=>'ID program','status'=>'Status']],
         'progres' => ['table'=>'material_progress','roles'=>['pelajar','admin'],'title'=>'Progres belajar','fields'=>['material_id'=>'ID materi','percent'=>'Persentase (0-100)','completed'=>'Selesai (0/1)']],
-        'catatan' => ['table'=>'material_notes','roles'=>['pelajar'],'title'=>'Catatan belajar','fields'=>['material_id'=>'ID materi','body'=>'Catatan']],
         'kuis' => ['table'=>'quizzes','roles'=>['admin','institusi','pelajar'],'title'=>'Kuis','fields'=>['material_id'=>'ID materi','title'=>'Judul','passing_score'=>'Nilai lulus']],
+        // PBI 15: modul catatan generik digantikan halaman khusus /catatan dan Ruang Belajar /materi/{id}.
         'soal' => ['table'=>'questions','roles'=>['admin','institusi'],'title'=>'Soal kuis','fields'=>['quiz_id'=>'ID kuis','prompt'=>'Pertanyaan','options'=>'Pilihan (pisahkan dengan |)','correct_option'=>'Nomor jawaban benar (mulai 0)','points'=>'Poin']],
-        'sertifikat' => ['table'=>'certificates','roles'=>['admin','pelajar'],'title'=>'Sertifikat','fields'=>['user_id'=>'ID pelajar','program_type'=>'Jenis program','program_id'=>'ID program']],
-        'bookmark' => ['table'=>'bookmarks','roles'=>['pelajar'],'title'=>'Bookmark','fields'=>['program_type'=>'Jenis program','program_id'=>'ID program']],
+        // PBI 14: modul sertifikat generik digantikan halaman khusus /admin/sertifikat (admin) dan /sertifikat-saya (pelajar).
+        // PBI 16: modul bookmark generik digantikan halaman khusus /bookmark tanpa input ID manual.
         'forum' => ['table'=>'discussions','roles'=>['admin','pelajar'],'title'=>'Diskusi forum','fields'=>['title'=>'Judul','body'=>'Isi diskusi']],
         'komentar' => ['table'=>'comments','roles'=>['pelajar','admin'],'title'=>'Komentar','fields'=>['discussion_id'=>'ID diskusi','body'=>'Isi komentar']],
         'ulasan' => ['table'=>'reviews','roles'=>['pelajar','admin'],'title'=>'Ulasan dan rating','fields'=>['program_type'=>'Jenis program','program_id'=>'ID program','rating'=>'Rating (1-5)','body'=>'Ulasan']],
@@ -70,7 +70,14 @@ class PortalController extends Controller
     {
         $user=DB::table('users')->where('id',$id)->where('profile_public',true)->first(); abort_unless($user,404);
         $skills=DB::table('skills')->where('user_id',$id)->orderBy('name')->get();
-        $certificates=$user->certificates_public ? DB::table('certificates')->where('user_id',$id)->whereNull('revoked_at')->orderByDesc('issued_at')->get() : collect();
+        // PBI 14: sertifikat pada profil publik memakai nama program dan hanya yang belum dicabut.
+        $certificates=$user->certificates_public ? DB::table('certificates')
+            ->leftJoin('courses', fn($j)=>$j->on('courses.id','=','certificates.program_id')->where('certificates.program_type','course'))
+            ->leftJoin('bootcamps', fn($j)=>$j->on('bootcamps.id','=','certificates.program_id')->where('certificates.program_type','bootcamp'))
+            ->where('certificates.user_id',$id)->whereNull('certificates.revoked_at')
+            ->orderByDesc('certificates.issued_at')
+            ->select('certificates.verification_code', DB::raw('COALESCE(courses.title, bootcamps.title) as program_title'))
+            ->get() : collect();
         return view('public-profile',compact('user','skills','certificates'));
     }
 
@@ -228,12 +235,6 @@ class PortalController extends Controller
         abort_unless($program, 404);
         DB::table('enrollments')->updateOrInsert(['user_id'=>auth()->id(),'program_type'=>$data['program_type'],'program_id'=>$program->id], ['status'=>'active','enrolled_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
         return back()->with('success','Pendaftaran berhasil.');
-    }
-
-    public function verifyCertificate(string $code)
-    {
-        $certificate = DB::table('certificates')->where('verification_code',$code)->first();
-        return view('certificate', compact('certificate'));
     }
 
     private function assertCategoryAvailable($categoryId, $currentCategoryId = null): void
