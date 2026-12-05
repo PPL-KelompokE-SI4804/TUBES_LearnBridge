@@ -17,6 +17,7 @@ class StoreAnnouncementRequest extends FormRequest
             'title' => 'required|string|max:180',
             'body' => 'required|string',
             'audience' => 'sometimes|in:all,pelajar,institusi',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ];
     }
 }

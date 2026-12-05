@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Announcement;
 use App\Models\ForumComment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class PortalController extends Controller
@@ -34,7 +36,22 @@ class PortalController extends Controller
     public function index()
     {
         $cards = collect($this->modules)->filter(fn ($m) => in_array(auth()->user()->role, $m['roles'], true));
-        return view('dashboard', compact('cards'));
+        $announcementQuery = Announcement::with(['institution', 'author'])
+            ->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now());
+
+        if (! auth()->user()->isAdmin()) {
+            $announcementQuery->whereIn('audience', ['all', auth()->user()->role]);
+        }
+
+        $latestAnnouncements = $announcementQuery
+            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
+            ->limit(5)
+            ->get();
+
+        return view('dashboard', compact('cards', 'latestAnnouncements'));
     }
 
     public function updateProfile(Request $request)
@@ -133,7 +150,7 @@ class PortalController extends Controller
     public function showAnnouncement(int $id)
     {
         $this->authorizeModule('pengumuman');
-        $announcement = $this->announcementQueryForCurrentUser()->where('id', $id)->firstOrFail();
+        $announcement = $this->announcementDetailQueryForCurrentUser()->where('id', $id)->firstOrFail();
 
         return view('module', [
             'module' => 'pengumuman',
@@ -245,9 +262,7 @@ class PortalController extends Controller
     {
         $config = $this->config($module); $this->authorizeModule($module);
         if ($module === 'pengumuman') {
-            $announcement = $this->announcementManageQuery()->where('id', $id)->firstOrFail();
-            DB::table('announcements')->where('id', $announcement->id)->delete();
-            return back()->with('success', 'Pengumuman berhasil dihapus.');
+            return $this->destroyAnnouncement($id);
         }
         if ($module === 'institusi') abort_unless(auth()->user()->isAdmin(),403);
         if ($module === 'sertifikat') abort_unless(auth()->user()->isAdmin(),403);
@@ -414,8 +429,10 @@ class PortalController extends Controller
             'body' => 'required|string',
             'audience' => 'required|in:all,pelajar,institusi',
             'status' => 'required|in:draft,published',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
         $publishedAt = $data['status'] === 'published' ? now() : null;
+        $imagePath = isset($data['image']) ? $data['image']->store('announcements', 'public') : null;
 
         DB::table('announcements')->insert([
             'user_id' => $user->id,
@@ -423,6 +440,7 @@ class PortalController extends Controller
             'type' => $isInstitution ? 'institution' : 'platform',
             'title' => $data['title'],
             'body' => $data['body'],
+            'image_path' => $imagePath,
             'audience' => $data['audience'],
             'status' => $data['status'],
             'published_at' => $publishedAt,
@@ -440,19 +458,43 @@ class PortalController extends Controller
             'title' => 'required|string|max:180',
             'body' => 'required|string',
             'audience' => 'required|in:all,pelajar,institusi',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'remove_image' => 'nullable|boolean',
         ]);
 
+        $oldImagePath = $announcement->image_path;
+        if (isset($data['image'])) {
+            $data['image_path'] = $data['image']->store('announcements', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            $data['image_path'] = null;
+        }
+        unset($data['image'], $data['remove_image']);
+
         DB::table('announcements')->where('id', $announcement->id)->update($data + ['updated_at' => now()]);
+        if ($oldImagePath && array_key_exists('image_path', $data) && $oldImagePath !== $data['image_path']) {
+            Storage::disk('public')->delete($oldImagePath);
+        }
 
         return back()->with('success', 'Pengumuman berhasil diperbarui.');
     }
 
     public function destroyAnnouncement(int $id)
     {
-        $announcement = $this->announcementManageQuery()->where('id', $id)->firstOrFail();
-        DB::table('announcements')->where('id', $announcement->id)->delete();
+        $user = auth()->user();
+        if ($user->isAdmin()) {
+            $announcement = DB::table('announcements')->where('id', $id)->firstOrFail();
+        } elseif ($user->isInstitution()) {
+            $announcement = $this->announcementManageQuery()->where('id', $id)->firstOrFail();
+        } else {
+            abort(403);
+        }
 
-        return back()->with('success', 'Pengumuman berhasil dihapus.');
+        DB::table('announcements')->where('id', $announcement->id)->delete();
+        if ($announcement->image_path) {
+            Storage::disk('public')->delete($announcement->image_path);
+        }
+
+        return redirect('/modul/pengumuman')->with('success', 'Pengumuman berhasil dihapus.');
     }
 
     private function announcementQueryForCurrentUser()
@@ -469,6 +511,34 @@ class PortalController extends Controller
         }
 
         return $query->where('status', 'published')->whereIn('audience', ['all', 'pelajar']);
+    }
+
+    private function announcementDetailQueryForCurrentUser()
+    {
+        $user = auth()->user();
+        $query = DB::table('announcements');
+
+        if ($user->isAdmin()) return $query;
+
+        $publishedForUser = fn ($builder) => $builder
+            ->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now())
+            ->whereIn('audience', ['all', $user->role]);
+
+        if ($user->isInstitution()) {
+            $institutionId = optional($user->institution)->id;
+            return $query->where(function ($builder) use ($publishedForUser, $institutionId, $user) {
+                $builder->where($publishedForUser);
+                if ($institutionId) {
+                    $builder->orWhere(fn ($own) => $own->where('type', 'institution')
+                        ->where('institution_id', $institutionId)
+                        ->where('user_id', $user->id));
+                }
+            });
+        }
+
+        return $publishedForUser($query);
     }
 
     private function announcementManageQuery()
