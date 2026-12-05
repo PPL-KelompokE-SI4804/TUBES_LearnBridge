@@ -16,7 +16,7 @@
     <p><strong>Kursus:</strong> {{ $courseCount }} · <strong>Bootcamp:</strong> {{ $bootcampCount }}</p>
     <p class="actions">
         <a class="btn" href="/admin/institusi/{{ $institution->id }}/ubah">Ubah</a>
-        <a class="btn secondary" href="/admin/verifikasi-institusi/{{ $institution->id }}">Verifikasi</a>
+        <a class="btn secondary" href="/admin/verifikasi-institusi/{{ $institution->id }}">verifikasi</a>
     </p>
 </div>
 @endsection

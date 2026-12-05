@@ -2,11 +2,11 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BootcampApiController;
-use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CourseApiController;
+use App\Http\Controllers\MaterialApiController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\InstitutionController;
 use App\Http\Controllers\InstitutionVerificationController;
-use App\Http\Controllers\MaterialApiController;
 use App\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
 
@@ -109,5 +109,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/kategori/{id}/ubah', [CategoryController::class, 'edit'])->whereNumber('id');
         Route::put('/admin/kategori/{id}', [CategoryController::class, 'update'])->whereNumber('id');
         Route::delete('/admin/kategori/{id}', [CategoryController::class, 'destroy'])->whereNumber('id');
+
+        //aa
     });
 });
