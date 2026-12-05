@@ -113,7 +113,7 @@ class PortalController extends Controller
             if ($module === 'pengumuman') $data['audience'] = 'all';
         }
         $table = $config['table'];
-        if (in_array($table, ['skills','material_notes','discussions','comments','reviews','bookmarks','material_progress','reports','enrollments'])) $data['user_id'] = auth()->id();
+        if (in_array($table, ['skills','material_notes','discussions','comments','reviews','bookmarks','material_progress','reports','enrollments','announcements'])) $data['user_id'] = auth()->id();
         if ($module === 'institusi' && !auth()->user()->isAdmin()) { $data['user_id'] = auth()->id(); $data['verification_status'] = 'pending'; }
         if ($module === 'pendaftaran') { $data['user_id'] = auth()->id(); $data['enrolled_at'] = now(); }
         if ($module === 'sertifikat') {
@@ -125,7 +125,12 @@ class PortalController extends Controller
             }
             $data['issued_by'] = auth()->id(); $data['verification_code'] = Str::upper(Str::random(16)); $data['issued_at'] = now();
         }
-        if ($module === 'pengumuman') $data['published_at'] = now();
+        if ($module === 'pengumuman') {
+            $data['published_at'] = now();
+            $data['type'] = auth()->user()->isInstitution() ? 'institution' : 'platform';
+            $data['institution_id'] = auth()->user()->isInstitution() ? auth()->user()->institution?->id : null;
+            $data['status'] = $data['published_at'] ? 'published' : 'draft';
+        }
         DB::table($table)->insert($data + ['created_at'=>now(),'updated_at'=>now()]);
         return back()->with('success', $config['title'].' berhasil disimpan.');
     }

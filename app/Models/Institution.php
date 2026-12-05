@@ -12,4 +12,5 @@ class Institution extends Model
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function courses(): HasMany { return $this->hasMany(Course::class); }
     public function bootcamps(): HasMany { return $this->hasMany(Bootcamp::class); }
+    public function announcements(): HasMany { return $this->hasMany(Announcement::class); }
 }
