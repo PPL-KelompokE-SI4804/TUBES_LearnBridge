@@ -28,6 +28,11 @@ class Announcement extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
     public function institution(): BelongsTo
     {
         return $this->belongsTo(Institution::class);

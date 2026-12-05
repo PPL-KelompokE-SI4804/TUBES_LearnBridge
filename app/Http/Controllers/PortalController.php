@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Announcement;
 use App\Models\ForumComment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,22 @@ class PortalController extends Controller
     public function index()
     {
         $cards = collect($this->modules)->filter(fn ($m) => in_array(auth()->user()->role, $m['roles'], true));
-        return view('dashboard', compact('cards'));
+        $announcementQuery = Announcement::with(['institution', 'author'])
+            ->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now());
+
+        if (! auth()->user()->isAdmin()) {
+            $announcementQuery->whereIn('audience', ['all', auth()->user()->role]);
+        }
+
+        $latestAnnouncements = $announcementQuery
+            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
+            ->limit(5)
+            ->get();
+
+        return view('dashboard', compact('cards', 'latestAnnouncements'));
     }
 
     public function updateProfile(Request $request)
@@ -133,7 +149,7 @@ class PortalController extends Controller
     public function showAnnouncement(int $id)
     {
         $this->authorizeModule('pengumuman');
-        $announcement = $this->announcementQueryForCurrentUser()->where('id', $id)->firstOrFail();
+        $announcement = $this->announcementDetailQueryForCurrentUser()->where('id', $id)->firstOrFail();
 
         return view('module', [
             'module' => 'pengumuman',
@@ -469,6 +485,34 @@ class PortalController extends Controller
         }
 
         return $query->where('status', 'published')->whereIn('audience', ['all', 'pelajar']);
+    }
+
+    private function announcementDetailQueryForCurrentUser()
+    {
+        $user = auth()->user();
+        $query = DB::table('announcements');
+
+        if ($user->isAdmin()) return $query;
+
+        $publishedForUser = fn ($builder) => $builder
+            ->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now())
+            ->whereIn('audience', ['all', $user->role]);
+
+        if ($user->isInstitution()) {
+            $institutionId = optional($user->institution)->id;
+            return $query->where(function ($builder) use ($publishedForUser, $institutionId, $user) {
+                $builder->where($publishedForUser);
+                if ($institutionId) {
+                    $builder->orWhere(fn ($own) => $own->where('type', 'institution')
+                        ->where('institution_id', $institutionId)
+                        ->where('user_id', $user->id));
+                }
+            });
+        }
+
+        return $publishedForUser($query);
     }
 
     private function announcementManageQuery()
