@@ -111,9 +111,9 @@ class PortalController extends Controller
         $config = $this->config($module);
         abort_unless(in_array(auth()->user()->role, $config['roles'], true), 403);
         if ($module === 'pendaftaran') {
-            abort_unless(auth()->user()->isAdmin(), 403);
-        }
-        $rows = $this->queryFor($config)->latest('id')->limit(100)->get();
+            abort_unless(auth()->user()->isAdmin(),403);
+            }
+        $rows = ($module === 'pengumuman' ? $this->announcementQueryForCurrentUser() : $this->queryFor($config))->latest('id')->limit(100)->get();
         $quizQuestions = $module === 'kuis' ? DB::table('questions')->orderBy('id')->get()->groupBy('quiz_id') : collect();
         $canCreate = in_array(auth()->user()->role, $config['roles'], true) && !in_array(auth()->user()->role, ['pelajar'], true) && !in_array($module, ['akun', 'institusi'], true);
         if (in_array($module, ['keterampilan', 'catatan', 'forum', 'komentar', 'ulasan', 'bookmark', 'progres', 'laporan'])) {
@@ -125,15 +125,33 @@ class PortalController extends Controller
         return view('module', compact('module', 'config', 'rows', 'canCreate', 'quizQuestions'));
     }
 
+    public function showAnnouncements()
+    {
+        return $this->show('pengumuman');
+    }
+
+    public function showAnnouncement(int $id)
+    {
+        $this->authorizeModule('pengumuman');
+        $announcement = $this->announcementQueryForCurrentUser()->where('id', $id)->firstOrFail();
+
+        return view('module', [
+            'module' => 'pengumuman',
+            'config' => $this->config('pengumuman'),
+            'rows' => collect([$announcement]),
+            'canCreate' => false,
+            'quizQuestions' => collect(),
+            'isSingleAnnouncement' => true,
+        ]);
+    }
+
     public function store(Request $request, string $module)
     {
         $config = $this->config($module);
         abort_if($module === 'akun', 405);
         abort_unless(in_array(auth()->user()->role, $config['roles'], true), 403);
-        if ($module === 'sertifikat') {
-            abort_unless(auth()->user()->isAdmin(), 403, 'Hanya admin yang dapat menerbitkan sertifikat.');
-        }
-
+        if ($module === 'sertifikat') abort_unless(auth()->user()->isAdmin(),403,'Hanya admin yang dapat menerbitkan sertifikat.');
+        if ($module === 'pengumuman') return $this->storeAnnouncement($request);
         $data = $request->validate($this->rules($module));
 
         if ($module === 'akun') {
@@ -153,16 +171,30 @@ class PortalController extends Controller
         if (in_array($module, ['kursus', 'bootcamp', 'materi', 'kuis', 'pengumuman']) && auth()->user()->isInstitution()) {
             $institution = auth()->user()->institution;
             abort_unless($institution && $institution->verification_status === 'approved', 403, 'Institusi harus diverifikasi admin.');
-            if (in_array($module, ['kursus', 'bootcamp'])) {
-                $data['institution_id'] = $institution->id;
-            }
-            if ($module === 'materi' || $module === 'kuis') {
-                $this->assertOwnedProgram($data, $module);
-            }
-            if ($module === 'pengumuman') {
-                $data['audience'] = 'all';
+            if (in_array($module, ['kursus','bootcamp'])) $data['institution_id'] = $institution->id;
+            if ($module === 'materi' || $module === 'kuis') $this->assertOwnedProgram($data, $module);
+            if ($module === 'pengumuman') $data['audience'] = 'all';
+        }
+        $table = $config['table'];
+        if (in_array($table, ['skills','material_notes','discussions','comments','reviews','bookmarks','material_progress','reports','enrollments','announcements'])) $data['user_id'] = auth()->id();
+        if ($module === 'institusi' && !auth()->user()->isAdmin()) { $data['user_id'] = auth()->id(); $data['verification_status'] = 'pending'; }
+        if ($module === 'pendaftaran') { $data['user_id'] = auth()->id(); $data['enrolled_at'] = now(); }
+        if ($module === 'sertifikat') {
+            abort_unless(DB::table('enrollments')->where('user_id',$data['user_id'])->where('program_type',$data['program_type'])->where('program_id',$data['program_id'])->where('status','active')->exists(),422,'Pelajar harus terdaftar pada program.');
+            $materialIds=DB::table('materials')->where('program_type',$data['program_type'])->where('program_id',$data['program_id'])->pluck('id');
+            foreach(DB::table('quizzes')->whereIn('material_id',$materialIds)->get() as $quiz) {
+                $best=(int) DB::table('quiz_attempts')->where('quiz_id',$quiz->id)->where('user_id',$data['user_id'])->max('score');
+                abort_unless($best >= $quiz->passing_score,422,'Pelajar harus lulus semua kuis program sebelum sertifikat diterbitkan.');
             }
         }
+        if ($module === 'pengumuman') {
+            $data['published_at'] = now();
+            $data['type'] = auth()->user()->isInstitution() ? 'institution' : 'platform';
+            $data['institution_id'] = auth()->user()->isInstitution() ? auth()->user()->institution?->id : null;
+            $data['status'] = $data['published_at'] ? 'published' : 'draft';
+        }
+        DB::table($table)->insert($data + ['created_at'=>now(),'updated_at'=>now()]);
+        return back()->with('success', $config['title'].' berhasil disimpan.');
 
         $table = $config['table'];
         if (in_array($table, ['skills', 'material_notes', 'discussions', 'comments', 'reviews', 'bookmarks', 'material_progress', 'reports', 'enrollments'])) {
@@ -211,16 +243,16 @@ class PortalController extends Controller
 
     public function destroy(string $module, int $id)
     {
-        $config = $this->config($module);
-        $this->authorizeModule($module);
-        if ($module === 'institusi') {
-            abort_unless(auth()->user()->isAdmin(), 403);
+        $config = $this->config($module); $this->authorizeModule($module);
+        if ($module === 'pengumuman') {
+            $announcement = $this->announcementManageQuery()->where('id', $id)->firstOrFail();
+            DB::table('announcements')->where('id', $announcement->id)->delete();
+            return back()->with('success', 'Pengumuman berhasil dihapus.');
         }
-        if ($module === 'sertifikat') {
-            abort_unless(auth()->user()->isAdmin(), 403);
-        }
-        abort_if($module === 'akun' && $id === auth()->id(), 422, 'Akun yang sedang digunakan tidak dapat dihapus.');
-        $row = $this->queryFor($config)->where('id', $id)->firstOrFail();
+        if ($module === 'institusi') abort_unless(auth()->user()->isAdmin(),403);
+        if ($module === 'sertifikat') abort_unless(auth()->user()->isAdmin(),403);
+        abort_if($module==='akun' && $id===auth()->id(),422,'Akun yang sedang digunakan tidak dapat dihapus.');
+        $row = $this->queryFor($config)->where('id',$id)->firstOrFail();
         if (!auth()->user()->isAdmin()) {
             if (in_array($module, ['kursus', 'bootcamp'])) {
                 abort_unless(auth()->user()->isInstitution(), 403);
@@ -244,8 +276,8 @@ class PortalController extends Controller
 
     public function update(Request $request, string $module, int $id)
     {
-        $config = $this->config($module);
-        $this->authorizeModule($module);
+        $config=$this->config($module); $this->authorizeModule($module);
+        if ($module === 'pengumuman') return $this->updateAnnouncement($request, $id);
         if ($module === 'akun') {
             $data = $request->validate(['name' => 'required|string|max:120', 'email' => 'required|email|unique:users,email,' . $id, 'role' => 'required|in:pelajar,institusi,admin']);
             DB::table('users')->where('id', $id)->update($data + ['updated_at' => now()]);
@@ -349,6 +381,110 @@ class PortalController extends Controller
         $score = (int) round($points * 100 / max(1, $max));
         DB::table('quiz_attempts')->insert(['quiz_id' => $quiz, 'user_id' => auth()->id(), 'score' => $score, 'answers' => json_encode($answers), 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         return back()->with('success', "Kuis dikumpulkan. Nilai Anda: {$score}.");
+    }
+
+    public function publishAnnouncement(int $id)
+    {
+        abort_unless(in_array(auth()->user()->role, ['admin', 'institusi'], true), 403);
+        $announcement = $this->announcementManageQuery()->where('id', $id)->firstOrFail();
+        if ($announcement->status !== 'published') {
+            DB::table('announcements')->where('id', $id)->update([
+                'status' => 'published',
+                'published_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return back()->with('success', 'Pengumuman berhasil diterbitkan.');
+    }
+
+    public function storeAnnouncement(Request $request)
+    {
+        $user = auth()->user();
+        abort_unless($user->isAdmin() || $user->isInstitution(), 403);
+        $isInstitution = $user->isInstitution();
+        $institution = null;
+        if ($isInstitution) {
+            $institution = $user->institution;
+            abort_unless($institution && $institution->verification_status === 'approved', 403, 'Institusi harus diverifikasi admin.');
+        }
+
+        $data = $request->validate([
+            'title' => 'required|string|max:180',
+            'body' => 'required|string',
+            'audience' => 'required|in:all,pelajar,institusi',
+            'status' => 'required|in:draft,published',
+        ]);
+        $publishedAt = $data['status'] === 'published' ? now() : null;
+
+        DB::table('announcements')->insert([
+            'user_id' => $user->id,
+            'institution_id' => $institution?->id,
+            'type' => $isInstitution ? 'institution' : 'platform',
+            'title' => $data['title'],
+            'body' => $data['body'],
+            'audience' => $data['audience'],
+            'status' => $data['status'],
+            'published_at' => $publishedAt,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Pengumuman berhasil disimpan.');
+    }
+
+    public function updateAnnouncement(Request $request, int $id)
+    {
+        $announcement = $this->announcementManageQuery()->where('id', $id)->firstOrFail();
+        $data = $request->validate([
+            'title' => 'required|string|max:180',
+            'body' => 'required|string',
+            'audience' => 'required|in:all,pelajar,institusi',
+        ]);
+
+        DB::table('announcements')->where('id', $announcement->id)->update($data + ['updated_at' => now()]);
+
+        return back()->with('success', 'Pengumuman berhasil diperbarui.');
+    }
+
+    public function destroyAnnouncement(int $id)
+    {
+        $announcement = $this->announcementManageQuery()->where('id', $id)->firstOrFail();
+        DB::table('announcements')->where('id', $announcement->id)->delete();
+
+        return back()->with('success', 'Pengumuman berhasil dihapus.');
+    }
+
+    private function announcementQueryForCurrentUser()
+    {
+        $user = auth()->user();
+        $query = DB::table('announcements');
+
+        if ($user->isAdmin()) return $query;
+        if ($user->isInstitution()) {
+            $institutionId = optional($user->institution)->id;
+            return $institutionId
+                ? $query->where('type', 'institution')->where('institution_id', $institutionId)->where('user_id', $user->id)
+                : $query->whereRaw('1 = 0');
+        }
+
+        return $query->where('status', 'published')->whereIn('audience', ['all', 'pelajar']);
+    }
+
+    private function announcementManageQuery()
+    {
+        $user = auth()->user();
+        $query = DB::table('announcements');
+
+        if ($user->isAdmin()) return $query->where('type', 'platform');
+        if ($user->isInstitution()) {
+            $institutionId = optional($user->institution)->id;
+            return $institutionId
+                ? $query->where('type', 'institution')->where('institution_id', $institutionId)->where('user_id', $user->id)
+                : $query->whereRaw('1 = 0');
+        }
+
+        abort(403);
     }
 
     public function storeComment(Request $request)

@@ -91,7 +91,7 @@ Route::prefix('api/v1')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [PortalController::class, 'index']);
     Route::post('/profil', [PortalController::class, 'updateProfile']);
     Route::post('/profil/institusi', [PortalController::class, 'updateInstitutionProfile']);
@@ -105,6 +105,13 @@ Route::middleware('auth')->group(function () {
 
     // PBI 15 - Ruang Belajar: halaman detail materi tempat catatan dikelola.
     Route::get('/materi/{id}', [MaterialPageController::class, 'show'])->whereNumber('id');
+    // PBI 20 - Route khusus Pengumuman, di samping route modul generik.
+    Route::get('/modul/pengumuman', [PortalController::class, 'showAnnouncements']);
+    Route::post('/modul/pengumuman', [PortalController::class, 'storeAnnouncement']);
+    Route::get('/modul/pengumuman/{id}', [PortalController::class, 'showAnnouncement'])->whereNumber('id');
+    Route::put('/modul/pengumuman/{id}', [PortalController::class, 'updateAnnouncement'])->whereNumber('id');
+    Route::delete('/modul/pengumuman/{id}', [PortalController::class, 'destroyAnnouncement'])->whereNumber('id');
+    Route::post('/modul/pengumuman/{id}/publish', [PortalController::class, 'publishAnnouncement'])->whereNumber('id');
     Route::get('/modul/{module}', [PortalController::class, 'show'])->whereAlpha('module');
     Route::post('/modul/{module}', [PortalController::class, 'store'])->whereAlpha('module');
     Route::put('/modul/{module}/{id}', [PortalController::class, 'update'])->whereAlpha('module');

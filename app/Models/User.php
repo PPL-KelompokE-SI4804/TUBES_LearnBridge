@@ -22,6 +22,7 @@ class User extends Authenticatable
     public function isInstitution(): bool { return $this->role === 'institusi'; }
     public function institution() { return $this->hasOne(Institution::class); }
     public function enrollments(): HasMany { return $this->hasMany(Enrollment::class); }
+    public function announcements(): HasMany { return $this->hasMany(Announcement::class); }
 
     /**
      * Get the attributes that should be cast.
