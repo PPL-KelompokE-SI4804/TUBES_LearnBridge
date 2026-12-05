@@ -1,7 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\V1\EnrollmentController;
-use App\Http\Controllers\Api\V1\AnnouncementController;
+use App\Http\Controllers\Api\V1\AnnouncementController as AnnouncementController;
+use App\Http\Controllers\Api\V1\MaterialProgressController;
+use App\Http\Controllers\Api\V1\QuestionController;
+use App\Http\Controllers\Api\V1\QuizController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware('api.basic')->group(function () {
@@ -17,6 +20,47 @@ Route::prefix('v1')->middleware('api.basic')->group(function () {
     Route::middleware('role:institusi')->prefix('institution')->group(function () {
         Route::get('/enrollments', [EnrollmentController::class, 'indexForInstitution']);
         Route::get('/enrollments/{id}', [EnrollmentController::class, 'showForInstitution'])->whereNumber('id');
+    });
+
+    // PBI 11 - Pencatatan dan pemantauan progres belajar per materi oleh pelajar.
+    Route::middleware('role:pelajar')->group(function () {
+        Route::post('/users/me/material-progress', [MaterialProgressController::class, 'store']);
+        Route::get('/users/me/courses/{courseId}/progress', [MaterialProgressController::class, 'courseProgress'])->whereNumber('courseId');
+        Route::get('/users/me/bootcamps/{bootcampId}/progress', [MaterialProgressController::class, 'bootcampProgress'])->whereNumber('bootcampId');
+        Route::get('/users/me/material-progress/{materialId}', [MaterialProgressController::class, 'show'])->whereNumber('materialId');
+        Route::patch('/users/me/material-progress/{materialId}', [MaterialProgressController::class, 'update'])->whereNumber('materialId');
+    });
+
+    // PBI 12 - Kuis yang dikerjakan pelajar pada program yang didaftarinya.
+    Route::middleware('role:pelajar')->group(function () {
+        Route::get('/quizzes/{id}', [QuizController::class, 'showForLearner'])->whereNumber('id');
+    });
+
+    // PBI 12 - Pengelolaan kuis oleh institusi pada program miliknya.
+    Route::middleware('role:institusi')->prefix('institution')->group(function () {
+        Route::post('/materials/{materialId}/quizzes', [QuizController::class, 'store'])->whereNumber('materialId');
+        Route::get('/quizzes', [QuizController::class, 'indexForInstitution']);
+        Route::get('/quizzes/{id}', [QuizController::class, 'showForInstitution'])->whereNumber('id');
+        Route::patch('/quizzes/{id}', [QuizController::class, 'updateForInstitution'])->whereNumber('id');
+        Route::delete('/quizzes/{id}', [QuizController::class, 'destroyForInstitution'])->whereNumber('id');
+    });
+
+    // PBI 13 - Pengelolaan soal dan opsi jawaban oleh institusi.
+    Route::middleware('role:institusi')->prefix('institution')->group(function () {
+        Route::post('/quizzes/{quizId}/questions', [QuestionController::class, 'store'])->whereNumber('quizId');
+        Route::get('/quizzes/{quizId}/questions', [QuestionController::class, 'indexForInstitution'])->whereNumber('quizId');
+        Route::get('/questions/{id}', [QuestionController::class, 'showForInstitution'])->whereNumber('id');
+        Route::patch('/questions/{id}', [QuestionController::class, 'updateForInstitution'])->whereNumber('id');
+        Route::delete('/questions/{id}', [QuestionController::class, 'destroyForInstitution'])->whereNumber('id');
+    });
+
+    // PBI 12 & 13 - Peninjauan kuis dan soal oleh admin.
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/quizzes', [QuizController::class, 'indexForAdmin']);
+        Route::get('/quizzes/{id}', [QuizController::class, 'showForAdmin'])->whereNumber('id');
+        Route::patch('/quizzes/{id}/status', [QuizController::class, 'updateStatusByAdmin'])->whereNumber('id');
+        Route::get('/questions', [QuestionController::class, 'indexForAdmin']);
+        Route::get('/questions/{id}', [QuestionController::class, 'showForAdmin'])->whereNumber('id');
     });
 });
 
