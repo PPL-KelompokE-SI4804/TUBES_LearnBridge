@@ -1,32 +1,149 @@
 @extends('layout',['title'=>$config['title'].' · LearnBridge'])
 @section('content')
-<p><a href="/dashboard">← Dashboard</a></p><h1>{{ $config['title'] }}</h1><p class="muted">Data ditampilkan sesuai peran dan hak akses akun Anda.</p>
 @if($module==='pengumuman')
-@if(!empty($isSingleAnnouncement))<p><a href="/modul/pengumuman">← Kembali ke daftar pengumuman</a></p>@endif
-@if($canCreate)
-<div class="card"><h2>Tambah pengumuman</h2><form method="post" enctype="multipart/form-data" action="/modul/{{ $module }}">@csrf<div class="grid">
-<div><label>Judul</label><input name="title" required maxlength="180"></div>
-<div><label>Audiens</label><select name="audience" required><option value="all">Semua pengguna</option><option value="pelajar">Pelajar</option><option value="institusi">Institusi</option></select></div>
-<div><label>Status publikasi</label><select name="status" required><option value="draft">Simpan sebagai draft</option><option value="published">Terbitkan sekarang</option></select></div>
-<div style="grid-column:1/-1"><label>Isi pengumuman</label><textarea name="body" rows="4" required></textarea></div>
-<div><label>Gambar banner (opsional)</label><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></div>
-</div><button class="btn">Simpan pengumuman</button></form></div>
-@endif
-<div class="card"><h2>Daftar pengumuman</h2>
-@if($rows->isEmpty())<p class="muted">Belum ada pengumuman.</p>@else<div style="overflow:auto"><table><thead><tr><th>ID</th><th>Judul</th><th>Audiens</th><th>Sumber</th><th>Status</th><th>Waktu terbit</th><th>Aksi</th></tr></thead><tbody>
+<style>
+.announcement-page{--announcement-gap:16px}.announcement-page-header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:0 0 22px}.announcement-page-heading{min-width:0}.announcement-page-heading h1{margin:8px 0 5px}.announcement-page-heading p{margin:0}.announcement-back{display:inline-block;color:#164a7b;text-decoration:none;font-weight:600}.announcement-page-action{flex:0 0 auto}.announcement-panel{margin:0 0 20px}.announcement-panel[hidden]{display:none}.announcement-panel h2{margin:0 0 14px}.announcement-form{display:grid;gap:16px}.announcement-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.announcement-form-field{min-width:0}.announcement-form-field-wide{grid-column:1/-1}.announcement-form label{display:block;margin-bottom:5px}.announcement-form input,.announcement-form textarea,.announcement-form select{margin:0}.announcement-upload{display:grid;gap:12px}.announcement-dropzone{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc;cursor:pointer;transition:border-color .15s,background .15s}.announcement-dropzone:hover,.announcement-dropzone.is-dragging{border-color:#5b8db8;background:#f1f7fc}.announcement-dropzone-copy{display:grid;gap:4px}.announcement-dropzone-copy small,.announcement-file-info small{color:#64748b}.announcement-file-input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}.announcement-file-info{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #e4eaf2;border-radius:9px;background:#fff}.announcement-file-info[hidden],.announcement-upload-error[hidden],.announcement-preview[hidden],.announcement-live-preview img[hidden]{display:none}.announcement-upload-error{color:#b42318;font-size:12px}.announcement-file-info div{display:grid;min-width:0}.announcement-file-name{overflow-wrap:anywhere;font-weight:600}.announcement-file-clear{padding:4px 8px;font-size:12px}.announcement-preview-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.8fr);gap:16px;align-items:start}.announcement-preview{display:flex;align-items:flex-start;gap:14px;margin:0}.announcement-preview img{width:min(100%,320px);height:180px;object-fit:cover;border-radius:10px}.announcement-live-preview{position:relative;min-height:150px;overflow:hidden;border-radius:10px;background:linear-gradient(135deg,#164a7b,#4b91c5);color:#fff}.announcement-live-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.announcement-live-preview-scrim{position:absolute;inset:30% 0 0;background:linear-gradient(transparent,rgba(9,25,43,.88))}.announcement-live-preview-content{position:absolute;inset:auto 14px 13px}.announcement-live-preview h4{margin:6px 0;font-size:15px;line-height:1.25}.announcement-live-preview p{display:-webkit-box;margin:0;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:12px;line-height:1.4}.announcement-live-preview-label{font-size:10px;opacity:.85}.announcement-character-field{position:relative}.announcement-character-field input{padding-right:64px}.announcement-character-counter{position:absolute;right:10px;bottom:9px;color:#64748b;font-size:11px;pointer-events:none}.announcement-character-counter.is-over-limit{color:#b42318}.announcement-body-counter{display:block;margin-top:5px;text-align:right;color:#64748b;font-size:11px}@media(max-width:700px){.announcement-preview-layout{grid-template-columns:1fr}.announcement-dropzone{align-items:flex-start;flex-direction:column}}.announcement-preview{display:flex;align-items:flex-start;gap:14px;margin:12px 0}.announcement-preview img{width:min(100%,320px);height:180px;object-fit:cover;border-radius:10px}.announcement-form-actions,.announcement-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.announcement-form-actions{padding-top:2px}.announcement-list{display:grid;gap:12px}.announcement-item{display:flex;align-items:flex-start;gap:18px;padding:18px;background:#fff;border:1px solid #e4eaf2;border-radius:12px;box-shadow:0 4px 14px #14345b0a}.announcement-thumb{flex:0 0 168px;width:168px;height:112px;overflow:hidden;border-radius:9px;background:#e9f1fa}.announcement-thumb img{display:block;width:100%;height:100%;object-fit:cover}.announcement-item-content{flex:1;min-width:0}.announcement-item-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}.announcement-item-heading h3{margin:0;min-width:0;overflow-wrap:anywhere}.announcement-badges,.announcement-dates{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.announcement-item-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:9px 0}.announcement-item-summary{margin:0 0 14px;line-height:1.55;color:#64748b}.announcement-item details{position:relative}.announcement-item details form{margin-top:12px;min-width:min(420px,80vw);padding:16px;background:#f8fafc;border:1px solid #e4eaf2;border-radius:10px}.announcement-item details summary{cursor:pointer;list-style:none}.announcement-item details summary::-webkit-details-marker{display:none}.announcement-item details form .announcement-form-actions{margin-top:12px}.announcement-detail{padding:22px}.announcement-detail-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}.announcement-detail-title{margin:0 0 12px;line-height:1.2;overflow-wrap:anywhere}.announcement-detail-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:18px}.announcement-detail-image{display:block;width:100%;max-height:440px;object-fit:cover;border-radius:12px;margin:0 0 22px}.announcement-detail-body{margin:0;white-space:pre-wrap;line-height:1.75;overflow-wrap:anywhere}.announcement-empty{padding:22px}.announcement-empty p{margin:0;color:#64748b}@media(max-width:700px){.announcement-page-header{align-items:stretch;flex-direction:column;gap:14px}.announcement-page-action{align-self:flex-start}.announcement-form-grid{grid-template-columns:1fr}.announcement-form-field-wide{grid-column:auto}.announcement-item{gap:13px;padding:15px}.announcement-thumb{flex-basis:112px;width:112px;height:90px}.announcement-item-heading{display:block}.announcement-badges{margin-top:8px}.announcement-item-meta{align-items:flex-start;flex-direction:column}.announcement-detail{padding:17px}}@media(max-width:460px){.announcement-item{display:block}.announcement-thumb{width:100%;height:170px;margin-bottom:14px}.announcement-actions>*{max-width:100%}.announcement-item details form{min-width:0;width:100%}}
+</style>
+<div class="announcement-page">
+@php($isAnnouncementDetail = !empty($isSingleAnnouncement) && $rows->isNotEmpty())
+<header class="announcement-page-header"><div class="announcement-page-heading">@if($isAnnouncementDetail)<a class="announcement-back" href="/modul/pengumuman">← Kembali ke daftar pengumuman</a>@else<a class="announcement-back" href="/dashboard">← Dashboard</a>@endif<h1>Pengumuman</h1><p class="muted">Informasi terbaru dari institusi dan platform LearnBridge.</p></div><div class="announcement-page-action">@if($isAnnouncementDetail)<a class="btn secondary" href="/modul/pengumuman">Semua Pengumuman</a>@elseif($canCreate)<button type="button" class="btn" id="announcement-create-toggle" aria-controls="announcement-create" aria-expanded="false">+ Buat Pengumuman</button>@endif</div></header>
+@if($isAnnouncementDetail)
+@php($row = $rows->first())
+@php($ownsAnnouncement = auth()->user()->isInstitution() && (int) $row->user_id === (int) auth()->id() && (int) $row->institution_id === (int) optional(auth()->user()->institution)->id)
+@php($canManageAnnouncement = auth()->user()->isAdmin() ? $row->type === 'platform' : $ownsAnnouncement)
+@php($canDeleteAnnouncement = auth()->user()->isAdmin() || $ownsAnnouncement)
+<article class="card announcement-detail"><div class="announcement-detail-toolbar"><span class="pill">Detail Pengumuman</span><div class="announcement-actions"><a class="btn secondary" href="/modul/pengumuman">← Kembali</a>@if($canManageAnnouncement && $row->status === 'draft')<form method="post" action="/modul/pengumuman/{{ $row->id }}/publish">@csrf<button class="btn">Terbitkan</button></form>@endif
+@if($canDeleteAnnouncement)<form method="post" action="/modul/pengumuman/{{ $row->id }}">@csrf @method('DELETE')<button class="btn secondary">Hapus</button></form>@endif</div></div><h2 class="announcement-detail-title">{{ $row->title }}</h2><div class="announcement-detail-meta"><span class="pill">{{ $row->type === 'institution' ? 'Institusi' : 'Platform' }}</span><span class="pill">{{ $row->status === 'published' ? 'Published' : 'Draft' }}</span><span class="muted">Penulis: {{ $row->type === 'institution' ? 'Institusi' : 'Admin LearnBridge' }}</span><span class="muted">{{ $row->published_at ? \Illuminate\Support\Carbon::parse($row->published_at)->format('d M Y, H:i') : 'Belum diterbitkan' }}</span></div>@if($row->image_path && Storage::disk('public')->exists($row->image_path))<img class="announcement-detail-image" src="{{ asset('storage/'.$row->image_path) }}" alt="Banner {{ $row->title }}">@endif<p class="announcement-detail-body">{{ $row->body }}</p>
+@if($canManageAnnouncement)<details style="margin-top:20px"><summary class="btn secondary">Edit</summary><form class="announcement-form" data-announcement-form method="post" enctype="multipart/form-data" action="/modul/pengumuman/{{ $row->id }}">@csrf @method('PUT')<div class="announcement-form-grid"><div class="announcement-form-field announcement-form-field-wide"><label>Judul</label><div class="announcement-character-field"><input data-announcement-title name="title" value="{{ $row->title }}" required maxlength="120"><small class="announcement-character-counter" data-title-counter aria-live="polite">{{ mb_strlen($row->title) }}/120</small></div></div><div class="announcement-form-field"><label>Audiens</label><select name="audience" required><option value="all" @selected($row->audience==='all')>Semua pengguna</option><option value="pelajar" @selected($row->audience==='pelajar')>Pelajar</option><option value="institusi" @selected($row->audience==='institusi')>Institusi</option></select></div><div class="announcement-form-field announcement-form-field-wide"><label>Isi pengumuman</label><textarea data-announcement-body name="body" rows="5" required>{{ $row->body }}</textarea><small class="announcement-body-counter" data-body-counter aria-live="polite">{{ mb_strlen($row->body) }} karakter</small></div><div class="announcement-form-field announcement-form-field-wide"><label>Gambar banner (opsional)</label><div class="announcement-upload" data-announcement-upload><label class="announcement-dropzone" data-dropzone><span class="announcement-dropzone-copy"><strong>Tarik gambar ke sini</strong><small>atau klik untuk memilih · JPG, PNG, WebP · maks. 2 MB</small></span><span class="btn secondary">Pilih gambar</span><input class="announcement-file-input" type="file" name="image" accept="image/jpeg,image/png,image/webp" data-image-input></label><div class="announcement-file-info" data-file-info hidden><div><span class="announcement-file-name" data-file-name></span><small data-file-size></small></div><button class="btn secondary announcement-file-clear" type="button" data-clear-image>Hapus pilihan</button></div>@if($row->image_path)<label style="margin:0;font-weight:500"><input type="checkbox" name="remove_image" value="1" data-remove-image style="display:inline;width:auto;margin:0 6px 0 0">Hapus gambar saat ini saat menyimpan</label>@endif<small class="announcement-upload-error" data-upload-error role="alert" hidden></small><div class="announcement-preview-layout"><div class="announcement-preview" data-existing-preview @if(!$row->image_path || !Storage::disk('public')->exists($row->image_path))hidden @endif>@if($row->image_path && Storage::disk('public')->exists($row->image_path))<img class="announcement-existing-image" src="{{ asset('storage/'.$row->image_path) }}" alt="Banner saat ini">@endif</div><div class="announcement-live-preview" data-live-preview><img data-preview-image @if(!$row->image_path || !Storage::disk('public')->exists($row->image_path))hidden @endif @if($row->image_path && Storage::disk('public')->exists($row->image_path))src="{{ asset('storage/'.$row->image_path) }}"@endif alt=""><div class="announcement-live-preview-scrim"></div><div class="announcement-live-preview-content"><span class="announcement-live-preview-label">Pratinjau banner</span><h4 data-preview-title>{{ $row->title }}</h4><p data-preview-body>{{ \Illuminate\Support\Str::limit($row->body, 120) }}</p></div></div></div></div></div></div><div class="announcement-form-actions"><button class="btn">Simpan Perubahan</button><button class="btn secondary" type="button" onclick="this.closest('details').open=false">Batal</button></div></form></details>@endif</article>
+@else
+@if($canCreate)@php($showAnnouncementCreate = $errors->any() || request()->query("edit") || request()->query("mode") === "edit")<section class="card announcement-panel" id="announcement-create" data-open="{{ $showAnnouncementCreate ? "true" : "false" }}" @if(!$showAnnouncementCreate)hidden @endif><h2>Tambah pengumuman</h2><form class="announcement-form" data-announcement-form method="post" enctype="multipart/form-data" action="/modul/pengumuman">@csrf<div class="announcement-form-grid"><div class="announcement-form-field announcement-form-field-wide"><label>Judul</label><div class="announcement-character-field"><input data-announcement-title name="title" required maxlength="120"><small class="announcement-character-counter" data-title-counter aria-live="polite">0/120</small></div></div><div class="announcement-form-field"><label>Audiens</label><select name="audience" required><option value="all">Semua pengguna</option><option value="pelajar">Pelajar</option><option value="institusi">Institusi</option></select></div><div class="announcement-form-field"><label>Status publikasi</label><select name="status" required><option value="draft">Simpan sebagai draft</option><option value="published">Terbitkan sekarang</option></select></div><div class="announcement-form-field announcement-form-field-wide"><label>Isi pengumuman</label><textarea data-announcement-body name="body" rows="5" required></textarea><small class="announcement-body-counter" data-body-counter aria-live="polite">0 karakter</small></div><div class="announcement-form-field announcement-form-field-wide"><label>Gambar banner (opsional)</label><div class="announcement-upload" data-announcement-upload><label class="announcement-dropzone" data-dropzone><span class="announcement-dropzone-copy"><strong>Tarik gambar ke sini</strong><small>atau klik untuk memilih · JPG, PNG, WebP · maks. 2 MB</small></span><span class="btn secondary">Pilih gambar</span><input class="announcement-file-input" type="file" name="image" accept="image/jpeg,image/png,image/webp" data-image-input></label><div class="announcement-file-info" data-file-info hidden><div><span class="announcement-file-name" data-file-name></span><small data-file-size></small></div><button class="btn secondary announcement-file-clear" type="button" data-clear-image>Hapus pilihan</button></div><small class="announcement-upload-error" data-upload-error role="alert" hidden></small><div class="announcement-preview-layout"><div class="announcement-preview" data-existing-preview hidden></div><div class="announcement-live-preview" data-live-preview><img data-preview-image hidden alt=""><div class="announcement-live-preview-scrim"></div><div class="announcement-live-preview-content"><span class="announcement-live-preview-label">Pratinjau banner</span><h4 data-preview-title>Judul pengumuman</h4><p data-preview-body>Ringkasan isi pengumuman akan tampil di sini.</p></div></div></div></div></div></div><div class="announcement-form-actions"><button class="btn">Simpan Pengumuman</button><button class="btn secondary" type="button" id="announcement-create-cancel">Batal</button></div></form></section>@endif
+<section class="card announcement-panel"><div class="announcement-page-header" style="align-items:center;margin-bottom:16px"><div><h2 style="margin:0">Daftar Pengumuman</h2><p class="muted" style="margin:5px 0 0">{{ $rows->count() }} pengumuman ditampilkan</p></div></div>
+@if($rows->isEmpty())<div class="announcement-empty"><p>Belum ada pengumuman untuk ditampilkan.</p></div>@else<div class="announcement-list">
 @foreach($rows as $row)
 @php($ownsAnnouncement = auth()->user()->isInstitution() && (int) $row->user_id === (int) auth()->id() && (int) $row->institution_id === (int) optional(auth()->user()->institution)->id)
 @php($canManageAnnouncement = auth()->user()->isAdmin() ? $row->type === 'platform' : $ownsAnnouncement)
 @php($canDeleteAnnouncement = auth()->user()->isAdmin() || $ownsAnnouncement)
-<tr><td>{{ $row->id }}</td><td>{{ $row->title }}</td><td>{{ ucfirst($row->audience) }}</td><td>{{ $row->type === 'institution' ? 'Institusi' : 'Platform' }}</td><td>{{ $row->status === 'published' ? 'Published' : 'Draft' }}</td><td>{{ $row->published_at ? \Illuminate\Support\Carbon::parse($row->published_at)->format('d M Y H:i') : '—' }}</td><td class="actions">
-<a class="btn secondary" href="/modul/pengumuman/{{ $row->id }}">Detail</a>
-@if($canManageAnnouncement && $row->status === 'draft')<form method="post" action="/modul/pengumuman/{{ $row->id }}/publish">@csrf<button class="btn">Terbitkan</button></form>@endif
-@if($canManageAnnouncement)<details><summary class="btn secondary">Edit</summary><form method="post" enctype="multipart/form-data" action="/modul/pengumuman/{{ $row->id }}">@csrf @method('PUT')<label>Judul</label><input name="title" value="{{ $row->title }}" required maxlength="180"><label>Audiens</label><select name="audience" required><option value="all" @selected($row->audience==='all')>Semua pengguna</option><option value="pelajar" @selected($row->audience==='pelajar')>Pelajar</option><option value="institusi" @selected($row->audience==='institusi')>Institusi</option></select><label>Isi pengumuman</label><textarea name="body" rows="4" required>{{ $row->body }}</textarea>@if($row->image_path)@if(Storage::disk('public')->exists($row->image_path))<p><img src="{{ asset('storage/'.$row->image_path) }}" alt="Banner {{ $row->title }}" style="max-width:320px;max-height:180px;border-radius:10px;object-fit:cover"></p>@endif<label><input type="checkbox" name="remove_image" value="1" style="display:inline;width:auto"> Hapus gambar saat menyimpan</label>@endif<label>Ganti/tambah gambar banner (opsional)</label><input type="file" name="image" accept="image/jpeg,image/png,image/webp"><button class="btn">Simpan perubahan</button></form></details>@endif
-@if($canDeleteAnnouncement)<form method="post" action="/modul/pengumuman/{{ $row->id }}">@csrf @method('DELETE')<button class="btn secondary">Hapus</button></form>@endif
-</td></tr>
-@endforeach</tbody></table></div>@endif</div>
-@if(!empty($isSingleAnnouncement) && $rows->isNotEmpty())<div class="card">@if($rows->first()->image_path && Storage::disk('public')->exists($rows->first()->image_path))<img src="{{ asset('storage/'.$rows->first()->image_path) }}" alt="Banner {{ $rows->first()->title }}" style="display:block;width:100%;max-height:420px;object-fit:cover;border-radius:12px;margin-bottom:18px">@endif<h2>{{ $rows->first()->title }}</h2><p style="white-space:pre-wrap">{{ $rows->first()->body }}</p></div>@endif
+<article class="announcement-item">@if($row->image_path && Storage::disk('public')->exists($row->image_path))<a class="announcement-thumb" href="/modul/pengumuman/{{ $row->id }}"><img src="{{ asset('storage/'.$row->image_path) }}" alt="Banner {{ $row->title }}"></a>@endif<div class="announcement-item-content"><div class="announcement-item-heading"><h3>{{ $row->title }}</h3><div class="announcement-badges"><span class="pill">{{ $row->type === 'institution' ? 'Institusi' : 'Platform' }}</span><span class="pill">{{ $row->status === 'published' ? 'Published' : 'Draft' }}</span></div></div><div class="announcement-item-meta"><span class="muted">{{ $row->published_at ? \Illuminate\Support\Carbon::parse($row->published_at)->format('d M Y, H:i') : 'Belum diterbitkan' }}</span><span class="muted">Audiens: {{ ucfirst($row->audience) }}</span></div><p class="announcement-item-summary">{{ Str::limit($row->body, 180) }}</p><div class="announcement-actions"><a class="btn secondary" href="/modul/pengumuman/{{ $row->id }}">Detail</a>@if($canManageAnnouncement && $row->status === 'draft')<form method="post" action="/modul/pengumuman/{{ $row->id }}/publish">@csrf<button class="btn">Terbitkan</button></form>@endif
+@if($canManageAnnouncement)<details><summary class="btn secondary">Edit</summary><form class="announcement-form" data-announcement-form method="post" enctype="multipart/form-data" action="/modul/pengumuman/{{ $row->id }}">@csrf @method('PUT')<div class="announcement-form-grid"><div class="announcement-form-field announcement-form-field-wide"><label>Judul</label><div class="announcement-character-field"><input data-announcement-title name="title" value="{{ $row->title }}" required maxlength="120"><small class="announcement-character-counter" data-title-counter aria-live="polite">{{ mb_strlen($row->title) }}/120</small></div></div><div class="announcement-form-field"><label>Audiens</label><select name="audience" required><option value="all" @selected($row->audience==='all')>Semua pengguna</option><option value="pelajar" @selected($row->audience==='pelajar')>Pelajar</option><option value="institusi" @selected($row->audience==='institusi')>Institusi</option></select></div><div class="announcement-form-field announcement-form-field-wide"><label>Isi pengumuman</label><textarea data-announcement-body name="body" rows="4" required>{{ $row->body }}</textarea><small class="announcement-body-counter" data-body-counter aria-live="polite">{{ mb_strlen($row->body) }} karakter</small></div><div class="announcement-form-field announcement-form-field-wide"><label>Gambar banner</label><div class="announcement-upload" data-announcement-upload><label class="announcement-dropzone" data-dropzone><span class="announcement-dropzone-copy"><strong>Tarik gambar ke sini</strong><small>atau klik untuk memilih · JPG, PNG, WebP · maks. 2 MB</small></span><span class="btn secondary">Pilih gambar</span><input class="announcement-file-input" type="file" name="image" accept="image/jpeg,image/png,image/webp" data-image-input></label><div class="announcement-file-info" data-file-info hidden><div><span class="announcement-file-name" data-file-name></span><small data-file-size></small></div><button class="btn secondary announcement-file-clear" type="button" data-clear-image>Hapus pilihan</button></div>@if($row->image_path)<label style="margin:0;font-weight:500"><input type="checkbox" name="remove_image" value="1" data-remove-image style="display:inline;width:auto;margin:0 6px 0 0">Hapus gambar saat ini saat menyimpan</label>@endif<small class="announcement-upload-error" data-upload-error role="alert" hidden></small><div class="announcement-preview-layout"><div class="announcement-preview" data-existing-preview @if(!$row->image_path || !Storage::disk('public')->exists($row->image_path))hidden @endif>@if($row->image_path && Storage::disk('public')->exists($row->image_path))<img class="announcement-existing-image" src="{{ asset('storage/'.$row->image_path) }}" alt="Banner saat ini">@endif</div><div class="announcement-live-preview" data-live-preview><img data-preview-image @if(!$row->image_path || !Storage::disk('public')->exists($row->image_path))hidden @endif @if($row->image_path && Storage::disk('public')->exists($row->image_path))src="{{ asset('storage/'.$row->image_path) }}"@endif alt=""><div class="announcement-live-preview-scrim"></div><div class="announcement-live-preview-content"><span class="announcement-live-preview-label">Pratinjau banner</span><h4 data-preview-title>{{ $row->title }}</h4><p data-preview-body>{{ \Illuminate\Support\Str::limit($row->body, 120) }}</p></div></div></div></div></div></div><div class="announcement-form-actions"><button class="btn">Simpan Perubahan</button><button class="btn secondary" type="button" onclick="this.closest('details').open=false">Batal</button></div></form></details>@endif
+@if($canDeleteAnnouncement)<form method="post" action="/modul/pengumuman/{{ $row->id }}">@csrf @method('DELETE')<button class="btn secondary">Hapus</button></form>@endif</div></div></article>
+@endforeach
+</div>@endif</section>
+@endif
+@if($canCreate)
+<script>
+(() => {
+    const panel = document.getElementById('announcement-create');
+    const toggle = document.getElementById('announcement-create-toggle');
+    const cancel = document.getElementById('announcement-create-cancel');
+    if (!panel || !toggle) return;
+
+    const setOpen = (open) => {
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.closeAnnouncementCreate = () => {
+        setOpen(false);
+        if (window.location.hash === '#announcement-create') {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+    };
+
+    toggle.addEventListener('click', () => {
+        const open = panel.hidden;
+        setOpen(open);
+        if (open) window.history.replaceState(null, '', '#announcement-create');
+        else window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    });
+    cancel?.addEventListener('click', window.closeAnnouncementCreate);
+
+    const openFromHash = () => {
+        if (window.location.hash === '#announcement-create') setOpen(true);
+    };
+    setOpen(panel.dataset.open === 'true' || window.location.hash === '#announcement-create');
+    window.addEventListener('hashchange', openFromHash);
+})();
+</script>
+@endif
+@if($canCreate)
+<script>
+(() => {
+    document.querySelectorAll('[data-announcement-form]').forEach((form) => {
+        const title = form.querySelector('[data-announcement-title]');
+        const body = form.querySelector('[data-announcement-body]');
+        const updatePreview = () => {
+            const titleCounter = form.querySelector('[data-title-counter]');
+            const bodyCounter = form.querySelector('[data-body-counter]');
+            if (titleCounter) titleCounter.textContent = `${title.value.length}/120`;
+            if (bodyCounter) bodyCounter.textContent = `${body.value.length} karakter`;
+            const titlePreview = form.querySelector('[data-preview-title]');
+            const bodyPreview = form.querySelector('[data-preview-body]');
+            if (titlePreview) titlePreview.textContent = title.value.trim() || 'Judul pengumuman';
+            if (bodyPreview) {
+                const summary = body.value.trim().replace(/\s+/g, ' ');
+                bodyPreview.textContent = summary ? `${summary.slice(0,120)}${summary.length > 120 ? '…' : ''}` : 'Ringkasan isi pengumuman akan tampil di sini.';
+            }
+        };
+        title?.addEventListener('input', updatePreview);
+        body?.addEventListener('input', updatePreview);
+        updatePreview();
+        const zone = form.querySelector('[data-dropzone]');
+        const input = form.querySelector('[data-image-input]');
+        const info = form.querySelector('[data-file-info]');
+        const image = form.querySelector('[data-preview-image]');
+        const existing = form.querySelector('.announcement-existing-image');
+        const error = form.querySelector('[data-upload-error]');
+        let previewUrl = null;
+        const clearSelection = () => {
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+            input.value = '';
+            info.hidden = true;
+            error.hidden = true;
+            if (existing) { image.src = existing.src; image.hidden = false; }
+            else { image.removeAttribute('src'); image.hidden = true; }
+        };
+        const selectFile = (file) => {
+            if (!file) return;
+            if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+                clearSelection();
+                error.textContent = !['image/jpeg','image/png','image/webp'].includes(file.type) ? 'Pilih gambar JPG, PNG, atau WebP.' : 'Ukuran gambar maksimal 2 MB.';
+                error.hidden = false;
+                return;
+            }
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = URL.createObjectURL(file);
+            form.querySelector('[data-file-name]').textContent = file.name;
+            form.querySelector('[data-file-size]').textContent = `${(file.size / 1024).toFixed(0)} KB`;
+            info.hidden = false;
+            error.hidden = true;
+            image.src = previewUrl;
+            image.hidden = false;
+            const remove = form.querySelector('[data-remove-image]');
+            if (remove) remove.checked = false;
+        };
+        input?.addEventListener('change', () => selectFile(input.files[0]));
+        form.querySelector('[data-clear-image]')?.addEventListener('click', clearSelection);
+        ['dragenter','dragover'].forEach((name) => zone?.addEventListener(name, (event) => { event.preventDefault(); zone.classList.add('is-dragging'); }));
+        ['dragleave','dragend'].forEach((name) => zone?.addEventListener(name, () => zone.classList.remove('is-dragging')));
+        zone?.addEventListener('drop', (event) => {
+            event.preventDefault(); zone.classList.remove('is-dragging');
+            const file = event.dataTransfer.files[0];
+            if (!file) return;
+            const transfer = new DataTransfer(); transfer.items.add(file); input.files = transfer.files; selectFile(file);
+        });
+        form.querySelector('[data-remove-image]')?.addEventListener('change', (event) => {
+            if (event.target.checked && !previewUrl) image.hidden = true;
+            else if (!previewUrl && existing) image.hidden = false;
+        });
+    });
+})();
+</script>
+@endif
+</div>
 @else
+<p><a href="/dashboard">← Dashboard</a></p><h1>{{ $config['title'] }}</h1><p class="muted">Data ditampilkan sesuai peran dan hak akses akun Anda.</p>
 @if($canCreate)
 <div class="card"><h2>Tambah {{ strtolower($config['title']) }}</h2><form method="post" action="/modul/{{ $module }}" @if($module==='materi') enctype="multipart/form-data" @endif>@csrf<div class="grid">
 @foreach($config['fields'] as $field=>$label)
