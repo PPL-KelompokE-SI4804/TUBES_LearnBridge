@@ -28,3 +28,5 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/institusi/{id}/verifikasi', [PortalController::class,'verifyInstitution']);
     Route::post('/admin/laporan/{id}/tindak-lanjut', [PortalController::class,'resolveReport']);
 });
+
+Route::middleware('auth')->post('/modul/pengumuman/{id}/publish', [PortalController::class, 'publishAnnouncement'])->whereNumber('id');
