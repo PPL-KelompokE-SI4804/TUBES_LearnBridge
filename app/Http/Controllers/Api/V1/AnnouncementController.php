@@ -10,6 +10,7 @@ use App\Models\Institution;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class AnnouncementController extends Controller
 {
@@ -20,7 +21,13 @@ class AnnouncementController extends Controller
             return response()->json(['message' => 'Profil institusi tidak ditemukan.'], 404);
         }
 
-        $announcement = Announcement::create($request->validated() + [
+        $data = $request->validated();
+        if ($request->hasFile('image')) {
+            $data['image_path'] = $request->file('image')->store('announcements', 'public');
+        }
+        unset($data['image']);
+
+        $announcement = Announcement::create($data + [
             'user_id' => $request->user()->id,
             'institution_id' => $institution->id,
             'type' => 'institution',
@@ -36,7 +43,13 @@ class AnnouncementController extends Controller
 
     public function storeForAdmin(StoreAnnouncementRequest $request): JsonResponse
     {
-        $announcement = Announcement::create($request->validated() + [
+        $data = $request->validated();
+        if ($request->hasFile('image')) {
+            $data['image_path'] = $request->file('image')->store('announcements', 'public');
+        }
+        unset($data['image']);
+
+        $announcement = Announcement::create($data + [
             'user_id' => $request->user()->id,
             'institution_id' => null,
             'type' => 'platform',
@@ -112,11 +125,21 @@ class AnnouncementController extends Controller
         }
 
         $data = $request->validated();
+        $oldImagePath = $announcement->image_path;
+        if ($request->hasFile('image')) {
+            $data['image_path'] = $request->file('image')->store('announcements', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            $data['image_path'] = null;
+        }
+        unset($data['image'], $data['remove_image']);
         if ($data === []) {
             return response()->json(['message' => 'Tidak ada atribut pengumuman yang dapat diperbarui.'], 422);
         }
 
         $announcement->update($data);
+        if ($oldImagePath && $oldImagePath !== $announcement->image_path) {
+            Storage::disk('public')->delete($oldImagePath);
+        }
 
         return response()->json([
             'message' => 'Pengumuman berhasil diperbarui.',
@@ -132,11 +155,21 @@ class AnnouncementController extends Controller
         }
 
         $data = $request->validated();
+        $oldImagePath = $announcement->image_path;
+        if ($request->hasFile('image')) {
+            $data['image_path'] = $request->file('image')->store('announcements', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            $data['image_path'] = null;
+        }
+        unset($data['image'], $data['remove_image']);
         if ($data === []) {
             return response()->json(['message' => 'Tidak ada atribut pengumuman yang dapat diperbarui.'], 422);
         }
 
         $announcement->update($data);
+        if ($oldImagePath && $oldImagePath !== $announcement->image_path) {
+            Storage::disk('public')->delete($oldImagePath);
+        }
 
         return response()->json([
             'message' => 'Pengumuman berhasil diperbarui.',
@@ -182,6 +215,9 @@ class AnnouncementController extends Controller
         }
 
         $announcement->delete();
+        if ($announcement->image_path) {
+            Storage::disk('public')->delete($announcement->image_path);
+        }
 
         return response()->json(['message' => 'Pengumuman institusi berhasil dihapus.']);
     }
@@ -194,6 +230,9 @@ class AnnouncementController extends Controller
         }
 
         $announcement->delete();
+        if ($announcement->image_path) {
+            Storage::disk('public')->delete($announcement->image_path);
+        }
 
         return response()->json(['message' => 'Pengumuman platform berhasil dihapus.']);
     }
@@ -256,6 +295,8 @@ class AnnouncementController extends Controller
             'type' => $announcement->type,
             'title' => $announcement->title,
             'body' => $announcement->body,
+            'image_path' => $announcement->image_path,
+            'image_url' => $announcement->image_url,
             'audience' => $announcement->audience,
             'status' => $announcement->status,
             'published_at' => $announcement->published_at?->toISOString(),
