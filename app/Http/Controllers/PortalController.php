@@ -132,6 +132,9 @@ class PortalController extends Controller
             }
         $rows = ($module === 'pengumuman' ? $this->announcementQueryForCurrentUser() : $this->queryFor($config))->latest('id')->limit(100)->get();
         $quizQuestions = $module === 'kuis' ? DB::table('questions')->orderBy('id')->get()->groupBy('quiz_id') : collect();
+        $categories = array_key_exists('category_id', $config['fields'] ?? [])
+            ? DB::table('categories')->orderBy('name')->get()
+            : collect();
         $canCreate = in_array(auth()->user()->role, $config['roles'], true) && !in_array(auth()->user()->role, ['pelajar'], true) && !in_array($module, ['akun', 'institusi'], true);
         if (in_array($module, ['keterampilan', 'catatan', 'forum', 'komentar', 'ulasan', 'bookmark', 'progres', 'laporan'])) {
             $canCreate = true;
@@ -139,7 +142,7 @@ class PortalController extends Controller
         if (in_array($module, ['pendaftaran', 'sertifikat', 'pengumuman'])) {
             $canCreate = auth()->user()->isAdmin() || in_array(auth()->user()->role, ['institusi'], true);
         }
-        return view('module', compact('module', 'config', 'rows', 'canCreate', 'quizQuestions'));
+        return view('module', compact('module', 'config', 'rows', 'canCreate', 'quizQuestions', 'categories'));
     }
 
     public function showAnnouncements()
@@ -635,8 +638,11 @@ class PortalController extends Controller
         if ($module === 'ulasan') {
             $out['rating'] = 'required|integer|min:1|max:5';
         }
-        if (in_array($module, ['forum', 'komentar', 'catatan', 'materi', 'pengumuman', 'laporan'])) {
+        if (in_array($module, ['forum', 'komentar', 'catatan', 'materi', 'pengumuman'])) {
             $out['body'] = 'required|string';
+        }
+        if ($module === 'laporan') {
+            $out['description'] = 'required|string';
         }
         return $out;
     }

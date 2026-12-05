@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AnnouncementController as AnnouncementController
 use App\Http\Controllers\Api\V1\MaterialProgressController;
 use App\Http\Controllers\Api\V1\QuestionController;
 use App\Http\Controllers\Api\V1\QuizController;
+use App\Http\Controllers\Api\V1\ReportApiController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware('api.basic')->group(function () {
@@ -61,6 +62,23 @@ Route::prefix('v1')->middleware('api.basic')->group(function () {
         Route::patch('/quizzes/{id}/status', [QuizController::class, 'updateStatusByAdmin'])->whereNumber('id');
         Route::get('/questions', [QuestionController::class, 'indexForAdmin']);
         Route::get('/questions/{id}', [QuestionController::class, 'showForAdmin'])->whereNumber('id');
+    });
+});
+
+// PBI 21 - pelaporan konten dan tindak lanjut admin.
+Route::prefix('v1')->middleware('api.basic')->group(function () {
+    Route::middleware('role:pelajar,institusi,admin')->group(function () {
+        Route::post('/reports', [ReportApiController::class, 'store']);
+        Route::get('/users/me/reports', [ReportApiController::class, 'indexMine']);
+        Route::get('/users/me/reports/{id}', [ReportApiController::class, 'showMine'])->whereNumber('id');
+    });
+
+    Route::middleware('role:admin')->prefix('admin/reports')->group(function () {
+        Route::get('/', [ReportApiController::class, 'indexForAdmin']);
+        Route::get('/{id}', [ReportApiController::class, 'showForAdmin'])->whereNumber('id');
+        Route::patch('/{id}', [ReportApiController::class, 'updateForAdmin'])->whereNumber('id');
+        Route::post('/{id}/resolve', [ReportApiController::class, 'resolve'])->whereNumber('id');
+        Route::post('/{id}/dismiss', [ReportApiController::class, 'dismiss'])->whereNumber('id');
     });
 });
 
