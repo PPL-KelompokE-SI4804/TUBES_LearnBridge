@@ -144,7 +144,7 @@
 </div>
 @elseif($module==='laporan')
 <style>
-.report-page{--report-border:#dbe5f1;--report-muted:#5d7189}.report-page .report-header{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}.report-page .report-header h1{margin:8px 0}.report-page .report-muted{color:var(--report-muted)}.report-page .report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}.report-page .report-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.report-page .report-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:18px 0}.report-page .report-stat{border:1px solid var(--report-border);border-radius:12px;padding:14px 16px;background:#fff}.report-page .report-stat strong{display:block;font-size:1.35rem;margin-top:4px}.report-page .report-badge{display:inline-flex;border-radius:999px;padding:4px 10px;font-size:.82rem;font-weight:700;white-space:nowrap;background:#eef2f7;color:#334155}.report-page .report-badge.pending{background:#fff7d6;color:#805b00}.report-page .report-badge.under_review{background:#dceeff;color:#17528a}.report-page .report-badge.resolved{background:#dcfce7;color:#166534}.report-page .report-badge.dismissed{background:#fee2e2;color:#991b1b}.report-page .report-review{min-width:240px}.report-page .report-review summary{cursor:pointer;list-style:none;display:inline-flex}.report-page .report-review[open] summary{margin-bottom:14px}.report-page .report-panel{border:1px solid var(--report-border);border-radius:12px;padding:16px;background:#f8fafc;min-width:300px}.report-page .report-panel form{margin:12px 0}.report-page .report-timeline{border-left:2px solid var(--report-border);padding-left:16px;margin:10px 0}.report-page .report-event{margin:0 0 14px}.report-page .report-filter{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.report-page .report-filter>div{min-width:170px}.report-page .report-error{color:#b42318}.report-page textarea{min-height:90px}
+.report-page{--report-border:#dbe5f1;--report-muted:#5d7189}.report-page .report-header{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}.report-page .report-header h1{margin:8px 0}.report-page .report-muted{color:var(--report-muted)}.report-page .report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}.report-page .report-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.report-page .report-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:18px 0}.report-page .report-stat{border:1px solid var(--report-border);border-radius:12px;padding:14px 16px;background:#fff}.report-page .report-stat strong{display:block;font-size:1.35rem;margin-top:4px}.report-page .report-badge{display:inline-flex;border-radius:999px;padding:4px 10px;font-size:.82rem;font-weight:700;white-space:nowrap;background:#eef2f7;color:#334155}.report-page .report-badge.pending{background:#fff7d6;color:#805b00}.report-page .report-badge.under_review{background:#dceeff;color:#17528a}.report-page .report-badge.resolved{background:#dcfce7;color:#166534}.report-page .report-badge.dismissed{background:#fee2e2;color:#991b1b}.report-page .report-detail-row>td{padding:0 12px 16px;background:#f8fafc}.report-page .report-panel{border:1px solid var(--report-border);border-radius:12px;padding:20px;background:#fff}.report-page .report-detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}.report-page .report-detail-column{min-width:0}.report-page .report-detail-column h3{margin:8px 0 12px}.report-page .report-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.report-page .report-summary>div{padding:12px;border-radius:10px;background:#f8fafc}.report-page .report-panel form{margin:16px 0;padding-top:14px;border-top:1px solid var(--report-border)}.report-page .report-panel form label{display:block;margin:8px 0 4px}.report-page .report-panel form textarea{min-height:84px}.report-page .report-timeline{border-left:2px solid var(--report-border);padding-left:16px;margin:10px 0}.report-page .report-event{position:relative;margin:0 0 18px}.report-page .report-event:before{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#3170b7;left:-21px;top:6px}.report-page .report-event time{display:block;color:var(--report-muted);font-size:.88rem;margin:3px 0}.report-page .report-filter{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.report-page .report-filter>div{min-width:170px}.report-page .report-error{color:#b42318}.report-page textarea{min-height:90px}.report-page [hidden]{display:none!important}@media(max-width:760px){.report-page .report-detail-grid{grid-template-columns:1fr}.report-page .report-summary{grid-template-columns:1fr}.report-page .report-detail-row>td{padding:0 4px 12px}}
 </style>
 <div class="report-page">
     <div class="report-header">
@@ -220,18 +220,24 @@
             </tr></thead><tbody>
             @foreach($rows as $row)
                 @php($statusLabel = ['pending' => 'Pending', 'under_review' => 'Under Review', 'resolved' => 'Resolved', 'dismissed' => 'Dismissed'][$row->status] ?? ucfirst(str_replace('_', ' ', $row->status)))
+                @php($contentTitle = $reportContentTitles[$row->id] ?? null)
                 <tr>
                     <td>#{{ $row->id }}</td>
                     @if(auth()->user()->isAdmin())<td>{{ $row->reporter?->name ?? 'Pengguna #'.$row->user_id }}</td>@endif
-                    <td>{{ ucfirst($row->content_type) }} #{{ $row->content_id }}</td><td>{{ $row->category }}</td>
+                    <td>{{ ucfirst($row->content_type) }} #{{ $row->content_id }}@if($contentTitle) — {{ $contentTitle }}@endif</td><td>{{ $row->category }}</td>
                     <td><span class="report-badge {{ $row->status }}">{{ $statusLabel }}</span></td><td>{{ ucfirst($row->priority ?? 'medium') }}</td>
                     <td>{{ $row->created_at?->format('d M Y H:i') }}</td>
                     <td>
-                        <details class="report-review"><summary class="btn secondary">{{ auth()->user()->isAdmin() ? 'Tinjau / Detail' : 'Detail & Riwayat' }}</summary>
-                            <div class="report-panel">
+                        <button type="button" class="btn secondary" data-report-toggle="report-detail-{{ $row->id }}" aria-expanded="false" aria-controls="report-detail-{{ $row->id }}">{{ auth()->user()->isAdmin() ? 'Tinjau / Detail' : 'Detail & Riwayat' }}</button>
+                    </td>
+                </tr>
+                <tr id="report-detail-{{ $row->id }}" class="report-detail-row" hidden>
+                    <td colspan="{{ auth()->user()->isAdmin() ? 8 : 7 }}">
+                        <div class="report-panel report-detail-grid">
+                            <section class="report-detail-column">
                                 <p><strong>Deskripsi pelapor</strong><br>{{ $row->description }}</p>
                                 @if(auth()->user()->isAdmin())<p><strong>Pelapor:</strong> {{ $row->reporter?->name ?? 'Pengguna #'.$row->user_id }} ({{ $row->reporter?->email ?? '—' }})</p>@endif
-                                <p><strong>Status:</strong> {{ $statusLabel }} · <strong>Prioritas:</strong> {{ ucfirst($row->priority ?? 'medium') }}</p>
+                                <div class="report-summary"><div><strong>Status</strong><br><span class="report-badge {{ $row->status }}">{{ $statusLabel }}</span></div><div><strong>Prioritas</strong><br>{{ ucfirst($row->priority ?? 'medium') }}</div></div>
                                 @if(auth()->user()->isAdmin())
                                     @if(in_array($row->status, ['pending', 'under_review'], true))
                                         <form method="post" action="/admin/laporan/{{ $row->id }}">@csrf @method('PATCH')
@@ -261,14 +267,43 @@
                                     @if($row->dismissal_reason)<p><strong>Alasan penutupan:</strong> {{ $row->dismissal_reason }}</p>@endif
                                     @if($row->handler)<p><strong>Ditangani oleh:</strong> {{ $row->handler->name }}</p>@endif
                                 @endif
+                            </section>
+                            <section class="report-detail-column">
+                                <h3>Riwayat Penanganan</h3>
                                 @php($history = $row->handling_history ?? [])
                                 @if(is_string($history)) @php($history = json_decode($history, true) ?? []) @endif
-                                <h3>Riwayat Penanganan</h3>
                                 @if(empty($history))<p class="report-muted">Belum ada riwayat tindak lanjut.</p>@else
-                                    <div class="report-timeline">@foreach($history as $event)<div class="report-event"><strong>{{ ucfirst(str_replace('_', ' ', $event['action'] ?? 'Perubahan')) }}</strong><br><small>{{ $event['at'] ?? '' }} · Aktor #{{ $event['actor_id'] ?? '—' }}</small>@if(!empty($event['changes']))<pre>{{ json_encode($event['changes'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>@endif</div>@endforeach</div>
+                                    @php($statusLabels = ['pending' => 'Pending', 'under_review' => 'Under Review', 'resolved' => 'Resolved', 'dismissed' => 'Dismissed'])
+                                    @php($priorityLabels = ['low' => 'Low', 'medium' => 'Medium', 'high' => 'High', 'critical' => 'Critical'])
+                                    @php($fieldLabels = ['admin_notes' => 'Catatan penanganan diperbarui', 'resolution_action' => 'Tindak lanjut dicatat', 'dismissal_reason' => 'Alasan penutupan dicatat'])
+                                    <div class="report-timeline">
+                                        @foreach($history as $event)
+                                            @php($eventMessages = [])
+                                            @foreach(($event['changes'] ?? []) as $field => $change)
+                                                @if($field === 'status')
+                                                    @php($fromValue = $change['from'] ?? null) @php($toValue = $change['to'] ?? null)
+                                                    @php($fromLabel = $statusLabels[$fromValue ?? ''] ?? ($fromValue ? ucfirst(str_replace('_', ' ', $fromValue)) : 'Belum ada'))
+                                                    @php($toLabel = $statusLabels[$toValue ?? ''] ?? ($toValue ? ucfirst(str_replace('_', ' ', $toValue)) : '—'))
+                                                    @php($eventMessages[] = "Status diubah dari {$fromLabel} ke {$toLabel}")
+                                                @elseif($field === 'priority')
+                                                    @php($fromValue = $change['from'] ?? null) @php($toValue = $change['to'] ?? null)
+                                                    @php($fromLabel = $priorityLabels[$fromValue ?? ''] ?? ($fromValue ? ucfirst($fromValue) : 'Belum ada'))
+                                                    @php($toLabel = $priorityLabels[$toValue ?? ''] ?? ($toValue ? ucfirst($toValue) : '—'))
+                                                    @php($eventMessages[] = "Prioritas diubah dari {$fromLabel} ke {$toLabel}")
+                                                @elseif(isset($fieldLabels[$field]))
+                                                    @php($eventMessages[] = $fieldLabels[$field])
+                                                @endif
+                                            @endforeach
+                                            @if(empty($eventMessages))
+                                                @php($eventMessages[] = match($event['action'] ?? '') { 'created' => 'Laporan dibuat', 'resolved' => 'Laporan diselesaikan', 'dismissed' => 'Laporan ditutup', default => 'Riwayat laporan diperbarui' })
+                                            @endif
+                                            @php($eventDate = !empty($event['at']) ? \Illuminate\Support\Carbon::parse($event['at'])->timezone(config('app.timezone'))->format('d M Y, H:i') : 'Waktu tidak tersedia')
+                                            <div class="report-event"><strong>{{ implode(' · ', $eventMessages) }}</strong><time>{{ $eventDate }} · Aktor #{{ $event['actor_id'] ?? '—' }}</time></div>
+                                        @endforeach
+                                    </div>
                                 @endif
-                            </div>
-                        </details>
+                            </section>
+                        </div>
                     </td>
                 </tr>
             @endforeach
@@ -276,6 +311,16 @@
         @endif
     </div>
 </div>
+<script>
+    document.querySelectorAll('[data-report-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const detail = document.getElementById(button.dataset.reportToggle);
+            if (!detail) return;
+            detail.hidden = !detail.hidden;
+            button.setAttribute('aria-expanded', String(!detail.hidden));
+        });
+    });
+</script>
 @else
 <p><a href="/dashboard">← Dashboard</a></p><h1>{{ $config['title'] }}</h1><p class="muted">Data ditampilkan sesuai peran dan hak akses akun Anda.</p>
 @if($canCreate)

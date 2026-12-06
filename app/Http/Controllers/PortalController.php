@@ -133,6 +133,7 @@ class PortalController extends Controller
             abort_unless(auth()->user()->isAdmin(),403);
             }
         $reportContentOptions = ['course' => collect(), 'bootcamp' => collect(), 'material' => collect(), 'announcement' => collect()];
+        $reportContentTitles = [];
         $reportStats = [];
         $reportFilters = [];
         if ($module === 'laporan') {
@@ -168,6 +169,22 @@ class PortalController extends Controller
             }
 
             $rows = $reportQuery->latest('created_at')->limit(100)->get();
+            $reportTables = [
+                'course' => 'courses', 'courses' => 'courses',
+                'bootcamp' => 'bootcamps', 'bootcamps' => 'bootcamps',
+                'material' => 'materials', 'materials' => 'materials',
+                'announcement' => 'announcements', 'announcements' => 'announcements',
+            ];
+            foreach ($rows->groupBy(fn (Report $report) => strtolower($report->content_type)) as $contentType => $reports) {
+                $table = $reportTables[$contentType] ?? null;
+                if (! $table) {
+                    continue;
+                }
+                $titles = DB::table($table)->whereIn('id', $reports->pluck('content_id')->unique())->pluck('title', 'id');
+                foreach ($reports as $report) {
+                    $reportContentTitles[$report->id] = $titles[$report->content_id] ?? null;
+                }
+            }
         } else {
             $rows = ($module === 'pengumuman' ? $this->announcementQueryForCurrentUser() : $this->queryFor($config))->latest('id')->limit(100)->get();
         }
@@ -185,7 +202,7 @@ class PortalController extends Controller
         if (in_array($module, ['pendaftaran', 'sertifikat', 'pengumuman'])) {
             $canCreate = auth()->user()->isAdmin() || in_array(auth()->user()->role, ['institusi'], true);
         }
-        return view('module', compact('module', 'config', 'rows', 'canCreate', 'quizQuestions', 'categories', 'reportContentOptions', 'reportStats', 'reportFilters'));
+        return view('module', compact('module', 'config', 'rows', 'canCreate', 'quizQuestions', 'categories', 'reportContentOptions', 'reportContentTitles', 'reportStats', 'reportFilters'));
     }
 
     public function showAnnouncements()
