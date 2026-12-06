@@ -135,6 +135,11 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/kuis/{quiz}/kumpulkan', [PortalController::class, 'submitQuiz']);
     Route::post('/admin/laporan/{id}/tindak-lanjut', [PortalController::class, 'resolveReport']);
+    Route::middleware('role:admin')->prefix('admin/laporan')->group(function () {
+        Route::patch('/{id}', [PortalController::class, 'updateReport'])->whereNumber('id');
+        Route::post('/{id}/resolve', [PortalController::class, 'resolveReport'])->whereNumber('id');
+        Route::post('/{id}/dismiss', [PortalController::class, 'dismissReport'])->whereNumber('id');
+    });
 
     Route::middleware('role:admin')->group(function () {
         // PBI 14 - Penerbitan dan pencabutan sertifikat oleh admin.
