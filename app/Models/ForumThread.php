@@ -6,24 +6,25 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class ForumThread extends Model
 {
     use HasFactory;
 
-    protected $table = 'forum_threads';
+    protected $table = 'discussions';
 
     protected $fillable = [
         'user_id',
-        'category_id',
         'title',
-        'content',
+        'body',
         'status',
     ];
 
     protected $attributes = [
         'status' => 'active',
+        'status' => 'visible',
     ];
 
     protected $appends = [
@@ -32,27 +33,22 @@ class ForumThread extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function category(): BelongsTo
+    public function comments(): HasMany
     {
-        return $this->belongsTo(Category::class);
+        return $this->hasMany(ForumComment::class, 'discussion_id')->latest('id');
     }
 
     public function scopeVisible(Builder $query): Builder
     {
-        return $query->where('status', 'active');
+        return $query->where('status', 'visible');
     }
 
-    public function scopeHidden(Builder $query): Builder
+    public function scopeArchived(Builder $query): Builder
     {
-        return $query->where('status', 'hidden');
-    }
-
-    public function scopeClosed(Builder $query): Builder
-    {
-        return $query->where('status', 'closed');
+        return $query->where('status', 'archived');
     }
 
     public function scopeByUser(Builder $query, int $userId): Builder
@@ -66,21 +62,33 @@ class ForumThread extends Model
             return $query;
         }
 
-        return $query->where(function (Builder $query) use ($keyword) {
-            $query->where('title', 'like', "%{$keyword}%")
-                ->orWhere('content', 'like', "%{$keyword}%");
+        return $query->where(function (Builder $q) use ($keyword) {
+            $q->where('title', 'like', "%{$keyword}%")
+              ->orWhere('body', 'like', "%{$keyword}%");
         });
+    }
+
+    public function scopeSortByFilter(Builder $query, ?string $sort): Builder
+    {
+        return match ($sort) {
+            'popular' => $query->orderByDesc('comments_count')->latest('id'),
+            'oldest' => $query->oldest('id'),
+            default => $query->latest('id'),
+        };
     }
 
     public function getExcerptAttribute(): string
     {
-        return Str::limit(strip_tags((string) $this->content), 160);
+        return Str::limit(strip_tags((string) $this->body), 160);
     }
 
     public function canBeEditedBy(?User $user): bool
     {
-        return $user !== null
-            && ($user->role === 'admin' || (int) $this->user_id === (int) $user->id);
+        if (!$user) {
+            return false;
+        }
+
+        return $user->role === 'admin' || (int) $this->user_id === (int) $user->id;
     }
 
     public function canBeModeratedBy(?User $user): bool

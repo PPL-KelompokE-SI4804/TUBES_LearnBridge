@@ -76,7 +76,7 @@
             </div>
 
             <div class="auth-options">
-                <label class="auth-remember"><input type="checkbox" name="remember" value="1" @checked(old('remember'))><span>Ingat saya</span></label>
+                <label class="auth-remember"><input type="checkbox" name="remember" value="1" @checked(old('remember'))> Ingat saya</label>
             </div>
 
             <button class="auth-submit" type="submit">
