@@ -65,6 +65,17 @@ Route::prefix('v1')->middleware('api.basic')->group(function () {
     });
 });
 
+// PBI 17 - Pengelolaan forum diskusi oleh pelajar dan admin.
+    Route::middleware('role:pelajar,admin')->group(function () {
+        Route::get('/forum-threads', [\App\Http\Controllers\Api\ForumThreadController::class, 'index']);
+        Route::post('/forum-threads', [\App\Http\Controllers\Api\ForumThreadController::class, 'store']);
+        Route::get('/forum-threads/{id}', [\App\Http\Controllers\Api\ForumThreadController::class, 'show'])->whereNumber('id');
+        Route::put('/forum-threads/{id}', [\App\Http\Controllers\Api\ForumThreadController::class, 'update'])->whereNumber('id');
+        Route::patch('/forum-threads/{id}/status', [\App\Http\Controllers\Api\ForumThreadController::class, 'updateStatus'])->whereNumber('id');
+        Route::delete('/forum-threads/{id}', [\App\Http\Controllers\Api\ForumThreadController::class, 'destroy'])->whereNumber('id');
+    });
+
+
 // PBI 21 - pelaporan konten dan tindak lanjut admin.
 Route::prefix('v1')->middleware('api.basic')->group(function () {
     Route::middleware('role:pelajar,institusi,admin')->group(function () {
