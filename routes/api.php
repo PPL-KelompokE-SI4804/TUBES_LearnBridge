@@ -75,6 +75,14 @@ Route::prefix('v1')->middleware('api.basic')->group(function () {
         Route::delete('/forum-threads/{id}', [\App\Http\Controllers\Api\ForumThreadController::class, 'destroy'])->whereNumber('id');
     });
 
+// PBI 18 - Pengelolaan komentar dan balasan pada topik diskusi.
+    Route::middleware('role:pelajar,admin')->group(function () {
+        Route::get('/forum-threads/{threadId}/comments', [\App\Http\Controllers\Api\ForumCommentController::class, 'index'])->whereNumber('threadId');
+        Route::post('/forum-threads/{threadId}/comments', [\App\Http\Controllers\Api\ForumCommentController::class, 'store'])->whereNumber('threadId');
+        Route::get('/forum-threads/{threadId}/comments/{commentId}', [\App\Http\Controllers\Api\ForumCommentController::class, 'show'])->whereNumber(['threadId', 'commentId']);
+        Route::put('/forum-threads/{threadId}/comments/{commentId}', [\App\Http\Controllers\Api\ForumCommentController::class, 'update'])->whereNumber(['threadId', 'commentId']);
+        Route::delete('/forum-threads/{threadId}/comments/{commentId}', [\App\Http\Controllers\Api\ForumCommentController::class, 'destroy'])->whereNumber(['threadId', 'commentId']);
+    });
 
 // PBI 21 - pelaporan konten dan tindak lanjut admin.
 Route::prefix('v1')->middleware('api.basic')->group(function () {
