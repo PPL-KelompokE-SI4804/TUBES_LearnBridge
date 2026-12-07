@@ -32,6 +32,12 @@ class Certificate extends Model
         return $this->belongsTo(User::class);
     }
 
+    // URL verifikasi publik yang dituju QR Code sertifikat.
+    public static function verifyUrl(string $code): string
+    {
+        return url('/certificates/verify/'.rawurlencode($code));
+    }
+
     public function programTable(): string
     {
         return $this->program_type === 'bootcamp' ? 'bootcamps' : 'courses';

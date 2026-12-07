@@ -38,11 +38,11 @@ h1{font-size:42px;letter-spacing:.12em;margin:18px 0 6px;color:#163b67}
 @if($certificate->revoked_at)<div class="revoked">SERTIFIKAT DICABUT — {{ $certificate->revocation_reason }}</div>@endif
 <div class="meta">
 <div>
-<strong>Diterbitkan:</strong> {{ \Illuminate\Support\Carbon::parse($certificate->issued_at)->format('d M Y') }}<br>
+<strong>Diterbitkan:</strong> {{ \Illuminate\Support\Carbon::parse($certificate->issued_at)->translatedFormat('d F Y') }}<br>
 <strong>Certificate Code:</strong> {{ $certificate->verification_code }}
 </div>
 <div class="qr">
-@if($certificate->qr_path)<img src="{{ asset('storage/'.$certificate->qr_path) }}" alt="QR verifikasi sertifikat">@endif
+<img src="{{ $certificate->qr_data_uri }}" alt="QR Code verifikasi sertifikat {{ $certificate->verification_code }}">
 <div class="footer">Pindai untuk verifikasi publik<br>{{ $certificate->verify_url }}</div>
 </div>
 </div>

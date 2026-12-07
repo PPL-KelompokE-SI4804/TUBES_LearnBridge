@@ -98,6 +98,7 @@ Route::middleware('auth')->group(function () {
     // PBI 14 - Sertifikat milik pelajar dan halaman cetak (pemilik atau admin).
     Route::middleware('role:pelajar')->group(function () {
         Route::get('/sertifikat-saya', [CertificateController::class, 'myCertificates']);
+        Route::post('/sertifikat-saya/visibilitas', [CertificateController::class, 'updateVisibility']);
     });
     Route::get('/sertifikat/{id}/cetak', [CertificateController::class, 'printCertificate'])->whereNumber('id');
     // PBI 15 - Ruang Belajar: halaman detail materi tempat catatan dikelola.
