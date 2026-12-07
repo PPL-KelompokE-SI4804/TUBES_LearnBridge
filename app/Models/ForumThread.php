@@ -23,7 +23,6 @@ class ForumThread extends Model
     ];
 
     protected $attributes = [
-        'status' => 'active',
         'status' => 'visible',
     ];
 
