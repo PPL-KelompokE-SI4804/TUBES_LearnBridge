@@ -93,6 +93,10 @@ Route::prefix('api/v1')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/dashboard', [PortalController::class, 'index']);
+    Route::get('/bootcamp/{id}', [PortalController::class, 'showBootcamp'])->whereNumber('id')->name('bootcamp.show');
+    Route::post('/bootcamp/{id}/materi', [PortalController::class, 'storeBootcampMaterial'])->whereNumber('id')->name('bootcamp.material.store');
+    Route::put('/bootcamp/{id}/materi/{material}', [PortalController::class, 'updateBootcampMaterial'])->whereNumber('id')->name('bootcamp.material.update');
+    Route::delete('/bootcamp/{id}/materi/{material}', [PortalController::class, 'destroyBootcampMaterial'])->whereNumber('id')->name('bootcamp.material.destroy');
     Route::post('/profil', [PortalController::class, 'updateProfile']);
     Route::post('/profil/institusi', [PortalController::class, 'updateInstitutionProfile']);
     Route::get('/materi/{id}/berkas', [PortalController::class, 'downloadMaterial'])->name('material.file')->whereNumber('id');

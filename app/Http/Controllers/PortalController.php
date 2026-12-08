@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ForumComment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class PortalController extends Controller
@@ -33,8 +34,137 @@ class PortalController extends Controller
 
     public function index()
     {
-        $cards = collect($this->modules)->filter(fn ($m) => in_array(auth()->user()->role, $m['roles'], true));
-        return view('dashboard', compact('cards'));
+        $user = auth()->user();
+        $cards = collect($this->modules)->filter(fn ($m) => in_array($user->role, $m['roles'], true));
+        $bootcamps = DB::table('bootcamps')
+            ->join('institutions', 'institutions.id', '=', 'bootcamps.institution_id')
+            ->select('bootcamps.*', 'institutions.name as institution_name');
+
+        if ($user->isInstitution()) {
+            $bootcamps->where('bootcamps.institution_id', optional($user->institution)->id ?? 0);
+        } elseif ($user->role === 'pelajar') {
+            $ids = DB::table('enrollments')->where('user_id', $user->id)->where('program_type', 'bootcamp')->where('status', 'active')->pluck('program_id');
+            $bootcamps->whereIn('bootcamps.id', $ids)->where('bootcamps.status', 'published');
+        }
+        $currentBootcamps = $bootcamps->orderByDesc('bootcamps.updated_at')->limit(8)->get();
+        foreach ($currentBootcamps as $bootcamp) {
+            $bootcamp->material_count = DB::table('materials')->where('program_type', 'bootcamp')->where('program_id', $bootcamp->id)->count();
+            $bootcamp->completed_count = $user->role === 'pelajar'
+                ? DB::table('material_progress')->join('materials', 'materials.id', '=', 'material_progress.material_id')->where('material_progress.user_id', $user->id)->where('material_progress.completed', true)->where('materials.program_type', 'bootcamp')->where('materials.program_id', $bootcamp->id)->count()
+                : 0;
+        }
+        $courses = DB::table('courses')
+            ->join('institutions', 'institutions.id', '=', 'courses.institution_id')
+            ->select('courses.*', 'institutions.name as institution_name');
+        if ($user->isInstitution()) {
+            $courses->where('courses.institution_id', optional($user->institution)->id ?? 0);
+        } elseif ($user->role === 'pelajar') {
+            $ids = DB::table('enrollments')->where('user_id', $user->id)->where('program_type', 'course')->where('status', 'active')->pluck('program_id');
+            $courses->whereIn('courses.id', $ids)->where('courses.status', 'published');
+        }
+        $currentCourses = $courses->orderByDesc('courses.updated_at')->limit(8)->get();
+        foreach ($currentCourses as $course) {
+            $course->material_count = DB::table('materials')->where('program_type', 'course')->where('program_id', $course->id)->count();
+            $course->completed_count = $user->role === 'pelajar'
+                ? DB::table('material_progress')->join('materials', 'materials.id', '=', 'material_progress.material_id')->where('material_progress.user_id', $user->id)->where('material_progress.completed', true)->where('materials.program_type', 'course')->where('materials.program_id', $course->id)->count()
+                : 0;
+        }
+        return view('dashboard', compact('cards', 'currentBootcamps', 'currentCourses'));
+    }
+
+    public function showBootcamp(int $id)
+    {
+        $bootcamp = $this->accessibleBootcamp($id);
+        $materials = DB::table('materials')->where('program_type', 'bootcamp')->where('program_id', $id)->orderBy('section_number')->orderBy('position')->orderBy('id')->get();
+        $sections = $materials->groupBy('section_number');
+        $canManage = auth()->user()->isAdmin() || (auth()->user()->isInstitution() && $bootcamp->institution_id === (optional(auth()->user()->institution)->id ?? 0));
+        return view('bootcamp.show', compact('bootcamp', 'sections', 'canManage'));
+    }
+
+    public function storeBootcampMaterial(Request $request, int $id)
+    {
+        $bootcamp = $this->manageableBootcamp($id);
+        $data = $request->validate([
+            'title' => 'required|string|max:180', 'body' => 'nullable|string|max:50000',
+            'section_number' => 'required|integer|min:1|max:1000', 'section_title' => 'required|string|max:120',
+            'position' => 'nullable|integer|min:0', 'source_url' => 'nullable|url|max:2048',
+            'attachment' => 'nullable|file|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,zip,mp4,webm,mov|max:51200',
+        ]);
+        abort_unless(trim((string) ($data['body'] ?? '')) !== '' || $request->hasFile('attachment') || !empty($data['source_url']), 422, 'Isi materi, tautan, atau berkas wajib diisi.');
+        $this->saveBootcampAttachment($request, $data);
+        DB::table('materials')->insert($data + ['program_type' => 'bootcamp', 'program_id' => $bootcamp->id, 'position' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        return back()->with('success', 'Materi bootcamp berhasil ditambahkan.');
+    }
+
+    public function updateBootcampMaterial(Request $request, int $id, int $material)
+    {
+        $this->manageableBootcamp($id);
+        $row = DB::table('materials')->where('id', $material)->where('program_type', 'bootcamp')->where('program_id', $id)->firstOrFail();
+        $data = $request->validate([
+            'title' => 'required|string|max:180', 'body' => 'nullable|string|max:50000',
+            'section_number' => 'required|integer|min:1|max:1000', 'section_title' => 'required|string|max:120',
+            'position' => 'nullable|integer|min:0', 'source_url' => 'nullable|url|max:2048',
+            'attachment' => 'nullable|file|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,zip,mp4,webm,mov|max:51200',
+        ]);
+        abort_unless(trim((string) ($data['body'] ?? '')) !== '' || $request->hasFile('attachment') || !empty($data['source_url']) || !empty($row->file_path), 422, 'Isi materi, tautan, atau berkas wajib diisi.');
+        $this->saveBootcampAttachment($request, $data, $row);
+        DB::table('materials')->where('id', $material)->update($data + ['updated_at' => now()]);
+        return back()->with('success', 'Materi bootcamp berhasil diperbarui.');
+    }
+
+    public function destroyBootcampMaterial(int $id, int $material)
+    {
+        $this->manageableBootcamp($id);
+        $row = DB::table('materials')->where('id', $material)->where('program_type', 'bootcamp')->where('program_id', $id)->firstOrFail();
+        if ($row->file_path) Storage::disk('local')->delete($row->file_path);
+        DB::table('materials')->where('id', $material)->delete();
+        return back()->with('success', 'Materi bootcamp berhasil dihapus.');
+    }
+
+    public function downloadMaterial(int $id)
+    {
+        $material = DB::table('materials')->where('id', $id)->firstOrFail();
+        abort_unless($material->file_path && Storage::disk('local')->exists($material->file_path), 404);
+        $bootcamp = $material->program_type === 'bootcamp' ? DB::table('bootcamps')->find($material->program_id) : null;
+        $course = $material->program_type === 'course' ? DB::table('courses')->find($material->program_id) : null;
+        $program = $bootcamp ?? $course;
+        abort_unless($program, 404);
+        $user = auth()->user();
+        $allowed = $user->isAdmin()
+            || ($user->isInstitution() && $program->institution_id === (optional($user->institution)->id ?? 0))
+            || ($user->role === 'pelajar' && $program->status === 'published' && DB::table('enrollments')->where('user_id', $user->id)->where('program_type', $material->program_type)->where('program_id', $material->program_id)->where('status', 'active')->exists());
+        abort_unless($allowed, 403);
+        return Storage::disk('local')->download($material->file_path, $material->file_name ?: basename($material->file_path));
+    }
+
+    private function accessibleBootcamp(int $id): object
+    {
+        $bootcamp = DB::table('bootcamps')->join('institutions', 'institutions.id', '=', 'bootcamps.institution_id')->select('bootcamps.*', 'institutions.name as institution_name')->where('bootcamps.id', $id)->firstOrFail();
+        $user = auth()->user();
+        $allowed = $user->isAdmin()
+            || ($user->isInstitution() && $bootcamp->institution_id === (optional($user->institution)->id ?? 0))
+            || ($user->role === 'pelajar' && $bootcamp->status === 'published' && DB::table('enrollments')->where('user_id', $user->id)->where('program_type', 'bootcamp')->where('program_id', $id)->where('status', 'active')->exists());
+        abort_unless($allowed, 403, 'Anda harus terdaftar atau menjadi pengelola bootcamp ini.');
+        return $bootcamp;
+    }
+
+    private function manageableBootcamp(int $id): object
+    {
+        $bootcamp = DB::table('bootcamps')->where('id', $id)->firstOrFail();
+        $user = auth()->user();
+        abort_unless($user->isAdmin() || ($user->isInstitution() && $bootcamp->institution_id === (optional($user->institution)->id ?? 0)), 403, 'Materi hanya dapat dikelola admin atau institusi pemilik bootcamp.');
+        if ($user->isInstitution()) abort_unless(optional($user->institution)->verification_status === 'approved', 403, 'Institusi harus diverifikasi admin.');
+        return $bootcamp;
+    }
+
+    private function saveBootcampAttachment(Request $request, array &$data, ?object $old = null): void
+    {
+        unset($data['attachment']);
+        if (!$request->hasFile('attachment')) return;
+        if ($old && $old->file_path) Storage::disk('local')->delete($old->file_path);
+        $file = $request->file('attachment');
+        $data['file_path'] = $file->store('materials', 'local');
+        $data['file_name'] = $file->getClientOriginalName();
     }
 
     public function updateProfile(Request $request)
@@ -122,7 +252,10 @@ class PortalController extends Controller
         if (in_array($module, ['pendaftaran', 'sertifikat', 'pengumuman'])) {
             $canCreate = auth()->user()->isAdmin() || in_array(auth()->user()->role, ['institusi'], true);
         }
-        return view('module', compact('module', 'config', 'rows', 'canCreate', 'quizQuestions'));
+        $categories = array_key_exists('category_id', $config['fields'])
+            ? DB::table('categories')->orderBy('name')->get()
+            : collect();
+        return view('module', compact('module', 'config', 'rows', 'canCreate', 'quizQuestions', 'categories'));
     }
 
     public function store(Request $request, string $module)
