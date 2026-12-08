@@ -93,6 +93,10 @@ Route::prefix('api/v1')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [PortalController::class, 'index']);
+    Route::get('/bootcamp/{id}', [PortalController::class, 'showBootcamp'])->whereNumber('id')->name('bootcamp.show');
+    Route::post('/bootcamp/{id}/materi', [PortalController::class, 'storeBootcampMaterial'])->whereNumber('id')->name('bootcamp.material.store');
+    Route::put('/bootcamp/{id}/materi/{material}', [PortalController::class, 'updateBootcampMaterial'])->whereNumber('id')->name('bootcamp.material.update');
+    Route::delete('/bootcamp/{id}/materi/{material}', [PortalController::class, 'destroyBootcampMaterial'])->whereNumber('id')->name('bootcamp.material.destroy');
     Route::post('/profil', [PortalController::class, 'updateProfile']);
     Route::post('/profil/institusi', [PortalController::class, 'updateInstitutionProfile']);
     Route::get('/materi/{id}/berkas', [PortalController::class, 'downloadMaterial'])->name('material.file')->whereNumber('id');
@@ -113,7 +117,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/modul/pengumuman/{id}', [PortalController::class, 'updateAnnouncement'])->whereNumber('id');
     Route::delete('/modul/pengumuman/{id}', [PortalController::class, 'destroyAnnouncement'])->whereNumber('id');
     Route::post('/modul/pengumuman/{id}/publish', [PortalController::class, 'publishAnnouncement'])->whereNumber('id');
-    
+
     // PBI 17 & 18 - Halaman web forum diskusi (Judul, Isi, Pembuat, Jumlah Reply) & komentar.
     Route::middleware('role:pelajar,admin')->group(function () {
         Route::get('/modul/forum', [\App\Http\Controllers\ForumController::class, 'index'])->name('forum.index');
@@ -125,7 +129,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/modul/forum/{id}/comments/{commentId}', [\App\Http\Controllers\ForumController::class, 'updateComment'])->whereNumber(['id', 'commentId'])->name('forum.comments.update');
         Route::delete('/modul/forum/{id}/comments/{commentId}', [\App\Http\Controllers\ForumController::class, 'destroyComment'])->whereNumber(['id', 'commentId'])->name('forum.comments.destroy');
     });
-    
+
     Route::get('/modul/{module}', [PortalController::class, 'show'])->whereAlpha('module');
     Route::post('/modul/{module}', [PortalController::class, 'store'])->whereAlpha('module');
     Route::put('/modul/{module}/{id}', [PortalController::class, 'update'])->whereAlpha('module');
