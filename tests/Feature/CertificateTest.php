@@ -12,6 +12,13 @@ class CertificateTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Berkas QR hasil pengujian tidak boleh menulis ke storage aplikasi sungguhan.
+        Storage::fake('public');
+    }
+
     private function admin(): User
     {
         return User::factory()->create(['role' => 'admin']);
@@ -29,7 +36,7 @@ class CertificateTest extends TestCase
             'passing_score' => 70, 'created_at' => now(), 'updated_at' => now(),
         ]);
         $materialIds = [];
-        foreach (range(1, $materials) as $index) {
+        for ($index = 1; $index <= $materials; $index++) {
             $materialIds[] = DB::table('materials')->insertGetId([
                 'program_type' => 'course', 'program_id' => $courseId, 'title' => 'Materi '.$index,
                 'position' => $index, 'created_at' => now(), 'updated_at' => now(),
@@ -83,6 +90,13 @@ class CertificateTest extends TestCase
             'issued_by' => $this->admin()->id, 'issued_at' => now(),
             'created_at' => now(), 'updated_at' => now(),
         ]);
+    }
+
+    private function enrollmentId(User $learner, int $courseId): int
+    {
+        return (int) DB::table('enrollments')
+            ->where('user_id', $learner->id)->where('program_type', 'course')->where('program_id', $courseId)
+            ->value('id');
     }
 
     public function test_dropdown_hanya_menampilkan_enrollment_memenuhi_syarat(): void
@@ -141,7 +155,7 @@ class CertificateTest extends TestCase
         $this->passQuiz($learner, $quizId);
         $admin = $this->admin();
 
-        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment' => "course-{$courseId}-{$learner->id}"])
+        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => $this->enrollmentId($learner, $courseId)])
             ->assertRedirect();
 
         $certificate = DB::table('certificates')->where('user_id', $learner->id)->first();
@@ -162,16 +176,16 @@ class CertificateTest extends TestCase
 
         // Materi belum selesai.
         $pelajarMateri = $this->enrollLearner($courseId);
-        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment' => "course-{$courseId}-{$pelajarMateri->id}"])
-            ->assertStatus(422);
+        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => $this->enrollmentId($pelajarMateri, $courseId)])
+            ->assertSessionHasErrors('enrollment_id');
         $this->assertDatabaseCount('certificates', 0);
 
         // Materi selesai tetapi kuis belum lulus.
         $pelajarKuis = $this->enrollLearner($courseId);
         $this->completeMaterials($pelajarKuis, $materialIds);
         $this->passQuiz($pelajarKuis, $quizId, 50);
-        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment' => "course-{$courseId}-{$pelajarKuis->id}"])
-            ->assertStatus(422);
+        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => $this->enrollmentId($pelajarKuis, $courseId)])
+            ->assertSessionHasErrors('enrollment_id');
         $this->assertDatabaseCount('certificates', 0);
 
         // Sudah memiliki sertifikat aktif.
@@ -179,8 +193,8 @@ class CertificateTest extends TestCase
         $this->completeMaterials($pelajarAktif, $materialIds);
         $this->passQuiz($pelajarAktif, $quizId);
         $this->issueCertificate($pelajarAktif, 'course', $courseId);
-        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment' => "course-{$courseId}-{$pelajarAktif->id}"])
-            ->assertStatus(422);
+        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => $this->enrollmentId($pelajarAktif, $courseId)])
+            ->assertSessionHasErrors('enrollment_id');
         $this->assertDatabaseCount('certificates', 1);
     }
 
@@ -190,7 +204,7 @@ class CertificateTest extends TestCase
         $certificateId = $this->issueCertificate($learner, 'course', 999, 'LB-TEST-REV01');
         $admin = $this->admin();
 
-        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment' => 'course-999-'.$learner->id])->assertStatus(422);
+        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => 999999])->assertSessionHasErrors('enrollment_id');
 
         $this->actingAs($admin)->post("/admin/sertifikat/{$certificateId}/cabut", ['reason' => 'Pelanggaran akademik'])
             ->assertRedirect();
@@ -200,7 +214,7 @@ class CertificateTest extends TestCase
         $this->assertSame('LB-TEST-REV01', $certificate->verification_code);
 
         // Sertifikat yang sudah dicabut tidak dapat dicabut lagi.
-        $this->actingAs($admin)->post("/admin/sertifikat/{$certificateId}/cabut", ['reason' => 'Ulang'])->assertStatus(422);
+        $this->actingAs($admin)->post("/admin/sertifikat/{$certificateId}/cabut", ['reason' => 'Ulang'])->assertSessionHasErrors('reason');
     }
 
     public function test_alasan_pencabutan_wajib_diisi(): void
@@ -222,9 +236,9 @@ class CertificateTest extends TestCase
         $institutionUser = User::factory()->create(['role' => 'institusi']);
 
         $this->actingAs($learner)->get('/admin/sertifikat')->assertForbidden();
-        $this->actingAs($learner)->post('/admin/sertifikat', ['enrollment' => 'course-999-'.$learner->id])->assertForbidden();
+        $this->actingAs($learner)->post('/admin/sertifikat', ['enrollment_id' => 999999])->assertForbidden();
         $this->actingAs($learner)->post("/admin/sertifikat/{$certificateId}/cabut", ['reason' => 'Paksa'])->assertForbidden();
-        $this->actingAs($institutionUser)->post('/admin/sertifikat', ['enrollment' => 'course-999-'.$learner->id])->assertForbidden();
+        $this->actingAs($institutionUser)->post('/admin/sertifikat', ['enrollment_id' => 999999])->assertForbidden();
         $this->assertNull(DB::table('certificates')->where('id', $certificateId)->value('revoked_at'));
         // Hentikan sesi login sebelumnya agar pengujian berikut benar-benar sebagai tamu.
         auth()->logout();
@@ -267,7 +281,7 @@ class CertificateTest extends TestCase
             ->assertSee('Institusi Uji')
             ->assertSee('LB-TEST-PRINT')
             ->assertSee('Cetak / Simpan PDF')
-            ->assertSee('storage/certificates/LB-TEST-PRINT.svg');
+            ->assertSee('data:image/svg+xml;base64,'.base64_encode('<svg>qr-test</svg>'), false);
 
         $this->actingAs($this->admin())->get("/sertifikat/{$certificateId}/cetak")->assertOk();
     }
@@ -316,8 +330,8 @@ class CertificateTest extends TestCase
         $this->passQuiz($learner, $quizId);
         $admin = $this->admin();
 
-        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment' => "course-{$courseId}-{$learner->id}"])->assertRedirect();
-        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment' => "course-{$courseId}-{$learner->id}"])->assertStatus(422);
+        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => $this->enrollmentId($learner, $courseId)])->assertRedirect();
+        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => $this->enrollmentId($learner, $courseId)])->assertSessionHasErrors('enrollment_id');
         $this->assertDatabaseCount('certificates', 1);
     }
 
@@ -332,7 +346,7 @@ class CertificateTest extends TestCase
 
         $this->actingAs($learner)->get("/sertifikat/{$certificateId}/cetak")
             ->assertOk()
-            ->assertSee('storage/certificates/KODELAMA12345678.svg');
+            ->assertSee('data:image/svg+xml;base64,', false);
 
         $qrPath = DB::table('certificates')->where('id', $certificateId)->value('qr_path');
         $this->assertSame('certificates/KODELAMA12345678.svg', $qrPath);
@@ -356,5 +370,116 @@ class CertificateTest extends TestCase
 
         // Sertifikat tetap terlihat di halaman Sertifikat Saya meski dicabut.
         $this->actingAs($learner)->get('/sertifikat-saya')->assertSee('LB-TEST-VIS01');
+    }
+
+    public function test_program_tanpa_materi_tidak_memenuhi_syarat(): void
+    {
+        [, $courseId] = $this->setupProgram(withQuiz: false, materials: 0);
+        $learner = $this->enrollLearner($courseId, ['name' => 'Pelajar Kosong']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/admin/sertifikat')->assertOk()->assertDontSee('Pelajar Kosong');
+        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => $this->enrollmentId($learner, $courseId)])
+            ->assertSessionHasErrors('enrollment_id');
+        $this->assertDatabaseCount('certificates', 0);
+    }
+
+    public function test_progres_materi_pelajar_lain_tidak_dihitung(): void
+    {
+        [, $courseId, $materialIds] = $this->setupProgram(withQuiz: false);
+        $learner = $this->enrollLearner($courseId, ['name' => 'Pelajar Belum Selesai']);
+        $other = $this->enrollLearner($courseId, ['name' => 'Pelajar Lain']);
+        $this->completeMaterials($other, $materialIds);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/admin/sertifikat')->assertDontSee('Pelajar Belum Selesai')->assertSee('Pelajar Lain');
+        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => $this->enrollmentId($learner, $courseId)])
+            ->assertSessionHasErrors('enrollment_id');
+        $this->assertDatabaseCount('certificates', 0);
+    }
+
+    public function test_enrollment_tidak_aktif_ditolak_backend(): void
+    {
+        [, $courseId, $materialIds] = $this->setupProgram(withQuiz: false);
+        $learner = $this->enrollLearner($courseId);
+        $this->completeMaterials($learner, $materialIds);
+        DB::table('enrollments')->where('user_id', $learner->id)->update(['status' => 'cancelled']);
+
+        $this->actingAs($this->admin())->post('/admin/sertifikat', ['enrollment_id' => $this->enrollmentId($learner, $courseId)])
+            ->assertSessionHasErrors('enrollment_id');
+        $this->assertDatabaseCount('certificates', 0);
+    }
+
+    public function test_qr_mengarah_ke_url_verifikasi_dan_sertifikat_terhubung_ke_enrollment(): void
+    {
+        [, $courseId, $materialIds] = $this->setupProgram(withQuiz: false);
+        $learner = $this->enrollLearner($courseId);
+        $this->completeMaterials($learner, $materialIds);
+
+        $this->actingAs($this->admin())->post('/admin/sertifikat', ['enrollment_id' => $this->enrollmentId($learner, $courseId)])
+            ->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $certificate = DB::table('certificates')->first();
+        $this->assertSame($learner->id, (int) $certificate->user_id);
+        $this->assertSame('course', $certificate->program_type);
+        $this->assertSame($courseId, (int) $certificate->program_id);
+        $this->assertSame('certificates/'.$certificate->verification_code.'.svg', $certificate->qr_path);
+
+        // QR yang tersimpan identik dengan QR untuk URL /certificates/verify/{kode}.
+        $verifyUrl = url('/certificates/verify/'.$certificate->verification_code);
+        $expected = (new \chillerlan\QRCode\QRCode(new \chillerlan\QRCode\QROptions([
+            'outputType' => \chillerlan\QRCode\Output\QROutputInterface::MARKUP_SVG, 'outputBase64' => false, 'scale' => 6,
+        ])))->render($verifyUrl);
+        $this->assertSame($expected, Storage::disk('public')->get($certificate->qr_path));
+        $this->get('/certificates/verify/'.$certificate->verification_code)->assertOk()->assertSee('Valid / Terbit');
+    }
+
+    public function test_kode_unik_tidak_bentrok_dengan_sertifikat_dicabut(): void
+    {
+        [, $courseId, $materialIds] = $this->setupProgram(withQuiz: false);
+        $learner = $this->enrollLearner($courseId);
+        $this->completeMaterials($learner, $materialIds);
+        $admin = $this->admin();
+        $enrollmentId = $this->enrollmentId($learner, $courseId);
+
+        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => $enrollmentId]);
+        $firstId = DB::table('certificates')->value('id');
+        $this->actingAs($admin)->post("/admin/sertifikat/{$firstId}/cabut", ['reason' => 'Data salah']);
+        // Setelah dicabut, pendaftaran boleh diterbitkan ulang dengan kode baru.
+        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => $enrollmentId])->assertSessionHasNoErrors();
+
+        $codes = DB::table('certificates')->pluck('verification_code');
+        $this->assertCount(2, $codes);
+        $this->assertCount(2, $codes->unique());
+        $this->assertSame(1, DB::table('certificates')->whereNull('revoked_at')->count());
+    }
+
+    public function test_verifikasi_mencocokkan_kode_persis(): void
+    {
+        $learner = User::factory()->create(['role' => 'pelajar', 'name' => 'Pelajar Uji']);
+        $this->issueCertificate($learner, 'course', 1, 'LB-2026-ABCDE');
+
+        $this->get('/certificates/verify/LB-2026-ABCDE')->assertOk()->assertSee('Valid / Terbit');
+        $this->get('/certificates/verify/lb-2026-abcde')->assertOk()->assertSee('tidak ditemukan')->assertDontSee('Pelajar Uji');
+    }
+
+    public function test_pelajar_dapat_mengatur_visibilitas_dari_sertifikat_saya(): void
+    {
+        $learner = User::factory()->create(['role' => 'pelajar', 'profile_public' => true, 'certificates_public' => false]);
+        $other = User::factory()->create(['role' => 'pelajar', 'certificates_public' => false]);
+        $this->issueCertificate($learner, 'course', 1, 'LB-TEST-VIS02');
+
+        $this->actingAs($learner)->post('/sertifikat-saya/visibilitas', ['certificates_public' => 1])->assertRedirect();
+        $this->assertTrue((bool) DB::table('users')->where('id', $learner->id)->value('certificates_public'));
+        $this->assertFalse((bool) DB::table('users')->where('id', $other->id)->value('certificates_public'));
+        $this->get("/profil/publik/{$learner->id}")->assertSee('LB-TEST-VIS02');
+
+        $this->actingAs($learner)->post('/sertifikat-saya/visibilitas', ['certificates_public' => 0]);
+        $this->get("/profil/publik/{$learner->id}")->assertDontSee('LB-TEST-VIS02');
+        // Visibilitas tidak memengaruhi Sertifikat Saya maupun verifikasi publik.
+        $this->actingAs($learner)->get('/sertifikat-saya')->assertSee('LB-TEST-VIS02');
+        auth()->logout();
+        $this->get('/certificates/verify/LB-TEST-VIS02')->assertSee('Valid / Terbit');
+        $this->post('/sertifikat-saya/visibilitas', ['certificates_public' => 1])->assertRedirect('/login');
     }
 }
