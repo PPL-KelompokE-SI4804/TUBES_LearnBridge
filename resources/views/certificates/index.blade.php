@@ -10,7 +10,16 @@
 @else
 <p>Sertifikat Anda saat ini <strong>tidak tampil</strong> di profil publik Anda.</p>
 @endif
-<p class="muted">Pengaturan visibilitas dapat diubah pada formulir profil di Dashboard. Pengaturan ini tidak memengaruhi halaman Sertifikat Saya maupun hasil verifikasi publik.</p>
+<form method="post" action="/sertifikat-saya/visibilitas">@csrf
+<input type="hidden" name="certificates_public" value="{{ $publicVisibility ? 0 : 1 }}">
+<button class="btn {{ $publicVisibility ? 'secondary' : '' }}">{{ $publicVisibility ? 'Sembunyikan dari profil publik' : 'Tampilkan di profil publik' }}</button>
+</form>
+@if(!auth()->user()->profile_public)
+<p class="muted">Profil publik Anda sedang nonaktif. Aktifkan "Profil dapat dilihat publik" di Dashboard agar sertifikat dapat dilihat orang lain.</p>
+@else
+<p><a href="/profil/publik/{{ auth()->id() }}" target="_blank">Lihat profil publik</a></p>
+@endif
+<p class="muted">Pengaturan ini tidak memengaruhi halaman Sertifikat Saya maupun hasil verifikasi publik sertifikat.</p>
 </div>
 @if($certificates->isEmpty())
 <div class="card">
@@ -24,7 +33,7 @@
 <tr>
 <td><strong>{{ $certificate->program_title }}</strong> <span class="muted">({{ ucfirst($certificate->program_type) }})</span></td>
 <td>{{ $certificate->institution_name }}</td>
-<td>{{ \Illuminate\Support\Carbon::parse($certificate->issued_at)->format('d M Y') }}</td>
+<td>{{ \Illuminate\Support\Carbon::parse($certificate->issued_at)->translatedFormat('d F Y') }}</td>
 <td><strong>{{ $certificate->verification_code }}</strong></td>
 <td>@if($certificate->revoked_at)<span class="pill" style="background:#fdeaea;color:#b42318">Dicabut</span><br><small class="muted">Alasan: {{ $certificate->revocation_reason }}</small>@else<span class="pill" style="background:#e8f7ef;color:#17633c">Terbit</span>@endif</td>
 <td class="actions">
