@@ -1,48 +1,95 @@
-@extends('layout',['title'=>'Sertifikat Saya · LearnBridge'])
+@extends('layout',['title'=>'Sertifikat Saya · LearnBridge','theme'=>'cert'])
 @section('content')
-<p><a href="/dashboard">← Dashboard</a></p>
-<h1>Sertifikat Saya</h1>
-<p class="muted">Seluruh sertifikat milik Anda, termasuk yang telah dicabut. Daftar ini hanya dapat dilihat oleh Anda.</p>
-<div class="card">
-<h2>Privasi sertifikat</h2>
-@if($publicVisibility)
-<p>Sertifikat Anda yang belum dicabut <strong>tampil</strong> di profil publik Anda.</p>
-@else
-<p>Sertifikat Anda saat ini <strong>tidak tampil</strong> di profil publik Anda.</p>
-@endif
-<form method="post" action="/sertifikat-saya/visibilitas">@csrf
-<input type="hidden" name="certificates_public" value="{{ $publicVisibility ? 0 : 1 }}">
-<button class="btn {{ $publicVisibility ? 'secondary' : '' }}">{{ $publicVisibility ? 'Sembunyikan dari profil publik' : 'Tampilkan di profil publik' }}</button>
-</form>
-@if(!auth()->user()->profile_public)
-<p class="muted">Profil publik Anda sedang nonaktif. Aktifkan "Profil dapat dilihat publik" di Dashboard agar sertifikat dapat dilihat orang lain.</p>
-@else
-<p><a href="/profil/publik/{{ auth()->id() }}" target="_blank">Lihat profil publik</a></p>
-@endif
-<p class="muted">Pengaturan ini tidak memengaruhi halaman Sertifikat Saya maupun hasil verifikasi publik sertifikat.</p>
-</div>
-@if($certificates->isEmpty())
-<div class="card">
-<p class="muted">Belum ada sertifikat yang diterbitkan untuk Anda. Selesaikan seluruh materi dan kuis pada program yang Anda daftari, lalu sertifikat akan diterbitkan oleh admin.</p>
-</div>
-@else
-<div class="card"><div style="overflow:auto"><table>
-<thead><tr><th>Kursus</th><th>Penyedia</th><th>Diterbitkan</th><th>Kode Sertifikat</th><th>Status</th><th>Aksi</th></tr></thead>
-<tbody>
-@foreach($certificates as $certificate)
-<tr>
-<td><strong>{{ $certificate->program_title }}</strong> <span class="muted">({{ ucfirst($certificate->program_type) }})</span></td>
-<td>{{ $certificate->institution_name }}</td>
-<td>{{ \Illuminate\Support\Carbon::parse($certificate->issued_at)->translatedFormat('d F Y') }}</td>
-<td><strong>{{ $certificate->verification_code }}</strong></td>
-<td>@if($certificate->revoked_at)<span class="pill" style="background:#fdeaea;color:#b42318">Dicabut</span><br><small class="muted">Alasan: {{ $certificate->revocation_reason }}</small>@else<span class="pill" style="background:#e8f7ef;color:#17633c">Terbit</span>@endif</td>
-<td class="actions">
-<a class="btn" href="/sertifikat/{{ $certificate->id }}/cetak" target="_blank">Unduh / Cetak</a>
-<a class="btn secondary" href="/certificates/verify/{{ $certificate->verification_code }}" target="_blank">Verifikasi</a>
-</td>
-</tr>
-@endforeach
-</tbody>
-</table></div></div>
-@endif
+<section class="cert-intro auth-copy">
+    <a class="cert-back" href="/dashboard">← Kembali ke Dashboard</a>
+    <span class="auth-eyebrow">Sertifikat saya</span>
+    <h2>Bukti perjalanan belajarmu,<br><span>siap dibagikan.</span></h2>
+    <p>Seluruh sertifikat milik Anda, termasuk yang telah dicabut. Daftar ini hanya dapat dilihat oleh Anda.</p>
+</section>
+
+<section class="cert-board" aria-label="Daftar sertifikat saya">
+    <div class="cert-privacy">
+        <div class="cert-privacy-info">
+            <span class="cert-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/></svg></span>
+            <div>
+                <p>
+                    @if($publicVisibility)
+                    Sertifikat Anda yang belum dicabut <strong>tampil</strong> di profil publik Anda.
+                    @else
+                    Sertifikat Anda saat ini <strong>tidak tampil</strong> di profil publik Anda.
+                    @endif
+                </p>
+                @if(!auth()->user()->profile_public)
+                <p>Profil publik Anda sedang nonaktif. Aktifkan "Profil dapat dilihat publik" di Dashboard agar sertifikat dapat dilihat orang lain.</p>
+                @else
+                <p><a href="/profil/publik/{{ auth()->id() }}" target="_blank">Lihat profil publik →</a></p>
+                @endif
+                <p>Pengaturan ini tidak memengaruhi halaman Sertifikat Saya maupun hasil verifikasi publik sertifikat.</p>
+            </div>
+        </div>
+        <form method="post" action="/sertifikat-saya/visibilitas">
+            @csrf
+            <input type="hidden" name="certificates_public" value="{{ $publicVisibility ? 0 : 1 }}">
+            <button class="cert-btn {{ $publicVisibility ? '' : 'is-primary' }}" type="submit">{{ $publicVisibility ? 'Sembunyikan dari profil publik' : 'Tampilkan di profil publik' }}</button>
+        </form>
+    </div>
+
+    <div class="cert-board-head auth-heading">
+        <div>
+            <p class="kicker">Koleksi sertifikat</p>
+            <h2>Daftar sertifikat</h2>
+        </div>
+        <span class="cert-count">{{ $certificates->count() }} sertifikat</span>
+    </div>
+
+    @if($certificates->isEmpty())
+    <div class="cert-empty">
+        <span class="cert-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="10" r="5" stroke="currentColor" stroke-width="1.7"/><path d="m9.5 14.5-1.5 6 4-2 4 2-1.5-6" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+        <p>Belum ada sertifikat yang diterbitkan untuk Anda. Selesaikan seluruh materi dan kuis pada program yang Anda daftari, lalu sertifikat akan diterbitkan oleh admin.</p>
+    </div>
+    @else
+    <div class="cert-grid">
+        @foreach($certificates as $certificate)
+        <article class="cert-card{{ $certificate->revoked_at ? ' is-revoked' : '' }}">
+            <div class="cert-card-top">
+                <div class="cert-card-row">
+                    <span class="cert-card-brand">@include('certificates.partials.logo') LearnBridge</span>
+                    @if($certificate->revoked_at)
+                    <span class="cert-badge is-revoked">Dicabut</span>
+                    @else
+                    <span class="cert-badge is-valid">Terbit</span>
+                    @endif
+                </div>
+                <p class="cert-card-label">Diberikan kepada</p>
+                <p class="cert-card-name">{{ $certificate->learner_name }}</p>
+            </div>
+            <div class="cert-card-body">
+                <div>
+                    <span class="cert-card-type">{{ $certificate->program_type === 'bootcamp' ? 'Bootcamp' : 'Kursus' }}</span>
+                    <h3 class="cert-card-program">{{ $certificate->program_title }}</h3>
+                </div>
+                <dl class="cert-meta">
+                    <div><dt>Penyedia</dt><dd>{{ $certificate->institution_name }}</dd></div>
+                    <div><dt>Diterbitkan</dt><dd>{{ \Illuminate\Support\Carbon::parse($certificate->issued_at)->translatedFormat('d F Y') }}</dd></div>
+                    <div class="is-wide"><dt>Kode sertifikat</dt><dd><span class="cert-code">{{ $certificate->verification_code }}</span></dd></div>
+                </dl>
+                @if($certificate->revoked_at)
+                <p class="cert-reason"><strong>Alasan pencabutan:</strong> {{ $certificate->revocation_reason }}</p>
+                @endif
+            </div>
+            <div class="cert-card-foot">
+                <a class="cert-btn is-primary" href="/sertifikat/{{ $certificate->id }}/cetak" target="_blank">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Unduh / Cetak
+                </a>
+                <a class="cert-btn" href="/certificates/verify/{{ $certificate->verification_code }}" target="_blank">
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 4 5v4.2c0 3.8 2.6 6.7 6 8.3 3.4-1.6 6-4.5 6-8.3V5l-6-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m7.5 10 1.7 1.7 3.4-3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Verifikasi
+                </a>
+            </div>
+        </article>
+        @endforeach
+    </div>
+    @endif
+</section>
 @endsection
