@@ -124,6 +124,8 @@ Route::middleware('auth')->group(function () {
     Route::put('/modul/pengumuman/{id}', [PortalController::class, 'updateAnnouncement'])->whereNumber('id');
     Route::delete('/modul/pengumuman/{id}', [PortalController::class, 'destroyAnnouncement'])->whereNumber('id');
     Route::post('/modul/pengumuman/{id}/publish', [PortalController::class, 'publishAnnouncement'])->whereNumber('id');
+    
+    // PBI 17 - Halaman web forum diskusi (Judul, Isi, Pembuat, Jumlah Reply) & balasan thread.
 
     // PBI 17 & 18 - Halaman web forum diskusi (Judul, Isi, Pembuat, Jumlah Reply) & komentar.
     Route::middleware('role:pelajar,admin')->group(function () {
@@ -137,12 +139,20 @@ Route::middleware('auth')->group(function () {
         Route::delete('/modul/forum/{id}/comments/{commentId}', [\App\Http\Controllers\ForumController::class, 'destroyComment'])->whereNumber(['id', 'commentId'])->name('forum.comments.destroy');
     });
 
+    // PBI 18 - Pusat Komentar & Moderasi (/modul/komentar) - wajib di atas /modul/{module}.
+    Route::middleware('role:pelajar,admin')->group(function () {
+        Route::get('/modul/komentar', [\App\Http\Controllers\CommentController::class, 'index'])->name('comments.index');
+        Route::post('/modul/komentar', [\App\Http\Controllers\CommentController::class, 'store'])->name('comments.store');
+        Route::put('/modul/komentar/{id}', [\App\Http\Controllers\CommentController::class, 'update'])->whereNumber('id')->name('comments.update');
+        Route::patch('/modul/komentar/{id}/moderate', [\App\Http\Controllers\CommentController::class, 'moderate'])->whereNumber('id')->name('comments.moderate');
+        Route::delete('/modul/komentar/{id}', [\App\Http\Controllers\CommentController::class, 'destroy'])->whereNumber('id')->name('comments.destroy');
+    });
+    
     Route::get('/modul/{module}', [PortalController::class, 'show'])->whereAlpha('module');
     Route::post('/modul/{module}', [PortalController::class, 'store'])->whereAlpha('module');
     Route::put('/modul/{module}/{id}', [PortalController::class, 'update'])->whereAlpha('module');
     Route::delete('/modul/{module}/{id}', [PortalController::class, 'destroy'])->whereAlpha('module');
     Route::post('/pendaftaran', [PortalController::class, 'enroll']);
-
 
     // PBI 16 - Bookmark kursus milik pelajar. Kepemilikan divalidasi dari sesi login.
     Route::middleware('role:pelajar')->group(function () {
