@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Announcement;
 use App\Models\ForumComment;
+use App\Models\Material;
+use App\Models\MaterialProgress;
 use App\Models\Report;
 use App\Services\ReportService;
 use Illuminate\Http\Request;
@@ -53,7 +55,383 @@ class PortalController extends Controller
             ->limit(5)
             ->get();
 
-        return view('dashboard', compact('cards', 'latestAnnouncements'));
+        $user = auth()->user();
+        $currentBootcamps = $this->dashboardPrograms('bootcamp', $user);
+        $currentCourses = $this->dashboardPrograms('course', $user);
+        $categories = DB::table('categories')->where('status', 'active')->orderBy('name')->get(['id', 'name']);
+        $institutionsList = $user->isAdmin()
+            ? DB::table('institutions')->orderBy('name')->get(['id', 'name', 'verification_status'])
+            : collect();
+        $canCreateProgram = $user->isAdmin() || ($user->isInstitution() && optional($user->institution)->verification_status === 'approved');
+
+        return view('dashboard', compact('cards', 'latestAnnouncements', 'currentBootcamps', 'currentCourses', 'categories', 'institutionsList', 'canCreateProgram'));
+    }
+
+    private function dashboardPrograms(string $type, $user)
+    {
+        $table = $type === 'bootcamp' ? 'bootcamps' : 'courses';
+        $query = DB::table($table)
+            ->join('institutions', 'institutions.id', '=', $table.'.institution_id')
+            ->leftJoin('categories', 'categories.id', '=', $table.'.category_id')
+            ->select($table.'.*', 'institutions.name as institution_name', 'categories.name as category_name')
+            ->where($table.'.status', 'published');
+
+        if ($user->isInstitution()) {
+            $query->where($table.'.institution_id', optional($user->institution)->id ?? 0);
+        } elseif ($user->role === 'pelajar') {
+            $ids = DB::table('enrollments')
+                ->where('user_id', $user->id)
+                ->where('program_type', $type)
+                ->where('status', 'active')
+                ->pluck('program_id');
+            $query->whereIn($table.'.id', $ids);
+        }
+
+        $programs = $query->orderByDesc($table.'.updated_at')->limit(8)->get();
+        if ($programs->isEmpty()) {
+            return $programs;
+        }
+
+        $programIds = $programs->pluck('id');
+        $materials = DB::table('materials')
+            ->where('program_type', $type)
+            ->whereIn('program_id', $programIds)
+            ->get(['id', 'program_id', 'section_number']);
+
+        $completedMaterialIds = $user->role === 'pelajar' && $materials->isNotEmpty()
+            ? DB::table('material_progress')
+                ->where('user_id', $user->id)
+                ->where('completed', true)
+                ->whereIn('material_id', $materials->pluck('id'))
+                ->pluck('material_id')
+                ->flip()
+            : collect();
+
+        $groupedMaterials = $materials->groupBy('program_id');
+        foreach ($programs as $program) {
+            $programMaterials = $groupedMaterials->get($program->id, collect());
+            $program->material_count = $programMaterials->count();
+            $program->section_count = $programMaterials->pluck('section_number')->unique()->count();
+            $program->completed_count = $user->role === 'pelajar'
+                ? $programMaterials->filter(fn ($m) => $completedMaterialIds->has($m->id))->count()
+                : 0;
+            $program->progress_percent = $program->material_count > 0
+                ? (int) round(($program->completed_count / $program->material_count) * 100)
+                : 0;
+        }
+
+        return $programs;
+    }
+
+    public function showBootcamp(int $id)
+    {
+        return $this->showProgram('bootcamp', $id);
+    }
+
+    public function showCourse(int $id)
+    {
+        return $this->showProgram('course', $id);
+    }
+
+    private function showProgram(string $type, int $id)
+    {
+        $program = $this->accessibleProgram($type, $id);
+        $user = auth()->user();
+        $materials = DB::table('materials')
+            ->where('program_type', $type)
+            ->where('program_id', $id)
+            ->orderBy('section_number')
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get();
+
+        $isOwner = $user->isAdmin() || ($user->isInstitution() && $program->institution_id === (optional($user->institution)->id ?? 0));
+        $canManage = $user->isAdmin() || ($isOwner && optional($user->institution)->verification_status === 'approved');
+        $progress = DB::table('material_progress')
+            ->where('user_id', $user->id)
+            ->whereIn('material_id', $materials->pluck('id'))
+            ->get()
+            ->keyBy('material_id');
+
+        $previousCompleted = true;
+        foreach ($materials as $material) {
+            $material->is_completed = (bool) ($progress[$material->id]->completed ?? false);
+            $material->is_unlocked = $isOwner || $type !== 'bootcamp' || $previousCompleted;
+            $previousCompleted = $material->is_completed;
+        }
+
+        $sections = $materials->groupBy(fn ($item) => (int) ($item->section_number ?? 1));
+        $totalCount = $materials->count();
+        $completedCount = $materials->where('is_completed', true)->count();
+        $progressPercent = $totalCount > 0 ? (int) round(($completedCount / $totalCount) * 100) : 0;
+        $nextMaterial = $materials->first(fn ($m) => $m->is_unlocked && ! $m->is_completed);
+
+        $participants = $isOwner
+            ? DB::table('enrollments')
+                ->join('users', 'users.id', '=', 'enrollments.user_id')
+                ->where('enrollments.program_type', $type)
+                ->where('enrollments.program_id', $id)
+                ->where('enrollments.status', 'active')
+                ->orderBy('users.name')
+                ->get(['users.id', 'users.name', 'users.email', 'enrollments.enrolled_at'])
+                ->map(function ($participant) use ($materials, $totalCount) {
+                    $done = $totalCount > 0
+                        ? DB::table('material_progress')
+                            ->where('user_id', $participant->id)
+                            ->where('completed', true)
+                            ->whereIn('material_id', $materials->pluck('id'))
+                            ->count()
+                        : 0;
+                    $participant->completed_count = $done;
+                    $participant->progress_percent = $totalCount > 0 ? (int) round(($done / $totalCount) * 100) : 0;
+                    return $participant;
+                })
+            : collect();
+
+        return view('bootcamp.show', [
+            'bootcamp' => $program,
+            'program' => $program,
+            'programType' => $type,
+            'sections' => $sections,
+            'isOwner' => $isOwner,
+            'canManage' => $canManage,
+            'participants' => $participants,
+            'totalCount' => $totalCount,
+            'completedCount' => $completedCount,
+            'progressPercent' => $progressPercent,
+            'nextMaterial' => $nextMaterial,
+        ]);
+    }
+
+    public function storeBootcampMaterial(Request $request, int $id)
+    {
+        return $this->storeProgramMaterial($request, 'bootcamp', $id);
+    }
+
+    public function storeCourseMaterial(Request $request, int $id)
+    {
+        return $this->storeProgramMaterial($request, 'course', $id);
+    }
+
+    private function storeProgramMaterial(Request $request, string $type, int $id)
+    {
+        $program = $this->manageableProgram($type, $id);
+        $data = $request->validate([
+            'title' => 'required|string|max:180',
+            'body' => 'nullable|string|max:50000',
+            'section_number' => 'required|integer|min:1|max:1000',
+            'section_title' => 'required|string|max:120',
+            'position' => 'nullable|integer|min:0',
+            'source_url' => 'nullable|url|max:2048',
+            'attachment' => 'nullable|file|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,zip,txt,csv,mp4,webm,mov,m4v|max:51200',
+            'video' => 'nullable|file|mimes:mp4,webm,mov,m4v,mkv,avi|max:102400',
+        ]);
+        abort_unless(
+            trim((string) ($data['body'] ?? '')) !== ''
+            || $request->hasFile('attachment')
+            || $request->hasFile('video')
+            || ! empty($data['source_url']),
+            422,
+            'Isi materi, tautan, video, atau berkas wajib diisi.'
+        );
+        $this->saveProgramMedia($request, $data);
+        $data['position'] = (int) ($data['position'] ?? 0);
+        DB::table('materials')->insert($data + [
+            'program_type' => $type,
+            'program_id' => $program->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Materi pembelajaran berhasil ditambahkan.');
+    }
+
+    public function completeBootcampMaterial(int $id, int $material)
+    {
+        return $this->completeProgramMaterial('bootcamp', $id, $material);
+    }
+
+    public function completeCourseMaterial(int $id, int $material)
+    {
+        return $this->completeProgramMaterial('course', $id, $material);
+    }
+
+    private function completeProgramMaterial(string $type, int $id, int $material)
+    {
+        abort_unless(auth()->user()->role === 'pelajar', 403);
+        $this->accessibleProgram($type, $id);
+        $record = Material::where('program_type', $type)->where('program_id', $id)->findOrFail($material);
+        abort_unless($record->canBeViewedBy(auth()->user()), 403, 'Selesaikan materi sebelumnya terlebih dahulu.');
+
+        MaterialProgress::updateOrCreate(
+            ['user_id' => auth()->id(), 'material_id' => $record->id],
+            ['percent' => 100, 'completed' => true],
+        );
+
+        return back()->with('success', $type === 'bootcamp'
+            ? 'Materi ditandai selesai. Materi berikutnya sekarang terbuka.'
+            : 'Materi ditandai selesai.');
+    }
+
+    public function updateBootcampMaterial(Request $request, int $id, int $material)
+    {
+        return $this->updateProgramMaterial($request, 'bootcamp', $id, $material);
+    }
+
+    public function updateCourseMaterial(Request $request, int $id, int $material)
+    {
+        return $this->updateProgramMaterial($request, 'course', $id, $material);
+    }
+
+    private function updateProgramMaterial(Request $request, string $type, int $id, int $material)
+    {
+        $this->manageableProgram($type, $id);
+        $row = DB::table('materials')->where('id', $material)->where('program_type', $type)->where('program_id', $id)->firstOrFail();
+        $data = $request->validate([
+            'title' => 'required|string|max:180',
+            'body' => 'nullable|string|max:50000',
+            'section_number' => 'required|integer|min:1|max:1000',
+            'section_title' => 'required|string|max:120',
+            'position' => 'nullable|integer|min:0',
+            'source_url' => 'nullable|url|max:2048',
+            'attachment' => 'nullable|file|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,zip,txt,csv,mp4,webm,mov,m4v|max:51200',
+            'video' => 'nullable|file|mimes:mp4,webm,mov,m4v,mkv,avi|max:102400',
+            'remove_attachment' => 'nullable|boolean',
+            'remove_video' => 'nullable|boolean',
+        ]);
+        $hasExistingAttachment = ! empty($row->file_path) && ! $request->boolean('remove_attachment');
+        $hasExistingVideo = ! empty($row->video_path) && ! $request->boolean('remove_video');
+        abort_unless(
+            trim((string) ($data['body'] ?? '')) !== ''
+            || $request->hasFile('attachment')
+            || $request->hasFile('video')
+            || ! empty($data['source_url'])
+            || $hasExistingAttachment
+            || $hasExistingVideo,
+            422,
+            'Isi materi, tautan, video, atau berkas wajib diisi.'
+        );
+        $this->saveProgramMedia($request, $data, $row);
+        $data['position'] = (int) ($data['position'] ?? 0);
+        DB::table('materials')->where('id', $material)->update($data + ['updated_at' => now()]);
+
+        return back()->with('success', 'Materi pembelajaran berhasil diperbarui.');
+    }
+
+    public function destroyBootcampMaterial(int $id, int $material)
+    {
+        return $this->destroyProgramMaterial('bootcamp', $id, $material);
+    }
+
+    public function destroyCourseMaterial(int $id, int $material)
+    {
+        return $this->destroyProgramMaterial('course', $id, $material);
+    }
+
+    private function destroyProgramMaterial(string $type, int $id, int $material)
+    {
+        $this->manageableProgram($type, $id);
+        $row = DB::table('materials')->where('id', $material)->where('program_type', $type)->where('program_id', $id)->firstOrFail();
+        if ($row->file_path) Storage::disk('local')->delete($row->file_path);
+        if (! empty($row->video_path)) Storage::disk('local')->delete($row->video_path);
+        DB::table('materials')->where('id', $material)->delete();
+
+        return back()->with('success', 'Materi pembelajaran berhasil dihapus.');
+    }
+
+    public function downloadMaterial(Request $request, int $id)
+    {
+        $material = DB::table('materials')->where('id', $id)->firstOrFail();
+        $kind = $request->query('kind') === 'video' ? 'video' : 'file';
+        $path = $kind === 'video' ? ($material->video_path ?? null) : ($material->file_path ?? null);
+        $name = $kind === 'video' ? ($material->video_name ?? null) : ($material->file_name ?? null);
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        $programTable = $material->program_type === 'bootcamp' ? 'bootcamps' : 'courses';
+        $program = DB::table($programTable)->find($material->program_id);
+        abort_unless($program, 404);
+        $user = auth()->user();
+        $allowed = $user->isAdmin()
+            || ($user->isInstitution() && $program->institution_id === (optional($user->institution)->id ?? 0))
+            || ($user->role === 'pelajar' && $program->status === 'published' && DB::table('enrollments')->where('user_id', $user->id)->where('program_type', $material->program_type)->where('program_id', $material->program_id)->where('status', 'active')->exists());
+        abort_unless($allowed, 403);
+        if ($user->role === 'pelajar' && $material->program_type === 'bootcamp') {
+            abort_unless(Material::findOrFail($id)->canBeViewedBy($user), 403, 'Selesaikan materi sebelumnya terlebih dahulu.');
+        }
+
+        $downloadName = $name ?: basename($path);
+        if ($request->boolean('inline')) {
+            return response()->file(Storage::disk('local')->path($path), [
+                'Content-Disposition' => 'inline; filename="'.addslashes($downloadName).'"',
+            ]);
+        }
+
+        return Storage::disk('local')->download($path, $downloadName);
+    }
+
+    private function accessibleProgram(string $type, int $id): object
+    {
+        $table = $type === 'bootcamp' ? 'bootcamps' : 'courses';
+        $program = DB::table($table)
+            ->join('institutions', 'institutions.id', '=', $table.'.institution_id')
+            ->leftJoin('categories', 'categories.id', '=', $table.'.category_id')
+            ->select($table.'.*', 'institutions.name as institution_name', 'categories.name as category_name')
+            ->where($table.'.id', $id)
+            ->firstOrFail();
+
+        $user = auth()->user();
+        $allowed = $user->isAdmin()
+            || ($user->isInstitution() && $program->institution_id === (optional($user->institution)->id ?? 0))
+            || ($user->role === 'pelajar' && $program->status === 'published' && DB::table('enrollments')->where('user_id', $user->id)->where('program_type', $type)->where('program_id', $id)->where('status', 'active')->exists());
+        abort_unless($allowed, 403, 'Anda harus terdaftar atau menjadi pengelola program ini.');
+
+        return $program;
+    }
+
+    private function manageableProgram(string $type, int $id): object
+    {
+        $table = $type === 'bootcamp' ? 'bootcamps' : 'courses';
+        $program = DB::table($table)->where('id', $id)->firstOrFail();
+        $user = auth()->user();
+        abort_unless(
+            $user->isAdmin() || ($user->isInstitution() && $program->institution_id === (optional($user->institution)->id ?? 0)),
+            403,
+            'Materi hanya dapat dikelola admin atau institusi pemilik program.'
+        );
+        if ($user->isInstitution()) {
+            abort_unless(optional($user->institution)->verification_status === 'approved', 403, 'Institusi harus diverifikasi admin.');
+        }
+
+        return $program;
+    }
+
+    private function saveProgramMedia(Request $request, array &$data, ?object $old = null): void
+    {
+        $removeAttachment = $request->boolean('remove_attachment');
+        $removeVideo = $request->boolean('remove_video');
+        unset($data['attachment'], $data['video'], $data['remove_attachment'], $data['remove_video']);
+
+        if ($request->hasFile('attachment')) {
+            if ($old && $old->file_path) Storage::disk('local')->delete($old->file_path);
+            $file = $request->file('attachment');
+            $data['file_path'] = $file->store('materials', 'local');
+            $data['file_name'] = $file->getClientOriginalName();
+        } elseif ($removeAttachment && $old && $old->file_path) {
+            Storage::disk('local')->delete($old->file_path);
+            $data['file_path'] = null;
+            $data['file_name'] = null;
+        }
+
+        if ($request->hasFile('video')) {
+            if ($old && ! empty($old->video_path)) Storage::disk('local')->delete($old->video_path);
+            $video = $request->file('video');
+            $data['video_path'] = $video->store('materials/videos', 'local');
+            $data['video_name'] = $video->getClientOriginalName();
+        } elseif ($removeVideo && $old && ! empty($old->video_path)) {
+            Storage::disk('local')->delete($old->video_path);
+            $data['video_path'] = null;
+            $data['video_name'] = null;
+        }
     }
 
     public function updateProfile(Request $request)
@@ -192,6 +570,9 @@ class PortalController extends Controller
         $categories = array_key_exists('category_id', $config['fields'] ?? [])
             ? DB::table('categories')->orderBy('name')->get()
             : collect();
+        $institutionsList = in_array($module, ['kursus', 'bootcamp'], true) && auth()->user()->isAdmin()
+            ? DB::table('institutions')->orderBy('name')->get(['id', 'name', 'verification_status'])
+            : collect();
         $canCreate = in_array(auth()->user()->role, $config['roles'], true) && !in_array(auth()->user()->role, ['pelajar'], true) && !in_array($module, ['akun', 'institusi'], true);
         if (in_array($module, ['keterampilan', 'catatan', 'forum', 'komentar', 'ulasan', 'bookmark', 'progres'])) {
             $canCreate = true;
@@ -202,7 +583,7 @@ class PortalController extends Controller
         if (in_array($module, ['pendaftaran', 'sertifikat', 'pengumuman'])) {
             $canCreate = auth()->user()->isAdmin() || in_array(auth()->user()->role, ['institusi'], true);
         }
-        return view('module', compact('module', 'config', 'rows', 'canCreate', 'quizQuestions', 'categories', 'reportContentOptions', 'reportContentTitles', 'reportStats', 'reportFilters'));
+        return view('module', compact('module', 'config', 'rows', 'canCreate', 'quizQuestions', 'categories', 'institutionsList', 'reportContentOptions', 'reportContentTitles', 'reportStats', 'reportFilters'));
     }
 
     public function showAnnouncements()
@@ -233,7 +614,11 @@ class PortalController extends Controller
         if ($module === 'sertifikat') abort_unless(auth()->user()->isAdmin(),403,'Hanya admin yang dapat menerbitkan sertifikat.');
         if ($module === 'pengumuman') return $this->storeAnnouncement($request);
         if ($module === 'laporan') return $this->storeReport($request);
-        $data = $request->validate($this->rules($module));
+        $rules = $this->rules($module);
+        if (auth()->user()->isInstitution() && in_array($module, ['kursus', 'bootcamp'], true)) {
+            unset($rules['institution_id']);
+        }
+        $data = $request->validate($rules);
 
         if ($module === 'akun') {
             $data['email'] = strtolower($data['email']);
@@ -268,6 +653,24 @@ class PortalController extends Controller
                 abort_unless($best >= $quiz->passing_score,422,'Pelajar harus lulus semua kuis program sebelum sertifikat diterbitkan.');
             }
         }
+        if (in_array($module, ['kursus', 'bootcamp'], true)) {
+            $data['status'] = ! empty($data['status']) ? $data['status'] : 'draft';
+            $data['passing_score'] = $data['passing_score'] ?? 70;
+        }
+        if ($module === 'materi') {
+            $data['position'] = (int) ($data['position'] ?? 0);
+            $data['section_number'] = (int) ($data['section_number'] ?? 1);
+            $data['section_title'] = $data['section_title'] ?: 'Minggu / Modul '.$data['section_number'];
+            abort_unless(
+                trim((string) ($data['body'] ?? '')) !== ''
+                || $request->hasFile('attachment')
+                || $request->hasFile('video')
+                || ! empty($data['source_url']),
+                422,
+                'Isi materi, tautan, video, atau berkas wajib diisi.'
+            );
+            $this->saveProgramMedia($request, $data);
+        }
         if ($module === 'pengumuman') {
             $data['published_at'] = now();
             $data['type'] = auth()->user()->isInstitution() ? 'institution' : 'platform';
@@ -276,50 +679,6 @@ class PortalController extends Controller
         }
         DB::table($table)->insert($data + ['created_at'=>now(),'updated_at'=>now()]);
         return back()->with('success', $config['title'].' berhasil disimpan.');
-
-        $table = $config['table'];
-        if (in_array($table, ['skills', 'material_notes', 'discussions', 'comments', 'reviews', 'bookmarks', 'material_progress', 'reports', 'enrollments'])) {
-            $data['user_id'] = auth()->id();
-        }
-        if ($module === 'institusi' && !auth()->user()->isAdmin()) {
-            $data['user_id'] = auth()->id();
-            $data['verification_status'] = 'pending';
-        }
-        if ($module === 'pendaftaran') {
-            $data['user_id'] = auth()->id();
-            $data['enrolled_at'] = now();
-        }
-        if ($module === 'sertifikat') {
-            abort_unless(DB::table('enrollments')->where('user_id', $data['user_id'])->where('program_type', $data['program_type'])->where('program_id', $data['program_id'])->where('status', 'active')->exists(), 422, 'Pelajar harus terdaftar pada program.');
-            $materialIds = DB::table('materials')->where('program_type', $data['program_type'])->where('program_id', $data['program_id'])->pluck('id');
-            foreach (DB::table('quizzes')->whereIn('material_id', $materialIds)->get() as $quiz) {
-                $best = (int) DB::table('quiz_attempts')->where('quiz_id', $quiz->id)->where('user_id', $data['user_id'])->max('score');
-                abort_unless($best >= $quiz->passing_score, 422, 'Pelajar harus lulus semua kuis program sebelum sertifikat diterbitkan.');
-            }
-            $data['issued_by'] = auth()->id();
-            $data['verification_code'] = Str::upper(Str::random(16));
-            $data['issued_at'] = now();
-        }
-
-        if ($module === 'komentar') {
-            $latestDiscussionId = DB::table('discussions')->latest('id')->value('id');
-            $inputId = $request->input('discussion_id')
-                    ?? $request->input('discussion')
-                    ?? $request->input('thread_id');
-
-            $data['discussion_id'] = !empty($inputId) ? (int) $inputId : $latestDiscussionId;
-            abort_unless($data['discussion_id'], 422, 'Belum ada topik diskusi yang tersedia untuk dikomentari. Buat diskusi terlebih dahulu.');
-
-            $data['body'] = $request->input('body') ?? $request->input('content');
-            unset($data['discussion'], $data['thread_id'], $data['content']);
-        }
-
-        if ($module === 'pengumuman') {
-            $data['published_at'] = now();
-        }
-
-        DB::table($table)->insert($data + ['created_at' => now(), 'updated_at' => now()]);
-        return back()->with('success', $config['title'] . ' berhasil disimpan.');
     }
 
     public function destroy(string $module, int $id)
@@ -335,8 +694,10 @@ class PortalController extends Controller
         if (!auth()->user()->isAdmin()) {
             if (in_array($module, ['kursus', 'bootcamp'])) {
                 abort_unless(auth()->user()->isInstitution(), 403);
+                abort_unless(optional(auth()->user()->institution)->verification_status === 'approved', 403, 'Institusi harus diverifikasi admin.');
             } elseif (in_array($module, ['materi', 'kuis', 'soal'])) {
                 abort_unless(auth()->user()->isInstitution(), 403);
+                abort_unless(optional(auth()->user()->institution)->verification_status === 'approved', 403, 'Institusi harus diverifikasi admin.');
             } else {
                 abort_unless(($row->user_id ?? null) === auth()->id(), 403);
             }
@@ -348,6 +709,19 @@ class PortalController extends Controller
         if ($module === 'sertifikat' && auth()->user()->isAdmin()) {
             DB::table('certificates')->where('id', $id)->update(['revoked_at' => now(), 'revocation_reason' => 'Dibatalkan admin', 'updated_at' => now()]);
         } else {
+            if ($module === 'materi') {
+                if (! empty($row->file_path)) Storage::disk('local')->delete($row->file_path);
+                if (! empty($row->video_path)) Storage::disk('local')->delete($row->video_path);
+            }
+            if (in_array($module, ['kursus', 'bootcamp'], true)) {
+                $programType = $module === 'bootcamp' ? 'bootcamp' : 'course';
+                $programMaterials = DB::table('materials')->where('program_type', $programType)->where('program_id', $id)->get();
+                foreach ($programMaterials as $item) {
+                    if (! empty($item->file_path)) Storage::disk('local')->delete($item->file_path);
+                    if (! empty($item->video_path)) Storage::disk('local')->delete($item->video_path);
+                }
+                DB::table('materials')->where('program_type', $programType)->where('program_id', $id)->delete();
+            }
             DB::table($config['table'])->where('id', $id)->delete();
         }
         return back()->with('success', 'Data berhasil diproses.');
@@ -384,7 +758,11 @@ class PortalController extends Controller
                 $this->assertOwnedQuiz($row->quiz_id);
             }
         }
-        $data = $request->validate($this->rules($module));
+        $rules = $this->rules($module);
+        if (auth()->user()->isInstitution() && in_array($module, ['kursus', 'bootcamp'], true)) {
+            unset($rules['institution_id']);
+        }
+        $data = $request->validate($rules);
         if ($module === 'soal') {
             $data['options'] = array_values(array_filter(array_map('trim', explode('|', $data['options']))));
             abort_unless(isset($data['options'][$data['correct_option']]), 422, 'Nomor jawaban benar harus sesuai jumlah pilihan.');
@@ -396,7 +774,30 @@ class PortalController extends Controller
             $inst = auth()->user()->institution;
             abort_unless($inst && $inst->verification_status === 'approved', 403);
             $data['institution_id'] = $inst->id;
-            unset($data['status']);
+        }
+        if (in_array($module, ['kursus', 'bootcamp'], true)) {
+            if (empty($data['status'])) {
+                unset($data['status']);
+            }
+            if (! isset($data['passing_score']) || $data['passing_score'] === null) {
+                unset($data['passing_score']);
+            }
+        }
+        if ($module === 'materi') {
+            $data['position'] = (int) ($data['position'] ?? $row->position ?? 0);
+            $data['section_number'] = (int) ($data['section_number'] ?? $row->section_number ?? 1);
+            $data['section_title'] = $data['section_title'] ?: ($row->section_title ?? 'Minggu / Modul '.$data['section_number']);
+            abort_unless(
+                trim((string) ($data['body'] ?? '')) !== ''
+                || $request->hasFile('attachment')
+                || $request->hasFile('video')
+                || ! empty($data['source_url'])
+                || ! empty($row->file_path)
+                || ! empty($row->video_path),
+                422,
+                'Isi materi, tautan, video, atau berkas wajib diisi.'
+            );
+            $this->saveProgramMedia($request, $data, $row);
         }
         if (in_array($module, ['materi', 'kuis']) && auth()->user()->isInstitution()) {
             $this->assertOwnedProgram($data, $module);
@@ -763,8 +1164,16 @@ class PortalController extends Controller
         if ($module === 'ulasan') {
             $out['rating'] = 'required|integer|min:1|max:5';
         }
-        if (in_array($module, ['forum', 'komentar', 'catatan', 'materi', 'pengumuman'])) {
+        if (in_array($module, ['forum', 'komentar', 'catatan', 'pengumuman'])) {
             $out['body'] = 'required|string';
+        }
+        if ($module === 'materi') {
+            $out['body'] = 'nullable|string';
+            $out['section_number'] = 'nullable|integer|min:1|max:1000';
+            $out['section_title'] = 'nullable|string|max:120';
+            $out['source_url'] = 'nullable|url|max:2048';
+            $out['attachment'] = 'nullable|file|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,zip,txt,csv,mp4,webm,mov,m4v|max:51200';
+            $out['video'] = 'nullable|file|mimes:mp4,webm,mov,m4v,mkv,avi|max:102400';
         }
         if ($module === 'laporan') {
             $out['description'] = 'required|string';

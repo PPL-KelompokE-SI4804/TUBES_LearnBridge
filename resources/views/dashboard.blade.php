@@ -59,6 +59,221 @@
     start();
 })();
 </script>
+<style>
+.lms-overview-section{margin-top:22px}.lms-overview-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.lms-overview-head h2{margin:0 0 4px}.lms-overview-head p{margin:0}.lms-overview-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lms-create-panel{margin:0 0 18px;padding:18px;border:1px solid #dbe6f3;border-radius:12px;background:#f8fbff}.lms-create-panel[hidden]{display:none}.lms-create-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.lms-create-panel input,.lms-create-panel select,.lms-create-panel textarea{margin:6px 0 10px}.lms-program-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.lms-program-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid #dbe4f0;border-radius:14px;background:#fff;text-decoration:none;color:inherit;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}.lms-program-card:hover{transform:translateY(-2px);border-color:#93b7dc;box-shadow:0 10px 24px #163b6714}.lms-program-banner{position:relative;padding:16px 18px 18px;color:#fff;background:linear-gradient(135deg,#163b67,#2563a8 62%,#3c8ac7)}.lms-program-banner--bootcamp{background:linear-gradient(135deg,#2d2a6e,#47439c 58%,#3382b8)}.lms-program-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.lms-program-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#ffffff24;border:1px solid #ffffff3d;color:#fff;font-size:.75rem;font-weight:700}.lms-program-banner h3{margin:0;font-size:1.08rem;line-height:1.3;color:#fff}.lms-program-body{display:flex;flex-direction:column;gap:10px;padding:16px 18px;flex:1}.lms-program-meta{margin:0;color:#64748b;font-size:.88rem}.lms-progress-wrap{display:grid;gap:6px}.lms-progress-track{height:8px;border-radius:999px;background:#e5edf7;overflow:hidden}.lms-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#1d67ad,#1faeaa)}.lms-progress-label{display:flex;justify-content:space-between;font-size:.8rem;color:#475569;font-weight:600}.lms-program-footer{margin-top:auto;padding-top:4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+</style>
+<section class="card lms-overview-section">
+    <div class="lms-overview-head">
+        <div>
+            <h2>{{ auth()->user()->role==='pelajar' ? 'Kursus sedang berjalan' : 'Kursus sedang berjalan' }}</h2>
+            <p class="muted">{{ auth()->user()->role==='pelajar' ? 'Lanjutkan kursus yang sedang Anda ikuti.' : 'Menampilkan kursus aktif (published). Gunakan Kelola kursus untuk draft & arsip.' }}</p>
+        </div>
+        @if(auth()->user()->role!=='pelajar')
+            <div class="lms-overview-actions">
+                @if($canCreateProgram)
+                    <button type="button" class="btn" data-toggle-panel="dashboard-create-course" aria-expanded="false">+ Tambah Kursus</button>
+                @endif
+                <a class="btn secondary" href="/modul/kursus">Kelola kursus →</a>
+            </div>
+        @endif
+    </div>
+    @if(auth()->user()->role!=='pelajar' && $canCreateProgram)
+        <div id="dashboard-create-course" class="lms-create-panel" hidden>
+            <h3 style="margin-top:0">Tambah kursus baru</h3>
+            <form method="post" action="/modul/kursus">
+                @csrf
+                <div class="lms-create-grid">
+                    @if(auth()->user()->isAdmin())
+                        <div>
+                            <label>Institusi penyelenggara</label>
+                            <select name="institution_id" required>
+                                <option value="">Pilih institusi</option>
+                                @foreach($institutionsList as $inst)
+                                    <option value="{{ $inst->id }}">{{ $inst->name }} ({{ ucfirst($inst->verification_status) }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
+                    <div><label>Judul kursus</label><input name="title" maxlength="180" required placeholder="Contoh: Dasar Pemrograman Web"></div>
+                    <div>
+                        <label>Kategori</label>
+                        <select name="category_id">
+                            <option value="">Tanpa kategori</option>
+                            @foreach($categories as $category)
+                                <option value="{{ $category->id }}">{{ $category->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label>Status</label>
+                        <select name="status">
+                            <option value="published">Sedang berjalan (Published)</option>
+                            <option value="draft">Draft</option>
+                            <option value="archived">Archived</option>
+                        </select>
+                    </div>
+                    <div><label>Nilai lulus</label><input type="number" name="passing_score" min="0" max="100" value="70"></div>
+                </div>
+                <label>Deskripsi kursus</label>
+                <textarea name="description" rows="2" placeholder="Ringkasan materi dan tujuan pembelajaran"></textarea>
+                <div class="actions">
+                    <button class="btn">Simpan Kursus</button>
+                    <button type="button" class="btn secondary" data-close-panel="dashboard-create-course">Batal</button>
+                </div>
+            </form>
+        </div>
+    @endif
+    @if($currentCourses->isEmpty())
+        <p class="muted">{{ auth()->user()->role==='pelajar' ? 'Belum ada kursus yang sedang berjalan.' : 'Belum ada kursus yang sedang berjalan (published).' }}</p>
+        @if(auth()->user()->role==='pelajar')<a class="btn secondary" href="/katalog">Jelajahi katalog</a>@endif
+    @else
+        <div class="lms-program-grid">
+            @foreach($currentCourses as $course)
+                <a class="lms-program-card" href="{{ route('course.show', $course->id) }}">
+                    <div class="lms-program-banner">
+                        <div class="lms-program-pills">
+                            <span class="lms-program-pill">Sedang berjalan</span>
+                            @if(!empty($course->category_name))<span class="lms-program-pill">{{ $course->category_name }}</span>@endif
+                        </div>
+                        <h3>{{ $course->title }}</h3>
+                    </div>
+                    <div class="lms-program-body">
+                        <p class="lms-program-meta">{{ $course->institution_name }}</p>
+                        <p class="lms-program-meta">{{ $course->section_count }} modul · {{ $course->material_count }} materi</p>
+                        @if(auth()->user()->role==='pelajar')
+                            <div class="lms-progress-wrap">
+                                <div class="lms-progress-track"><div class="lms-progress-fill" style="width:{{ $course->progress_percent }}%"></div></div>
+                                <div class="lms-progress-label"><span>{{ $course->completed_count }} / {{ $course->material_count }} selesai</span><span>{{ $course->progress_percent }}%</span></div>
+                            </div>
+                        @endif
+                        <div class="lms-program-footer">
+                            <span class="btn secondary">{{ auth()->user()->role==='pelajar' ? 'Lanjutkan belajar →' : 'Kelola materi →' }}</span>
+                        </div>
+                    </div>
+                </a>
+            @endforeach
+        </div>
+    @endif
+</section>
+
+<section class="card lms-overview-section">
+    <div class="lms-overview-head">
+        <div>
+            <h2>{{ auth()->user()->role==='pelajar' ? 'Bootcamp sedang berjalan' : 'Bootcamp sedang berjalan' }}</h2>
+            <p class="muted">{{ auth()->user()->role==='pelajar' ? 'Akses materi bootcamp secara bertahap per minggu atau modul.' : 'Menampilkan bootcamp aktif (published). Institusi & admin memiliki panel yang sama untuk menambah bootcamp.' }}</p>
+        </div>
+        @if(auth()->user()->role!=='pelajar')
+            <div class="lms-overview-actions">
+                @if($canCreateProgram)
+                    <button type="button" class="btn" data-toggle-panel="dashboard-create-bootcamp" aria-expanded="false">+ Tambah Bootcamp</button>
+                @endif
+                <a class="btn secondary" href="/modul/bootcamp">Kelola bootcamp →</a>
+            </div>
+        @endif
+    </div>
+    @if(auth()->user()->role==='institusi' && !$canCreateProgram)
+        <p class="muted" style="margin-bottom:14px">Akun institusi Anda harus berstatus <strong>approved</strong> oleh admin sebelum dapat menambah atau mengelola materi bootcamp.</p>
+    @endif
+    @if(auth()->user()->role!=='pelajar' && $canCreateProgram)
+        <div id="dashboard-create-bootcamp" class="lms-create-panel" hidden>
+            <h3 style="margin-top:0">Tambah bootcamp baru</h3>
+            <form method="post" action="/modul/bootcamp">
+                @csrf
+                <div class="lms-create-grid">
+                    @if(auth()->user()->isAdmin())
+                        <div>
+                            <label>Institusi penyelenggara</label>
+                            <select name="institution_id" required>
+                                <option value="">Pilih institusi</option>
+                                @foreach($institutionsList as $inst)
+                                    <option value="{{ $inst->id }}">{{ $inst->name }} ({{ ucfirst($inst->verification_status) }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
+                    <div><label>Judul bootcamp</label><input name="title" maxlength="180" required placeholder="Contoh: Fullstack Laravel Bootcamp"></div>
+                    <div>
+                        <label>Kategori</label>
+                        <select name="category_id">
+                            <option value="">Tanpa kategori</option>
+                            @foreach($categories as $category)
+                                <option value="{{ $category->id }}">{{ $category->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label>Status</label>
+                        <select name="status">
+                            <option value="published">Sedang berjalan (Published)</option>
+                            <option value="draft">Draft</option>
+                            <option value="archived">Archived</option>
+                        </select>
+                    </div>
+                    <div><label>Nilai lulus</label><input type="number" name="passing_score" min="0" max="100" value="70"></div>
+                </div>
+                <label>Deskripsi bootcamp</label>
+                <textarea name="description" rows="2" placeholder="Ringkasan kurikulum bertahap bootcamp"></textarea>
+                <div class="actions">
+                    <button class="btn">Simpan Bootcamp</button>
+                    <button type="button" class="btn secondary" data-close-panel="dashboard-create-bootcamp">Batal</button>
+                </div>
+            </form>
+        </div>
+    @endif
+    @if($currentBootcamps->isEmpty())
+        <p class="muted">{{ auth()->user()->role==='pelajar' ? 'Belum ada bootcamp yang sedang berjalan. Jelajahi katalog atau daftar ke bootcamp yang tersedia.' : 'Belum ada bootcamp yang sedang berjalan (published).' }}</p>
+        @if(auth()->user()->role==='pelajar')<a class="btn secondary" href="/katalog">Jelajahi katalog</a>@endif
+    @else
+        <div class="lms-program-grid">
+            @foreach($currentBootcamps as $bootcamp)
+                <a class="lms-program-card" href="{{ route('bootcamp.show', $bootcamp->id) }}">
+                    <div class="lms-program-banner lms-program-banner--bootcamp">
+                        <div class="lms-program-pills">
+                            <span class="lms-program-pill">Sedang berjalan</span>
+                            @if(!empty($bootcamp->category_name))<span class="lms-program-pill">{{ $bootcamp->category_name }}</span>@endif
+                        </div>
+                        <h3>{{ $bootcamp->title }}</h3>
+                    </div>
+                    <div class="lms-program-body">
+                        <p class="lms-program-meta">{{ $bootcamp->institution_name }}</p>
+                        <p class="lms-program-meta">{{ $bootcamp->section_count }} minggu/modul · {{ $bootcamp->material_count }} materi</p>
+                        @if(auth()->user()->role==='pelajar')
+                            <div class="lms-progress-wrap">
+                                <div class="lms-progress-track"><div class="lms-progress-fill" style="width:{{ $bootcamp->progress_percent }}%"></div></div>
+                                <div class="lms-progress-label"><span>{{ $bootcamp->completed_count }} / {{ $bootcamp->material_count }} selesai</span><span>{{ $bootcamp->progress_percent }}%</span></div>
+                            </div>
+                        @endif
+                        <div class="lms-program-footer">
+                            <span class="btn secondary">{{ auth()->user()->role==='pelajar' ? 'Buka bootcamp →' : 'Kelola materi →' }}</span>
+                        </div>
+                    </div>
+                </a>
+            @endforeach
+        </div>
+    @endif
+</section>
+<script>
+(() => {
+    document.querySelectorAll('[data-toggle-panel]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const panel = document.getElementById(btn.dataset.togglePanel);
+            if (!panel) return;
+            const willOpen = panel.hidden;
+            panel.hidden = !willOpen;
+            btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+    });
+    document.querySelectorAll('[data-close-panel]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const panel = document.getElementById(btn.dataset.closePanel);
+            if (!panel) return;
+            panel.hidden = true;
+            const toggle = document.querySelector('[data-toggle-panel="' + btn.dataset.closePanel + '"]');
+            if (toggle) toggle.setAttribute('aria-expanded', 'false');
+        });
+    });
+})();
+</script>
 <div class="grid" style="margin-top:18px">@foreach($cards as $key=>$card)<a class="card" href="/modul/{{ $key }}" style="text-decoration:none;color:inherit"><span class="pill">Modul</span><h2>{{ $card['title'] }}</h2><p class="muted">Buka dan kelola {{ strtolower($card['title']) }} LearnBridge.</p><span class="btn secondary">Buka modul →</span></a>@endforeach @if(auth()->user()->role==='pelajar')<a class="card" href="/katalog" style="text-decoration:none;color:inherit"><span class="pill">Modul</span><h2>Katalog Kursus</h2><p class="muted">Jelajahi kursus dan simpan yang diminati ke bookmark.</p><span class="btn secondary">Buka katalog →</span></a> <a class="card" href="/bookmark" style="text-decoration:none;color:inherit"><span class="pill">Modul</span><h2>Bookmark Saya</h2><p class="muted">Kelola daftar kursus yang Anda simpan.</p><span class="btn secondary">Buka bookmark →</span></a> <a class="card" href="/catatan" style="text-decoration:none;color:inherit"><span class="pill">Modul</span><h2>Catatan Belajar</h2><p class="muted">Kelola catatan belajar pribadi Anda dari Ruang Belajar.</p><span class="btn secondary">Buka catatan →</span></a> <a class="card" href="/sertifikat-saya" style="text-decoration:none;color:inherit"><span class="pill">Modul</span><h2>Sertifikat Saya</h2><p class="muted">Lihat, cetak, dan verifikasi sertifikat milik Anda.</p><span class="btn secondary">Buka sertifikat →</span></a>@endif @if(auth()->user()->isAdmin())<a class="card" href="/admin/sertifikat" style="text-decoration:none;color:inherit"><span class="pill">Modul</span><h2>Penerbitan Sertifikat</h2><p class="muted">Terbitkan sertifikat dari pendaftaran yang memenuhi syarat dan kelola pencabutan.</p><span class="btn secondary">Buka modul →</span></a><a class="card" href="/admin/verifikasi-institusi" style="text-decoration:none;color:inherit"><span class="pill">Modul</span><h2>Verifikasi institusi</h2><p class="muted">Tinjau institusi yang menunggu persetujuan.</p><span class="btn secondary">Buka modul →</span></a> <a class="card" href="/admin/kategori" style="text-decoration:none;color:inherit"><span class="pill">Modul</span><h2>Kategori</h2><p class="muted">Buka dan kelola kategori LearnBridge.</p><span class="btn secondary">Buka modul →</span></a> <a class="card" href="/admin/institusi" style="text-decoration:none;color:inherit"><span class="pill">Modul</span><h2>Institusi</h2><p class="muted">Kelola data institusi, termasuk pencarian dan status verifikasi.</p><span class="btn secondary">Buka modul →</span></a>@endif</div>
 @if(auth()->user()->role==='pelajar')<div class="card"><h2>Verifikasi sertifikat</h2><form method="get" action="/certificates/verify/DEMO"><label>Kode verifikasi</label><input id="certcode" placeholder="Contoh: LB-{{ now()->format('Y') }}-AB12C" required><button class="btn" type="button" onclick="location.href='/certificates/verify/'+encodeURIComponent(document.getElementById('certcode').value.trim())">Periksa keaslian</button></form></div>@endif
 @endsection
