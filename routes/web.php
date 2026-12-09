@@ -95,8 +95,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [PortalController::class, 'index']);
     Route::get('/bootcamp/{id}', [PortalController::class, 'showBootcamp'])->whereNumber('id')->name('bootcamp.show');
     Route::post('/bootcamp/{id}/materi', [PortalController::class, 'storeBootcampMaterial'])->whereNumber('id')->name('bootcamp.material.store');
-    Route::put('/bootcamp/{id}/materi/{material}', [PortalController::class, 'updateBootcampMaterial'])->whereNumber('id')->name('bootcamp.material.update');
-    Route::delete('/bootcamp/{id}/materi/{material}', [PortalController::class, 'destroyBootcampMaterial'])->whereNumber('id')->name('bootcamp.material.destroy');
+    Route::post('/bootcamp/{id}/materi/{material}/complete', [PortalController::class, 'completeBootcampMaterial'])->whereNumber(['id', 'material'])->name('bootcamp.material.complete');
+    Route::put('/bootcamp/{id}/materi/{material}', [PortalController::class, 'updateBootcampMaterial'])->whereNumber(['id', 'material'])->name('bootcamp.material.update');
+    Route::delete('/bootcamp/{id}/materi/{material}', [PortalController::class, 'destroyBootcampMaterial'])->whereNumber(['id', 'material'])->name('bootcamp.material.destroy');
+
+    Route::get('/course/{id}', [PortalController::class, 'showCourse'])->whereNumber('id')->name('course.show');
+    Route::post('/course/{id}/materi', [PortalController::class, 'storeCourseMaterial'])->whereNumber('id')->name('course.material.store');
+    Route::post('/course/{id}/materi/{material}/complete', [PortalController::class, 'completeCourseMaterial'])->whereNumber(['id', 'material'])->name('course.material.complete');
+    Route::put('/course/{id}/materi/{material}', [PortalController::class, 'updateCourseMaterial'])->whereNumber(['id', 'material'])->name('course.material.update');
+    Route::delete('/course/{id}/materi/{material}', [PortalController::class, 'destroyCourseMaterial'])->whereNumber(['id', 'material'])->name('course.material.destroy');
     Route::post('/profil', [PortalController::class, 'updateProfile']);
     Route::post('/profil/institusi', [PortalController::class, 'updateInstitutionProfile']);
     Route::get('/materi/{id}/berkas', [PortalController::class, 'downloadMaterial'])->name('material.file')->whereNumber('id');

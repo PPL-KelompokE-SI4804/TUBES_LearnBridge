@@ -10,7 +10,15 @@
 <p>{{ $course->description ?: 'Kursus ini belum memiliki deskripsi.' }}</p>
 <div class="actions">
 @auth
+@if(auth()->user()->isAdmin() || (auth()->user()->isInstitution() && $course->institution_id === (optional(auth()->user()->institution)->id ?? 0)))
+<a class="btn" href="{{ route('course.show', $course->id) }}">Kelola Materi LMS →</a>
+@endif
 @if(auth()->user()->role==='pelajar')
+@if($isEnrolled)
+<a class="btn" href="{{ route('course.show', $course->id) }}">Buka Ruang Belajar LMS →</a>
+@else
+<form method="post" action="/pendaftaran">@csrf<input type="hidden" name="program_type" value="course"><input type="hidden" name="program_id" value="{{ $course->id }}"><button class="btn">Daftar Kursus</button></form>
+@endif
 @if($bookmarkId)
 <form method="post" action="/bookmark/{{ $bookmarkId }}">@csrf @method('DELETE')<button class="btn secondary">Hapus Bookmark</button></form>
 @else

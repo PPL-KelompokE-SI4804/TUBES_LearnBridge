@@ -32,14 +32,21 @@ class CourseCatalogController extends Controller
             ->selectRaw('AVG(rating) as average, COUNT(*) as total')
             ->first();
         $bookmarkId = null;
+        $isEnrolled = false;
         if (auth()->check() && auth()->user()->role === 'pelajar') {
             $bookmarkId = DB::table('bookmarks')
                 ->where('user_id', auth()->id())
                 ->where('program_type', 'course')
                 ->where('program_id', $id)
                 ->value('id');
+            $isEnrolled = DB::table('enrollments')
+                ->where('user_id', auth()->id())
+                ->where('program_type', 'course')
+                ->where('program_id', $id)
+                ->where('status', 'active')
+                ->exists();
         }
-        return view('kursus.show', compact('course', 'rating', 'bookmarkId'));
+        return view('kursus.show', compact('course', 'rating', 'bookmarkId', 'isEnrolled'));
     }
 
     private function publishedCourseQuery()
@@ -49,6 +56,7 @@ class CourseCatalogController extends Controller
             ->join('institutions', 'institutions.id', '=', 'courses.institution_id')
             ->select(
                 'courses.id',
+                'courses.institution_id',
                 'courses.title',
                 'courses.description',
                 'courses.thumbnail',
