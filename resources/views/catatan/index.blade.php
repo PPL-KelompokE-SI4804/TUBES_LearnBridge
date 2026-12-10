@@ -1,49 +1,69 @@
-@extends('layout',['title'=>'Catatan Belajar Saya · LearnBridge'])
+@extends('layout',['title'=>'Catatan Belajar Saya · LearnBridge','theme'=>'note'])
 @section('content')
-<p><a href="/dashboard">← Dashboard</a></p>
-<h1>Catatan Belajar Saya</h1>
-<p class="muted">Seluruh catatan belajar milik Anda. Catatan pengguna lain tidak dapat dilihat dari halaman ini.</p>
-<div class="card">
-<h2>Filter</h2>
-<form method="get" action="/catatan">
-<label>Kursus</label>
-<select name="kursus">
-<option value="">Semua kursus</option>
-@foreach($programs as $program)
-<option value="{{ $program['type'].'-'.$program['id'] }}" @selected($programType === $program['type'] && (string) $programId === (string) $program['id'])>{{ ucfirst($program['type']) }} · {{ $program['title'] }}</option>
-@endforeach
-</select>
-<label>Materi</label>
-<select name="materi">
-<option value="">Semua materi</option>
-@foreach($materials as $materialOption)
-<option value="{{ $materialOption->id }}" @selected((string) $materialId === (string) $materialOption->id)>{{ $materialOption->title }}</option>
-@endforeach
-</select>
-<div class="actions"><button class="btn">Terapkan Filter</button><a class="btn secondary" href="/catatan">Reset Filter</a></div>
-</form>
-</div>
-@if($notes->isEmpty())
-<div class="card">
-<p class="muted">@if($programType || $materialId) Tidak ada catatan yang cocok dengan filter yang dipilih. @else Belum ada catatan belajar. Buka materi di Ruang Belajar untuk mulai membuat catatan. @endif</p>
-@if(!$programType && !$materialId)<a class="btn" href="/modul/materi">Buka Modul Materi</a>@endif
-</div>
-@else
-<div class="card"><div style="overflow:auto"><table>
-<thead><tr><th>Kursus</th><th>Materi</th><th>Catatan</th><th>Aksi</th></tr></thead>
-<tbody>
-@foreach($notes as $note)
-<tr>
-<td><strong>{{ $note->program_title }}</strong><br><span class="muted">{{ $note->institution_name }} · {{ ucfirst($note->program_type) }}</span></td>
-<td>{{ $note->material_title }}</td>
-<td>{{ Str::limit($note->body, 140) }}<br><span class="muted">Dibuat: {{ \Illuminate\Support\Carbon::parse($note->created_at)->format('d M Y') }}</span></td>
-<td class="actions">
-<details><summary>Edit</summary><form method="post" action="/catatan/{{ $note->id }}">@csrf @method('PUT')<label>Isi catatan</label><textarea name="body" rows="4" required>{{ $note->body }}</textarea><button class="btn">Perbarui Catatan</button></form></details>
-<form method="post" action="/catatan/{{ $note->id }}" onsubmit="return confirm('Yakin ingin menghapus catatan ini?')">@csrf @method('DELETE')<button class="btn secondary">Hapus Catatan</button></form>
-</td>
-</tr>
-@endforeach
-</tbody>
-</table></div></div>
-@endif
+<section class="cert-intro auth-copy">
+    <a class="cert-back" href="/dashboard">← Kembali ke Dashboard</a>
+    <span class="auth-eyebrow">Catatan belajar</span>
+    <h2>Semua catatanmu,<br><span>tersimpan rapi.</span></h2>
+    <p>Seluruh catatan belajar milik Anda. Catatan pengguna lain tidak dapat dilihat dari halaman ini.</p>
+</section>
+
+<section class="cert-board" aria-label="Daftar catatan belajar">
+    <form class="auth-form cert-form note-filter" method="get" action="/catatan">
+        <div>
+            <label for="filter-kursus">Kursus</label>
+            <div class="auth-input-wrap">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6.5C4 5.7 4.7 5 5.5 5H10c.8 0 1.5.3 2 .9.5-.6 1.2-.9 2-.9h4.5c.8 0 1.5.7 1.5 1.5V18l-.9.4c-1.2-.4-2.5-.6-3.7-.6-1.1 0-2 .3-2.9.9-.9-.6-1.8-.9-2.9-.9-1.2 0-2.5.2-3.7.6L4 18V6.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6v12" stroke="currentColor" stroke-width="1.6"/></svg>
+                <select id="filter-kursus" name="kursus">
+                    <option value="">Semua kursus</option>
+                    @foreach($programs as $program)
+                    <option value="{{ $program['type'].'-'.$program['id'] }}" @selected($programType === $program['type'] && (string) $programId === (string) $program['id'])>{{ ucfirst($program['type']) }} · {{ $program['title'] }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        <div>
+            <label for="filter-materi">Materi</label>
+            <div class="auth-input-wrap">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4h7l4 4v12H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 4v4h4M9.5 13h5M9.5 16.5h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <select id="filter-materi" name="materi">
+                    <option value="">Semua materi</option>
+                    @foreach($materials as $materialOption)
+                    <option value="{{ $materialOption->id }}" @selected((string) $materialId === (string) $materialOption->id)>{{ $materialOption->title }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        <div class="note-filter-actions">
+            <button class="cert-btn is-primary" type="submit">Terapkan Filter</button>
+            <a class="cert-btn" href="/catatan">Reset Filter</a>
+        </div>
+    </form>
+
+    <div class="cert-board-head auth-heading">
+        <div>
+            <p class="kicker">Daftar catatan</p>
+            <h1>Catatan Belajar Saya</h1>
+        </div>
+        <span class="cert-count">{{ $notes->count() }} catatan</span>
+    </div>
+
+    @if($notes->isEmpty())
+    <div class="cert-empty">
+        <span class="cert-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4h7l4 4v12H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 4v4h4M9.5 13h5M9.5 16.5h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+        @if($programType || $materialId)
+        <p><strong>Tidak ada catatan yang cocok dengan filter yang dipilih.</strong>Coba pilih kursus atau materi lain, atau reset filter.</p>
+        @else
+        <p>Belum ada catatan belajar. Buka materi di Ruang Belajar untuk mulai membuat catatan.</p>
+        <p style="margin-top:16px"><a class="cert-btn is-primary" href="/modul/materi">Buka Modul Materi</a></p>
+        @endif
+    </div>
+    @else
+    <div class="note-grid">
+        @foreach($notes as $note)
+        @include('catatan.partials.note-card', ['note' => $note, 'context' => true])
+        @endforeach
+    </div>
+    @include('catatan.partials.script')
+    @endif
+</section>
 @endsection

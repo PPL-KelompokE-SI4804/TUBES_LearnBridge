@@ -1,0 +1,48 @@
+{{--
+    PBI 15 - Kartu satu catatan beserta form edit-nya.
+    Parameter: note, context (bool: tampilkan kursus & materi, dipakai di halaman Catatan Belajar Saya).
+--}}
+@php
+    $noteCreated = \Illuminate\Support\Carbon::parse($note->created_at);
+    $noteUpdated = isset($note->updated_at) && $note->updated_at ? \Illuminate\Support\Carbon::parse($note->updated_at) : null;
+@endphp
+<article class="note-card" data-note>
+    <div data-note-view>
+        @if(!empty($context))
+        <div class="note-context">
+            <span class="note-tag">{{ $note->program_type === 'bootcamp' ? 'Bootcamp' : 'Kursus' }}</span>
+            <span class="note-program">{{ $note->program_title }}</span>
+        </div>
+        <a class="note-material" href="/materi/{{ $note->material_id }}#catatan">{{ $note->material_title }} →</a>
+        <span class="note-institution">{{ $note->institution_name }}</span>
+        @endif
+        <p class="note-body">{{ $note->body }}</p>
+        <div class="note-foot">
+            <span class="note-time">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-width="1.5"/><path d="M10 6v4.2l2.8 1.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Dibuat {{ $noteCreated->translatedFormat('d M Y, H:i') }}@if($noteUpdated && $noteUpdated->gt($noteCreated)) · Diubah {{ $noteUpdated->translatedFormat('d M Y, H:i') }}@endif</span>
+            </span>
+            <div class="note-actions">
+                <button class="cert-btn" type="button" data-note-edit>
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m14 8 3 3" stroke="currentColor" stroke-width="1.7"/></svg>
+                    Edit
+                </button>
+                <form method="post" action="/catatan/{{ $note->id }}" onsubmit="return confirm('Yakin ingin menghapus catatan ini?')">
+                    @csrf @method('DELETE')
+                    <button class="cert-btn is-danger" type="submit">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Hapus Catatan
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    @include('catatan.partials.form', [
+        'editing' => true,
+        'action' => '/catatan/'.$note->id,
+        'id' => 'note-edit-'.$note->id,
+        'label' => 'Edit catatan',
+        'value' => $note->body,
+        'submit' => 'Perbarui Catatan',
+    ])
+</article>
