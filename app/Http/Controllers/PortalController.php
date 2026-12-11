@@ -610,6 +610,7 @@ class PortalController extends Controller
 
     public function store(Request $request, string $module)
     {
+        abort_if($module === 'soal', 405);
         $config = $this->config($module);
         abort_if($module === 'akun', 405);
         abort_unless(in_array(auth()->user()->role, $config['roles'], true), 403);
@@ -685,6 +686,7 @@ class PortalController extends Controller
 
     public function destroy(string $module, int $id)
     {
+        abort_if($module === 'soal', 405);
         $config = $this->config($module); $this->authorizeModule($module);
         if ($module === 'pengumuman') {
             return $this->destroyAnnouncement($id);
@@ -731,6 +733,7 @@ class PortalController extends Controller
 
     public function update(Request $request, string $module, int $id)
     {
+        abort_if($module === 'soal', 405);
         $config=$this->config($module); $this->authorizeModule($module);
         if ($module === 'pengumuman') return $this->updateAnnouncement($request, $id);
         if ($module === 'akun') {
