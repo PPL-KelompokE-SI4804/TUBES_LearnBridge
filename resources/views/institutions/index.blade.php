@@ -1,81 +1,106 @@
-@extends('layout', ['title' => 'Institusi · LearnBridge'])
+@extends('layout', ['title' => 'Kelola institusi · LearnBridge'])
 @section('content')
-<p><a href="/dashboard">← Dashboard</a></p>
-<h1>Institusi</h1>
-<p class="muted">Kelola data institusi. Pencarian mengikuti nama, dan daftar dapat disaring menurut status verifikasi.</p>
-<p><a class="btn" href="/admin/institusi/tambah">Tambah institusi</a></p>
-<div class="card">
-    <form method="get" action="/admin/institusi">
-        <div class="grid">
-            <div>
-                <label for="q">Cari nama</label>
-                <input id="q" name="q" value="{{ $search }}" maxlength="160">
-            </div>
-            <div>
-                <label for="verification_status">Status verifikasi</label>
-                <select id="verification_status" name="verification_status">
-                    <option value="" @selected($status === '')>Semua</option>
-                    <option value="pending" @selected($status === 'pending')>Menunggu</option>
-                    <option value="approved" @selected($status === 'approved')>Disetujui</option>
-                    <option value="rejected" @selected($status === 'rejected')>Ditolak</option>
-                </select>
-            </div>
+@include('institutions._styles')
+<div class="institution-admin">
+    <a class="ia-back" href="/dashboard"><span aria-hidden="true">←</span> Kembali ke dashboard</a>
+
+    <header class="ia-hero">
+        <div>
+            <p class="ia-kicker">Administrasi</p>
+            <h1>Kelola institusi</h1>
+            <p class="ia-hero-copy">Atur profil institusi, pemilik akun, dan status keaktifan dari satu tempat.</p>
         </div>
-        <button class="btn" type="submit">Terapkan</button>
-    </form>
-</div>
-<div class="card">
-    <h2>Daftar institusi</h2>
-    @if($institutions->isEmpty())
-        <p class="muted">Belum ada institusi yang sesuai.</p>
-    @else
-        <div style="overflow:auto">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Nama</th>
-                        <th>Jenis</th>
-                        <th>Verifikasi</th>
-                        <th>Keaktifan</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($institutions as $institution)
+        <div class="ia-hero-mark" aria-hidden="true">LB</div>
+    </header>
+
+    <section class="ia-card" aria-label="Pencarian dan filter institusi">
+        <form class="ia-form-card" method="get" action="/admin/institusi">
+            <div class="ia-toolbar">
+                <div>
+                    <label for="q">Cari institusi</label>
+                    <input id="q" name="q" type="search" value="{{ $search }}" maxlength="160" placeholder="Ketik nama institusi...">
+                </div>
+                <div>
+                    <label for="verification_status">Status verifikasi</label>
+                    <select id="verification_status" name="verification_status">
+                        <option value="" @selected($status === '')>Semua status</option>
+                        <option value="pending" @selected($status === 'pending')>Menunggu</option>
+                        <option value="approved" @selected($status === 'approved')>Disetujui</option>
+                        <option value="rejected" @selected($status === 'rejected')>Ditolak</option>
+                    </select>
+                </div>
+                <button class="ia-btn" type="submit"><span aria-hidden="true">⌕</span> Cari institusi</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="ia-card" aria-labelledby="institution-list-heading">
+        <div class="ia-card-head">
+            <h2 id="institution-list-heading">Daftar institusi</h2>
+            <span class="ia-count">{{ $institutions->total() }} institusi</span>
+            <a class="ia-btn" href="/admin/institusi/tambah"><span aria-hidden="true">＋</span> Tambah institusi</a>
+        </div>
+
+        @if($institutions->isEmpty())
+            <div class="ia-empty">
+                <div class="ia-empty-icon" aria-hidden="true">⌕</div>
+                <h3>Belum ada hasil</h3>
+                <p>Coba ubah kata pencarian atau pilih status verifikasi yang lain.</p>
+            </div>
+        @else
+            <div class="ia-table-wrap">
+                <table class="ia-table">
+                    <thead>
                         <tr>
-                            <td>{{ $institution->name }}</td>
-                            <td>{{ $institution->type }}</td>
-                            <td><span class="pill">{{ ['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$institution->verification_status] ?? $institution->verification_status }}</span></td>
-                            <td><span class="pill">{{ ($institution->is_active ?? true) ? 'Aktif' : 'Nonaktif' }}</span></td>
-                            <td class="actions">
-                                <a class="btn secondary" href="/admin/institusi/{{ $institution->id }}">Detail</a>
-                                <a class="btn secondary" href="/admin/institusi/{{ $institution->id }}/ubah">Ubah</a>
-                                <form method="post" action="/admin/institusi/{{ $institution->id }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button class="btn secondary" type="submit">Hapus</button>
-                                </form>
-                            </td>
+                            <th scope="col">Institusi</th>
+                            <th scope="col">Jenis</th>
+                            <th scope="col">Verifikasi</th>
+                            <th scope="col">Keaktifan</th>
+                            <th scope="col">Aksi</th>
                         </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        @if($institutions->hasPages())
-            <p class="muted">
-                @if($institutions->onFirstPage())
-                    Sebelumnya
-                @else
-                    <a href="{{ $institutions->previousPageUrl() }}">Sebelumnya</a>
-                @endif
-                · Halaman {{ $institutions->currentPage() }} dari {{ $institutions->lastPage() }} ·
-                @if($institutions->hasMorePages())
-                    <a href="{{ $institutions->nextPageUrl() }}">Berikutnya</a>
-                @else
-                    Berikutnya
-                @endif
-            </p>
+                    </thead>
+                    <tbody>
+                        @foreach($institutions as $institution)
+                            @php
+                                $verificationLabel = ['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$institution->verification_status] ?? $institution->verification_status;
+                                $verificationClass = ['pending' => 'is-pending', 'approved' => 'is-approved', 'rejected' => 'is-rejected'][$institution->verification_status] ?? '';
+                                $isActive = $institution->is_active ?? true;
+                            @endphp
+                            <tr>
+                                <td>
+                                    <a class="ia-name" href="/admin/institusi/{{ $institution->id }}">{{ $institution->name }}</a>
+                                    <span class="ia-sub">ID institusi #{{ $institution->id }}</span>
+                                </td>
+                                <td>{{ $institution->type ?: '—' }}</td>
+                                <td><span class="ia-badge {{ $verificationClass }}">{{ $verificationLabel }}</span></td>
+                                <td><span class="ia-badge {{ $isActive ? 'is-active' : 'is-inactive' }}">{{ $isActive ? 'Aktif' : 'Nonaktif' }}</span></td>
+                                <td>
+                                    <div class="ia-actions">
+                                        <a class="ia-btn ia-btn-light" href="/admin/institusi/{{ $institution->id }}" aria-label="Lihat {{ $institution->name }}">Detail</a>
+                                        <a class="ia-btn ia-btn-light" href="/admin/institusi/{{ $institution->id }}/ubah" aria-label="Ubah {{ $institution->name }}">Ubah</a>
+                                        <form method="post" action="/admin/institusi/{{ $institution->id }}" onsubmit="return confirm('Hapus institusi ini? Jika masih memiliki kursus atau bootcamp, institusi akan dinonaktifkan.');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="ia-btn ia-btn-danger" type="submit">Hapus</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @if($institutions->hasPages())
+                <nav class="ia-pagination" aria-label="Navigasi halaman institusi">
+                    <span>Menampilkan {{ $institutions->firstItem() }}–{{ $institutions->lastItem() }} dari {{ $institutions->total() }}</span>
+                    <span>
+                        @if($institutions->onFirstPage()) Sebelumnya @else <a href="{{ $institutions->previousPageUrl() }}">Sebelumnya</a> @endif
+                        &nbsp; · &nbsp; Halaman {{ $institutions->currentPage() }} dari {{ $institutions->lastPage() }} &nbsp; · &nbsp;
+                        @if($institutions->hasMorePages()) <a href="{{ $institutions->nextPageUrl() }}">Berikutnya</a> @else Berikutnya @endif
+                    </span>
+                </nav>
+            @endif
         @endif
-    @endif
+    </section>
 </div>
 @endsection
