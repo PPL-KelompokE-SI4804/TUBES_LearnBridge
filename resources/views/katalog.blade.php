@@ -17,11 +17,7 @@
 <a class="btn secondary" href="/kursus/{{ $course->id }}">Lihat Detail</a>
 @auth
 @if(auth()->user()->role==='pelajar')
-@if(isset($bookmarkedIds[$course->id]))
-<form method="post" action="/bookmark/{{ $bookmarkedIds[$course->id] }}">@csrf @method('DELETE')<button class="btn secondary">Hapus Bookmark</button></form>
-@else
-<form method="post" action="/bookmark">@csrf<input type="hidden" name="course_id" value="{{ $course->id }}"><button class="btn">Bookmark</button></form>
-@endif
+@include('bookmark.partials.button', ['courseId' => $course->id, 'bookmarkId' => $bookmarkedIds[$course->id] ?? null])
 @endif
 @endauth
 </div>
