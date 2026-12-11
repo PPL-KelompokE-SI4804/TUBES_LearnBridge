@@ -118,6 +118,7 @@ class PortalController extends Controller
 
     public function store(Request $request, string $module)
     {
+        abort_if($module === 'soal', 405);
         $config = $this->config($module);
         abort_if($module === 'akun',405);
         abort_unless(in_array(auth()->user()->role, $config['roles'], true), 403);
@@ -164,6 +165,7 @@ class PortalController extends Controller
 
     public function destroy(string $module, int $id)
     {
+        abort_if($module === 'soal', 405);
         $config = $this->config($module); $this->authorizeModule($module);
         if ($module === 'institusi') abort_unless(auth()->user()->isAdmin(),403);
         if ($module === 'sertifikat') abort_unless(auth()->user()->isAdmin(),403);
@@ -185,6 +187,7 @@ class PortalController extends Controller
 
     public function update(Request $request, string $module, int $id)
     {
+        abort_if($module === 'soal', 405);
         $config=$this->config($module); $this->authorizeModule($module);
         if ($module === 'akun') {
             $data=$request->validate(['name'=>'required|string|max:120','email'=>'required|email|unique:users,email,'.$id,'role'=>'required|in:pelajar,institusi,admin']);
