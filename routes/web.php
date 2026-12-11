@@ -13,6 +13,8 @@ use App\Http\Controllers\MaterialNoteController;
 use App\Http\Controllers\MaterialPageController;
 use App\Http\Controllers\MaterialApiController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\QuizPageController;
+use App\Http\Controllers\QuestionPageController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect('/dashboard') : redirect('/login'));
@@ -87,6 +89,39 @@ Route::prefix('api/v1')->group(function () {
         Route::get('/{id}', [MaterialApiController::class, 'adminShow'])->whereNumber('id');
         Route::delete('/{id}', [MaterialApiController::class, 'adminDestroy'])->whereNumber('id');
     });
+});
+
+// PBI 12 dan 13 - Halaman kuis
+Route::middleware('auth')->group(function () {
+    Route::get('/kuis', [QuizPageController::class, 'index'])
+        ->name('kuis.index');
+
+    Route::get('/kuis/{id}', [QuizPageController::class, 'show'])
+        ->whereNumber('id')
+        ->name('kuis.show');
+
+    Route::get('/modul/kuis', [QuizPageController::class, 'index']);
+});
+
+// PBI 13 - Pengelolaan Soal dan Jawaban
+Route::middleware('auth')->group(function () {
+
+    Route::get('/soal', [QuestionPageController::class, 'index'])
+        ->name('soal.index');
+
+    Route::post('/soal', [QuestionPageController::class, 'store'])
+        ->name('soal.store');
+
+    Route::patch('/soal/{id}', [QuestionPageController::class, 'update'])
+        ->whereNumber('id')
+        ->name('soal.update');
+
+    Route::delete('/soal/{id}', [QuestionPageController::class, 'destroy'])
+        ->whereNumber('id')
+        ->name('soal.destroy');
+
+    Route::get('/modul/soal', [QuestionPageController::class, 'index']);
+
 });
 
 Route::middleware('auth')->group(function () {
