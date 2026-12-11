@@ -42,6 +42,18 @@
         <span class="cert-count">{{ $certificates->count() }} sertifikat</span>
     </div>
 
+    {{-- Periksa kode sertifikat lain (dipindah dari dashboard). Membuka halaman verifikasi publik kode tersebut. --}}
+    <form class="auth-form cert-verify-inline" onsubmit="event.preventDefault(); var c=this.code.value.trim(); if(c) location.href='/certificates/verify/'+encodeURIComponent(c);">
+        <label for="verify-code">Punya kode sertifikat lain? Periksa keasliannya</label>
+        <div class="cert-verify-row">
+            <div class="auth-input-wrap">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M7 10h4M7 14h7M16.5 10v.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <input id="verify-code" name="code" type="text" placeholder="Contoh: LB-{{ now()->format('Y') }}-AB12C" autocomplete="off" required>
+            </div>
+            <button class="cert-btn is-primary" type="submit">Periksa Keaslian →</button>
+        </div>
+    </form>
+
     @if($certificates->isEmpty())
     <div class="cert-empty">
         <span class="cert-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="10" r="5" stroke="currentColor" stroke-width="1.7"/><path d="m9.5 14.5-1.5 6 4-2 4 2-1.5-6" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
