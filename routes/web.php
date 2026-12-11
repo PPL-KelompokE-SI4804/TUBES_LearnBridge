@@ -114,6 +114,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/sertifikat-saya/visibilitas', [CertificateController::class, 'updateVisibility']);
     });
     Route::get('/sertifikat/{id}/cetak', [CertificateController::class, 'printCertificate'])->whereNumber('id');
+    // PBI 14 - Unduh sertifikat PDF (pemilik atau admin, lewat CertificatePolicy).
+    Route::get('/sertifikat/{id}/pdf', [CertificateController::class, 'downloadPdf'])->whereNumber('id');
 
     // PBI 15 - Ruang Belajar: halaman detail materi tempat catatan dikelola.
     Route::get('/materi/{id}', [MaterialPageController::class, 'show'])->whereNumber('id');
