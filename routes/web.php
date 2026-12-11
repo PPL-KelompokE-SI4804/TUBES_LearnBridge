@@ -148,6 +148,14 @@ Route::middleware('auth')->group(function () {
         Route::delete('/modul/komentar/{id}', [\App\Http\Controllers\CommentController::class, 'destroy'])->whereNumber('id')->name('comments.destroy');
     });
     
+     // PBI 19 - Modul Ulasan & Rating Program (/modul/ulasan) - wajib di atas /modul/{module}.
+    Route::middleware('role:pelajar,admin')->group(function () {
+        Route::get('/modul/ulasan', [\App\Http\Controllers\ReviewController::class, 'index'])->name('reviews.index');
+        Route::post('/modul/ulasan', [\App\Http\Controllers\ReviewController::class, 'store'])->name('reviews.store');
+        Route::put('/modul/ulasan/{id}', [\App\Http\Controllers\ReviewController::class, 'update'])->whereNumber('id')->name('reviews.update');
+        Route::delete('/modul/ulasan/{id}', [\App\Http\Controllers\ReviewController::class, 'destroy'])->whereNumber('id')->name('reviews.destroy');
+    });
+    
     Route::get('/modul/{module}', [PortalController::class, 'show'])->whereAlpha('module');
     Route::post('/modul/{module}', [PortalController::class, 'store'])->whereAlpha('module');
     Route::put('/modul/{module}/{id}', [PortalController::class, 'update'])->whereAlpha('module');
