@@ -113,6 +113,7 @@
 .bm-rating{display:inline-flex;align-items:center;gap:6px;margin-top:4px;color:#253650;font-size:.82rem;font-weight:700}.bm-rating svg{width:16px;height:16px;color:#f2b84b}.bm-rating.is-empty{color:#9aa7b7;font-weight:600}.bm-rating.is-empty svg{color:#cbd5e1}
 .bm-card-foot{display:flex;gap:8px;padding:16px 22px;border-top:1px solid #eef2f6;background:#fbfdff}.bm-card-foot>.cert-btn,.bm-card-foot>form{flex:1}.bm-card-foot form{display:flex;margin:0}.bm-card-foot form .cert-btn{flex:1}
 @media(max-width:420px){.bm-card-foot{flex-direction:column}}@media(prefers-reduced-motion:reduce){.bm-toast{animation:none}}
+.cert-verify-inline{margin:0 0 26px;padding:18px 20px;border:1px solid #e3eaf2;border-radius:18px;background:#f8fbfd}.cert-verify-row{display:flex;gap:10px}.cert-verify-row .auth-input-wrap{flex:1;margin:0}.cert-verify-row .cert-btn{height:52px;padding:0 20px;border-radius:13px}@media(max-width:520px){.cert-verify-row{flex-direction:column}}
 /* Detail kursus: memakai ulang auth-* (login), cert-*, note-* dan bm-* */
 .course-shell{min-height:600px}
 .course-media{margin:26px 0 8px}.course-thumb{display:block;width:100%;max-height:270px;object-fit:cover;border:1px solid #ffffff22;border-radius:20px;box-shadow:0 22px 36px #08152566}
