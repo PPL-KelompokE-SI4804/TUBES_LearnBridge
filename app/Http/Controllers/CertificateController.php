@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Certificate;
+use Barryvdh\DomPDF\Facade\Pdf;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\Output\QROutputInterface;
 use chillerlan\QRCode\QROptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -16,17 +18,49 @@ use Throwable;
 class CertificateController extends Controller
 {
     // PBI 14 - Penerbitan sertifikat oleh admin, pencabutan, Sertifikat Saya,
-    // cetak sertifikat, dan verifikasi publik.
+    // cetak sertifikat, unduh PDF, dan verifikasi publik.
 
-    public function create()
+    public function create(Request $request)
     {
+        // Pencarian & filter daftar sertifikat; nilai di luar daftar ditolak.
+        $filters = $request->validate(
+            ['q' => 'nullable|string|max:100', 'status' => 'nullable|in:semua,aktif,dicabut'],
+            [
+                'q.string' => 'Kata kunci pencarian tidak valid.',
+                'q.max' => 'Kata kunci pencarian maksimal 100 karakter.',
+                'status.in' => 'Filter status tidak valid.',
+            ]
+        );
+        $search = trim((string) ($filters['q'] ?? ''));
+        $status = $filters['status'] ?? 'semua';
+
         $qualified = collect();
         foreach (DB::table('enrollments')->where('status', 'active')->orderByDesc('id')->get() as $enrollment) {
             if ($this->qualificationIssue($enrollment) !== null) continue;
             $qualified->push($this->enrollmentDetail($enrollment));
         }
-        $certificates = $this->certificateQuery()->orderByDesc('certificates.id')->get();
-        return view('certificates.admin', compact('qualified', 'certificates'));
+        $certificates = $this->certificateQuery()
+            // Cari berdasarkan nama peserta, nama kursus/bootcamp, atau kode sertifikat.
+            ->when($search !== '', function ($query) use ($search) {
+                $like = '%'.$search.'%';
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('learners.name', 'like', $like)
+                        ->orWhere('courses.title', 'like', $like)
+                        ->orWhere('bootcamps.title', 'like', $like)
+                        ->orWhere('certificates.verification_code', 'like', $like);
+                });
+            })
+            // Dicabut = revoked_at terisi atau status "dicabut" (sama dengan Certificate::isRevoked).
+            ->when($status === 'aktif', fn ($query) => $query
+                ->whereNull('certificates.revoked_at')
+                ->where('certificates.status', '!=', Certificate::STATUS_REVOKED))
+            ->when($status === 'dicabut', fn ($query) => $query->where(function ($sub) {
+                $sub->whereNotNull('certificates.revoked_at')->orWhere('certificates.status', Certificate::STATUS_REVOKED);
+            }))
+            ->orderByDesc('certificates.id')
+            ->paginate(10)
+            ->withQueryString();
+        return view('certificates.admin', compact('qualified', 'certificates', 'search', 'status'));
     }
 
     public function store(Request $request)
@@ -66,6 +100,7 @@ class CertificateController extends Controller
                     'program_id' => $enrollment->program_id,
                     'verification_code' => $code,
                     'qr_path' => $this->storeQr($code),
+                    'status' => Certificate::STATUS_ACTIVE,
                     'issued_by' => auth()->id(),
                     'issued_at' => now(),
                 ]);
@@ -90,7 +125,7 @@ class CertificateController extends Controller
         // alasan pencabutan pertama tidak dapat ditimpa. Data sertifikat tidak dihapus.
         $updated = Certificate::where('id', $certificate->id)
             ->whereNull('revoked_at')
-            ->update(['revoked_at' => now(), 'revocation_reason' => $data['reason']]);
+            ->update(['revoked_at' => now(), 'status' => Certificate::STATUS_REVOKED, 'revocation_reason' => $data['reason']]);
         if ($updated === 0) {
             return back()->withErrors(['reason' => 'Sertifikat '.$certificate->verification_code.' sudah dicabut sebelumnya.']);
         }
@@ -143,6 +178,22 @@ class CertificateController extends Controller
         // tanpa bergantung pada symlink public/storage.
         $certificate->qr_data_uri = 'data:image/svg+xml;base64,'.base64_encode(Storage::disk('public')->get($certificate->qr_path));
         return view('certificates.print', compact('certificate'));
+    }
+
+    public function downloadPdf(int $id)
+    {
+        // Policy: hanya pemilik atau admin, dan sertifikat yang dicabut tidak dapat diunduh.
+        $model = Certificate::findOrFail($id);
+        Gate::authorize('download', $model);
+        $certificate = $this->certificateQuery()->where('certificates.id', $model->id)->first();
+        abort_unless($certificate, 404, 'Sertifikat tidak ditemukan.');
+        $certificate->verify_url = Certificate::verifyUrl($certificate->verification_code);
+        // QR PNG (ekstensi GD) sebagai data URI: dirender dompdf tanpa imagick
+        // dan tanpa mengakses berkas atau URL luar.
+        $certificate->qr_png = $this->qrPngDataUri($certificate->verification_code);
+        return Pdf::loadView('certificates.pdf', compact('certificate'))
+            ->setPaper('a4', 'landscape')
+            ->download('Sertifikat-'.$certificate->verification_code.'.pdf');
     }
 
     public function verify(string $code)
@@ -237,6 +288,12 @@ class CertificateController extends Controller
         return $path;
     }
 
+    private function qrPngDataUri(string $code): string
+    {
+        return (new QRCode(new QROptions(['outputType' => QROutputInterface::GDIMAGE_PNG, 'outputBase64' => true, 'scale' => 8])))
+            ->render(Certificate::verifyUrl($code));
+    }
+
     private function qrPath(string $code): string
     {
         return 'certificates/'.$code.'.svg';
@@ -260,6 +317,7 @@ class CertificateController extends Controller
                 'certificates.user_id',
                 'certificates.verification_code',
                 'certificates.qr_path',
+                'certificates.status',
                 'certificates.program_type',
                 'certificates.issued_at',
                 'certificates.revoked_at',

@@ -70,13 +70,43 @@
             <h2>Daftar sertifikat</h2>
             <p>Semua sertifikat yang pernah diterbitkan, termasuk yang telah dicabut.</p>
         </div>
-        <span class="cert-count">{{ $certificates->count() }} sertifikat</span>
+        <span class="cert-count">{{ $certificates->total() }} sertifikat</span>
     </div>
+
+    {{-- Pencarian & filter status; nilai terpilih tetap terbawa saat berpindah halaman. --}}
+    <form class="auth-form cert-form cert-filter" method="get" action="/admin/sertifikat" role="search">
+        <div>
+            <label for="filter-q">Cari sertifikat</label>
+            <div class="auth-input-wrap">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <input id="filter-q" name="q" type="search" value="{{ $search }}" maxlength="100" placeholder="Nama peserta, nama kursus, atau kode sertifikat">
+            </div>
+        </div>
+        <div>
+            <label for="filter-status">Status</label>
+            <div class="auth-input-wrap">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <select id="filter-status" name="status">
+                    <option value="semua" @selected($status === 'semua')>Semua status</option>
+                    <option value="aktif" @selected($status === 'aktif')>Aktif</option>
+                    <option value="dicabut" @selected($status === 'dicabut')>Dicabut</option>
+                </select>
+            </div>
+        </div>
+        <div class="cert-filter-actions">
+            <button class="cert-btn is-primary" type="submit">Terapkan</button>
+            @if($search !== '' || $status !== 'semua')<a class="cert-btn" href="/admin/sertifikat">Reset</a>@endif
+        </div>
+    </form>
 
     @if($certificates->isEmpty())
     <div class="cert-empty">
         <span class="cert-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="10" r="5" stroke="currentColor" stroke-width="1.7"/><path d="m9.5 14.5-1.5 6 4-2 4 2-1.5-6" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+        @if($search !== '' || $status !== 'semua')
+        <p><strong>Tidak ada sertifikat yang cocok.</strong>Coba kata kunci lain atau ubah filter status.</p>
+        @else
         <p>Belum ada sertifikat yang diterbitkan.</p>
+        @endif
     </div>
     @else
     <div class="cert-table-wrap"><table class="cert-table">
@@ -90,11 +120,11 @@
             <td data-label="Institusi"><div>{{ $certificate->institution_name }}</div></td>
             <td data-label="Diterbitkan"><div>{{ \Illuminate\Support\Carbon::parse($certificate->issued_at)->format('d M Y') }}</div></td>
             <td data-label="Status"><div>
-                @if($certificate->revoked_at)
+                @if($certificate->revoked_at || $certificate->status === \App\Models\Certificate::STATUS_REVOKED)
                 <span class="cert-badge is-revoked">Dicabut</span>
                 <p class="cert-reason">Alasan: {{ $certificate->revocation_reason }}</p>
                 @else
-                <span class="cert-badge is-valid">Terbit</span>
+                <span class="cert-badge is-valid">Aktif</span>
                 @endif
             </div></td>
             <td class="cert-actions" data-label="Aksi">
@@ -106,9 +136,13 @@
                     <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 4 5v4.2c0 3.8 2.6 6.7 6 8.3 3.4-1.6 6-4.5 6-8.3V5l-6-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m7.5 10 1.7 1.7 3.4-3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     Verifikasi
                 </a>
-                @if(!$certificate->revoked_at)
+                @if(!$certificate->revoked_at && $certificate->status !== \App\Models\Certificate::STATUS_REVOKED)
+                <a class="cert-btn" href="/sertifikat/{{ $certificate->id }}/pdf">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    PDF
+                </a>
                 <details class="cert-revoke">
-                    <summary class="cert-btn is-danger">Cabut</summary>
+                    <summary class="cert-btn is-danger">Cabut Sertifikat</summary>
                     <form class="cert-revoke-panel auth-form cert-form" method="post" action="/admin/sertifikat/{{ $certificate->id }}/cabut" onsubmit="return confirm(@js('Cabut sertifikat '.$certificate->verification_code.' milik '.$certificate->learner_name.'? Tindakan ini tidak dapat dibatalkan.'))">
                         @csrf
                         <p>Sertifikat <strong>{{ $certificate->verification_code }}</strong> akan berstatus Dicabut dan tidak lagi valid. Data sertifikat tetap tersimpan.</p>
@@ -123,6 +157,7 @@
         @endforeach
         </tbody>
     </table></div>
+    {{ $certificates->links('certificates.partials.pagination') }}
     @endif
 </section>
 @endsection

@@ -90,9 +90,15 @@
                 @endif
             </div>
             <div class="cert-card-foot">
-                <a class="cert-btn is-primary" href="/sertifikat/{{ $certificate->id }}/cetak" target="_blank">
+                @if(!$certificate->revoked_at)
+                <a class="cert-btn is-primary" href="/sertifikat/{{ $certificate->id }}/pdf">
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    Unduh / Cetak
+                    Unduh PDF
+                </a>
+                @endif
+                <a class="cert-btn" href="/sertifikat/{{ $certificate->id }}/cetak" target="_blank">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                    Lihat / Cetak
                 </a>
                 <a class="cert-btn" href="/certificates/verify/{{ $certificate->verification_code }}" target="_blank">
                     <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 4 5v4.2c0 3.8 2.6 6.7 6 8.3 3.4-1.6 6-4.5 6-8.3V5l-6-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m7.5 10 1.7 1.7 3.4-3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>

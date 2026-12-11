@@ -11,6 +11,7 @@ body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:ce
 .toolbar{width:min(100%,900px);display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 .brand{display:inline-flex;align-items:center;gap:12px;color:white;font-size:1.05rem;font-weight:800;letter-spacing:-.03em}
 .logo{width:40px;height:40px;display:grid;place-items:center;border:1px solid #b3f1e34d;border-radius:13px;background:linear-gradient(145deg,#56dfc4,#1faeaa);box-shadow:0 8px 24px #26c9b536}.logo svg{width:24px;height:24px}
+.toolbar-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.pdf-btn{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 20px;border:1px solid #ffffff3d;border-radius:13px;background:#ffffff12;color:white;font-weight:750;text-decoration:none;transition:background .18s,transform .18s}.pdf-btn:hover{background:#ffffff22;transform:translateY(-2px)}.pdf-btn svg{width:18px;height:18px}.pdf-note{color:#f6c1bc;font-size:.84rem}
 .print-btn{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border:0;border-radius:13px;background:linear-gradient(100deg,#137f89,#1cac9d);box-shadow:0 10px 22px #109b9140;color:white;font:inherit;font-weight:750;cursor:pointer;transition:transform .18s,box-shadow .18s}.print-btn:hover{transform:translateY(-2px);box-shadow:0 14px 27px #109b914d}.print-btn svg{width:18px;height:18px}
 .sheet{width:min(100%,900px);padding:18px;border:1px solid #ffffff22;border-radius:28px;background:white;box-shadow:0 35px 100px #050b18aa}
 .frame{position:relative;padding:48px clamp(24px,5vw,56px) 40px;border:2px solid #143b63;border-radius:18px;text-align:center;background:radial-gradient(circle at 0 0,#e8f7f4 0,transparent 26%),radial-gradient(circle at 100% 100%,#e8f7f4 0,transparent 26%),white}
@@ -45,10 +46,20 @@ h1{margin:14px 0 6px;color:#143b63;font-size:clamp(2rem,5vw,2.9rem);letter-spaci
         <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 8.5c0-1.1.9-2 2-2h6.2c1.4 0 2.8.5 3.8 1.5 1-1 2.4-1.5 3.8-1.5H24c1.1 0 2 .9 2 2V23c0 .8-.8 1.4-1.6 1.1-1.5-.6-3.1-.9-4.7-.9-1.4 0-2.7.4-3.7 1.2-1-.8-2.3-1.2-3.7-1.2-1.6 0-3.2.3-4.7.9C6.8 24.4 6 23.8 6 23V8.5Z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 8v16M9.5 11h3.2M19.3 11h3.2M9.5 15h3.2M19.3 15h3.2" stroke="white" stroke-width="1.6" stroke-linecap="round"/></svg></span>
         LearnBridge
     </span>
+    <div class="toolbar-actions">
+    @if($certificate->revoked_at)
+    <span class="pdf-note">Sertifikat telah dicabut sehingga tidak dapat diunduh sebagai PDF.</span>
+    @else
+    <a class="pdf-btn" href="/sertifikat/{{ $certificate->id }}/pdf">
+        Unduh PDF
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    @endif
     <button class="print-btn" type="button" onclick="window.print()">
         Cetak / Simpan PDF
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
+    </div>
 </div>
 <div class="sheet">
     <div class="frame">
