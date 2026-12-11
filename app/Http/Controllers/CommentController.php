@@ -64,26 +64,18 @@ class CommentController extends Controller
             ->latest('id')
             ->get(['id', 'title', 'status']);
 
-        // Ambil daftar kursus beserta rating & jumlah ulasan dari PBI 19 (reviews)
+        // Ambil daftar kursus beserta rating & jumlah ulasan dari PBI 19 (reviews: program_type='course')
         $coursesQuery = Course::query()->select(['courses.id', 'courses.title']);
 
-        if (Schema::hasTable('reviews') && Schema::hasColumn('reviews', 'course_id')) {
-            $coursesQuery
-                ->leftJoin('reviews', 'reviews.course_id', '=', 'courses.id')
-                ->selectRaw('COALESCE(ROUND(AVG(reviews.rating), 1), 0) as avg_rating')
-                ->selectRaw('COUNT(reviews.id) as reviews_count')
-                ->groupBy('courses.id', 'courses.title')
-                ->orderByDesc('avg_rating')
-                ->orderByDesc('reviews_count');
-        } elseif (
+        if (
             Schema::hasTable('reviews')
-            && Schema::hasColumn('reviews', 'reviewable_id')
-            && Schema::hasColumn('reviews', 'reviewable_type')
+            && Schema::hasColumn('reviews', 'program_type')
+            && Schema::hasColumn('reviews', 'program_id')
         ) {
             $coursesQuery
                 ->leftJoin('reviews', function ($join) {
-                    $join->on('reviews.reviewable_id', '=', 'courses.id')
-                        ->where('reviews.reviewable_type', '=', Course::class);
+                    $join->on('reviews.program_id', '=', 'courses.id')
+                        ->where('reviews.program_type', '=', 'course');
                 })
                 ->selectRaw('COALESCE(ROUND(AVG(reviews.rating), 1), 0) as avg_rating')
                 ->selectRaw('COUNT(reviews.id) as reviews_count')
