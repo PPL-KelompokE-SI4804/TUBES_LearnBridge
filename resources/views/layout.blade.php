@@ -1,5 +1,5 @@
 @php($isAuthPage = request()->routeIs('login') || request()->is('register'))
-@php($isCertPage = in_array($theme ?? null, ['cert', 'note'], true))
+@php($isCertPage = in_array($theme ?? null, ['cert', 'note', 'bookmark', 'course'], true))
 @php($useAuthAlerts = $isAuthPage || $isCertPage)
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $title ?? 'LearnBridge' }}</title><style>
@@ -94,11 +94,40 @@
 .cert-empty a:not(.cert-btn){color:#108c88;font-weight:750}.cert-board-head h1{margin:0;color:#15243b;font-size:clamp(1.45rem,2.4vw,1.85rem);letter-spacing:-.04em;line-height:1.15}
 @media(max-width:860px){.note-panel-body{grid-template-columns:1fr}.note-filter{grid-template-columns:1fr}.note-filter-actions .cert-btn{flex:1}}
 @media(max-width:520px){.note-panel{padding:22px 16px;border-radius:24px}.note-surface{padding:18px 16px;border-radius:18px}.note-grid{grid-template-columns:1fr}.note-foot{flex-direction:column;align-items:flex-start}.note-form-actions{flex-direction:column-reverse}}
+/* PBI 16 - Bookmark kursus: tombol simpan, toast feedback, dan halaman Kursus Tersimpan */
+.bm-form{display:inline-flex;margin:0}
+.bm-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 15px;border:1px solid #cfe9e4;border-radius:11px;background:white;color:#108c88;font:inherit;font-size:.86rem;font-weight:750;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background .18s,border-color .18s,color .18s,transform .18s,box-shadow .18s}.bm-btn svg{flex:0 0 17px;width:17px;height:17px}.bm-btn:hover{border-color:#9fdcd1;background:#eff9f7;transform:translateY(-1px)}.bm-btn:focus-visible{outline:3px solid #36c6b366;outline-offset:2px}
+.bm-btn.is-saved{border-color:transparent;background:linear-gradient(100deg,#137f89,#1cac9d);box-shadow:0 8px 18px #109b9133;color:white}.bm-btn.is-saved:hover,.bm-btn.is-saved:focus-visible{border-color:#f3cfcb;background:#fdf0ef;box-shadow:none;color:#c2413a}
+.bm-label-remove{display:none}.bm-btn.is-saved:hover .bm-label-saved,.bm-btn.is-saved:focus-visible .bm-label-saved{display:none}.bm-btn.is-saved:hover .bm-label-remove,.bm-btn.is-saved:focus-visible .bm-label-remove{display:inline}
+.bm-btn[data-tip]:after{content:attr(data-tip);position:absolute;z-index:5;left:50%;bottom:calc(100% + 8px);padding:6px 10px;border-radius:8px;background:#15243b;box-shadow:0 8px 18px #050b1833;color:white;font-size:.72rem;font-weight:700;white-space:nowrap;opacity:0;pointer-events:none;transform:translate(-50%,4px);transition:opacity .15s,transform .15s}.bm-btn[data-tip]:hover:after,.bm-btn[data-tip]:focus-visible:after{opacity:1;transform:translate(-50%,0)}
+.bm-toast{position:fixed;z-index:60;top:84px;right:clamp(12px,3vw,28px);display:flex;align-items:flex-start;gap:10px;width:min(380px,calc(100vw - 24px));padding:14px 12px 14px 16px;border-radius:16px;box-shadow:0 18px 40px #0b1a3033;font-size:.88rem;font-weight:600;line-height:1.5;animation:bm-toast-in .25s ease-out;transition:opacity .3s,transform .3s}.bm-toast.is-success{border:1px solid #bfeae1;background:#e8f7f4;color:#0f6f6b}.bm-toast.is-error{border:1px solid #f6d2cf;background:#fdf0ef;color:#b03a33}.bm-toast svg{flex:0 0 20px;width:20px;height:20px}.bm-toast-text{flex:1}.bm-toast-close{padding:0 4px;border:0;background:transparent;color:inherit;font:inherit;font-size:1.25rem;line-height:1;opacity:.7;cursor:pointer}.bm-toast-close:hover{opacity:1}.bm-toast.is-hiding{opacity:0;pointer-events:none;transform:translateY(-8px)}@keyframes bm-toast-in{from{opacity:0;transform:translateY(-8px)}}
+.cert-intro h1{margin:18px 0 10px;color:white;font-size:clamp(1.9rem,3.4vw,2.7rem);line-height:1.06;letter-spacing:-.055em}.cert-intro h1 span{color:#61dec5}
+.bm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.bm-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid #e3eaf2;border-radius:22px;background:white;box-shadow:0 12px 30px #142c4a12;transition:transform .18s,box-shadow .18s}.bm-card:hover{transform:translateY(-3px);box-shadow:0 18px 38px #142c4a1f}
+.bm-cover{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;height:148px;padding:18px 20px;color:white;background:radial-gradient(ellipse at 12% 0%,#1c416b 0,transparent 55%),linear-gradient(145deg,#143b63 0%,#102b4a 55%,#10243e 100%)}.bm-cover:after{content:"";position:absolute;width:190px;height:190px;right:-60px;bottom:-100px;border-radius:50%;background:#2dd4bf1f}
+.bm-cover-row{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.bm-category{max-width:75%;overflow:hidden;padding:6px 11px;border:1px solid #ffffff24;border-radius:999px;background:#ffffff12;color:#b4f3e8;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}
+.bm-saved-chip{flex:0 0 34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,#56dfc4,#1faeaa);box-shadow:0 8px 20px #26c9b536}.bm-saved-chip svg{width:17px;height:17px}
+.bm-cover-icon{position:relative;z-index:1;width:52px;height:52px;display:grid;place-items:center;border:1px solid #ffffff24;border-radius:16px;background:#ffffff12;color:#8eeedc}.bm-cover-icon svg{width:27px;height:27px}
+.bm-card-body{flex:1;display:grid;align-content:start;gap:8px;padding:20px 22px}.bm-card-title{margin:0;color:#15243b;font-size:1.08rem;letter-spacing:-.02em;line-height:1.35}.bm-provider{margin:0;color:#718096;font-size:.84rem}
+.bm-rating{display:inline-flex;align-items:center;gap:6px;margin-top:4px;color:#253650;font-size:.82rem;font-weight:700}.bm-rating svg{width:16px;height:16px;color:#f2b84b}.bm-rating.is-empty{color:#9aa7b7;font-weight:600}.bm-rating.is-empty svg{color:#cbd5e1}
+.bm-card-foot{display:flex;gap:8px;padding:16px 22px;border-top:1px solid #eef2f6;background:#fbfdff}.bm-card-foot>.cert-btn,.bm-card-foot>form{flex:1}.bm-card-foot form{display:flex;margin:0}.bm-card-foot form .cert-btn{flex:1}
+@media(max-width:420px){.bm-card-foot{flex-direction:column}}@media(prefers-reduced-motion:reduce){.bm-toast{animation:none}}
+/* Detail kursus: memakai ulang auth-* (login), cert-*, note-* dan bm-* */
+.course-shell{min-height:600px}
+.course-media{margin:26px 0 8px}.course-thumb{display:block;width:100%;max-height:270px;object-fit:cover;border:1px solid #ffffff22;border-radius:20px;box-shadow:0 22px 36px #08152566}
+.course-thumb-fallback{height:200px;display:grid;place-items:center;border:1px solid #ffffff1f;border-radius:20px;background:#ffffff0c}.course-thumb-fallback .bm-cover-icon{width:84px;height:84px;border-radius:24px}.course-thumb-fallback .bm-cover-icon svg{width:42px;height:42px}
+.course-mobile-thumb{display:none}
+.course-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 24px}.course-meta .bm-rating{margin:0}.course-rating-count{color:#9aa7b7;font-weight:600}
+.course-about{margin:0 0 26px;padding:18px 20px;border:1px solid #e3eaf2;border-radius:18px;background:#f8fbfd}.course-about .note-kicker{margin:0 0 8px}.course-about-text{margin:0;color:#4a5a70;font-size:.93rem;line-height:1.75;white-space:pre-line;overflow-wrap:anywhere}
+.course-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.course-actions>form:not(.bm-form),.course-actions>a.auth-submit{flex:1 1 220px;margin:0}.course-actions a.auth-submit{text-decoration:none}.course-actions .bm-btn{height:53px;padding:0 18px;border-radius:13px}
+.course-role-note{flex:1 1 100%;margin:4px 0 0;color:#8494a7;font-size:.84rem}
+@media(max-width:760px){.course-mobile-thumb{display:block;margin:0 0 22px}.course-mobile-thumb .course-thumb{max-height:200px;border-color:#e3eaf2;box-shadow:0 12px 24px #142c4a1f}}
 </style></head><body class="{{ $isAuthPage ? 'auth-screen' : ($isCertPage ? 'auth-screen cert-screen' : '') }}">
 @unless($isAuthPage)<header class="top"><a href="/dashboard">LearnBridge</a><div>@auth <span>{{ auth()->user()->name }} · {{ ucfirst(auth()->user()->role) }}</span> <form style="display:inline" method="post" action="/logout">@csrf <button class="btn secondary" type="submit">Keluar</button></form>@else <a href="/login">Masuk</a>@endauth</div></header>@endunless
 <main class="{{ $isAuthPage ? 'auth-main' : ($isCertPage ? 'auth-main cert-main' : 'wrap') }}">
 @if($useAuthAlerts && (session('success') || $errors->any()))<div class="auth-alerts">@endif
-@php($noteFeedbackInline = $__env->hasSection('note_feedback'))
+@php($noteFeedbackInline = $__env->hasSection('note_feedback') || $__env->hasSection('bookmark_feedback'))
 @if(session('success') && !$noteFeedbackInline)<p class="success">{{ session('success') }}</p>@endif
 @if($errors->any() && !$noteFeedbackInline)<div class="card error"><strong>Periksa kembali isian:</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 @if($useAuthAlerts && (session('success') || $errors->any()))</div>@endif
