@@ -39,7 +39,9 @@ class PortalController extends Controller
 
     public function index()
     {
-        $cards = collect($this->modules)->filter(fn ($m) => in_array(auth()->user()->role, $m['roles'], true));
+        $cards = collect($this->modules)
+            ->filter(fn ($module) => in_array(auth()->user()->role, $module['roles'], true))
+            ->reject(fn ($module, $key) => auth()->user()->isAdmin() && $key === 'institusi');
         $announcementQuery = Announcement::with(['institution', 'author'])
             ->where('status', 'published')
             ->whereNotNull('published_at')
