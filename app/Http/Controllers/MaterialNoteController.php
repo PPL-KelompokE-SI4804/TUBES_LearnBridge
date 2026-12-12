@@ -14,15 +14,39 @@ class MaterialNoteController extends Controller
     public function index(Request $request)
     {
         [$programType, $programId] = $this->programFilter($request);
-        $materialId = $request->query('materi');
+        $filters = $request->validate([
+            'materi' => 'nullable|integer|min:1',
+            'q' => 'nullable|string|max:100',
+            'sort' => 'nullable|in:newest,oldest,updated',
+        ]);
+        $materialId = $filters['materi'] ?? null;
+        $search = trim($filters['q'] ?? '');
+        $sort = $filters['sort'] ?? 'newest';
+        $allNotes = $this->noteQuery()->get();
+        $stats = [
+            'notes' => $allNotes->count(),
+            'programs' => $allNotes->unique(fn ($note) => $note->program_type.'-'.$note->program_id)->count(),
+            'materials' => $allNotes->unique('material_id')->count(),
+        ];
         $notes = $this->noteQuery()
             ->when($programType, fn ($query) => $query->where('materials.program_type', $programType)->where('materials.program_id', $programId))
             ->when($materialId !== null && $materialId !== '', fn ($query) => $query->where('material_notes.material_id', (int) $materialId))
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($sub) use ($search) {
+                    $term = '%'.$search.'%';
+                    $sub->where('material_notes.body', 'like', $term)
+                        ->orWhere('materials.title', 'like', $term)
+                        ->orWhere('courses.title', 'like', $term)
+                        ->orWhere('bootcamps.title', 'like', $term);
+                });
+            })
+            ->orderBy($sort === 'updated' ? 'material_notes.updated_at' : 'material_notes.id', $sort === 'oldest' ? 'asc' : 'desc')
             ->orderByDesc('material_notes.id')
             ->get();
         $programs = $this->enrolledPrograms();
         $materials = $this->materialOptions($programs, $programType, $programId);
-        return view('catatan.index', compact('notes', 'programs', 'materials', 'programType', 'programId', 'materialId'));
+        $availableMaterials = $this->materialOptions($programs, null, null);
+        return view('catatan.index', compact('notes', 'programs', 'materials', 'programType', 'programId', 'materialId', 'search', 'sort', 'stats', 'availableMaterials'));
     }
 
     public function store(Request $request, int $materialId)
@@ -88,6 +112,7 @@ class MaterialNoteController extends Controller
                 'material_notes.material_id',
                 'material_notes.body',
                 'material_notes.created_at',
+                'material_notes.updated_at',
                 'materials.title as material_title',
                 'materials.program_type',
                 'materials.program_id',
