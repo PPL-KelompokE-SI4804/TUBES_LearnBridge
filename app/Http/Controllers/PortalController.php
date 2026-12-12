@@ -41,7 +41,7 @@ class PortalController extends Controller
     {
         $cards = collect($this->modules)
             ->filter(fn ($module) => in_array(auth()->user()->role, $module['roles'], true))
-            ->reject(fn ($module, $key) => auth()->user()->isAdmin() && $key === 'institusi');
+            ->reject(fn ($module, $key) => auth()->user()->isAdmin() && in_array($key, ['institusi', 'kategori'], true));
         $announcementQuery = Announcement::with(['institution', 'author'])
             ->where('status', 'published')
             ->whereNotNull('published_at')
