@@ -129,7 +129,7 @@
                                             <span aria-hidden="true">✎</span>
                                             <span>Ubah</span>
                                         </a>
-                                        <form method="post" action="/admin/kategori/{{ $category->id }}">
+                                        <form method="post" action="/admin/kategori/{{ $category->id }}" onsubmit="return confirm('Yakin ingin menghapus kategori ini?')">
                                             @csrf
                                             @method('DELETE')
                                             <button class="ca-button ca-button-delete" type="submit">
