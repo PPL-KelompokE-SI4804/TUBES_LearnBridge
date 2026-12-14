@@ -3,19 +3,123 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Diskusi Forum - LearnBridge</title>
+    <title>Diskusi Forum · LearnBridge</title>
     <style>
-        body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; margin: 0; color: #1f2937; }
-        .topbar { background: #1e3a5f; color: #fff; padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; }
-        .topbar a { color: #fff; text-decoration: none; font-weight: 700; font-size: 18px; }
-        .container { max-width: 1120px; margin: 28px auto; padding: 0 20px; }
-        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
-        .stat-box { background: #fff; border-radius: 10px; padding: 16px 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-        .stat-label { font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; }
-        .stat-value { font-size: 24px; font-weight: 700; color: #1e3a5f; margin-top: 4px; }
-        .card { background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 22px; }
-        .alert-success { background: #dcfce7; color: #166534; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; }
-        .alert-error { background: #fee2e2; color: #991b1b; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; }
+        html, body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #f3f7f9;
+            margin: 0;
+            padding: 0;
+            color: #10263b;
+        }
+        .topbar {
+            background: #0d263f;
+            border-bottom: 1px solid rgba(216, 246, 240, 0.12);
+            color: #e2eef4;
+            padding: 14px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .topbar a {
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 18px;
+            letter-spacing: -0.01em;
+        }
+        .topbar-user {
+            font-size: 13px;
+            color: #b7efe5;
+            font-weight: 600;
+        }
+        .container {
+            max-width: 1120px;
+            margin: 24px auto 52px;
+            padding: 0 20px;
+            box-sizing: border-box;
+        }
+
+        /* Hero Banner Navy-Teal */
+        .lb-hero {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0d263f 0%, #15395b 55%, #195668 100%);
+            border-radius: 18px;
+            padding: 26px 30px;
+            color: #ffffff;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 24px rgba(13, 38, 63, 0.12);
+        }
+        .lb-hero::after {
+            content: "";
+            position: absolute;
+            right: -50px;
+            top: -65px;
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(117, 234, 212, 0.2) 0%, rgba(117, 234, 212, 0) 70%);
+            pointer-events: none;
+        }
+        .lb-back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #9be3d6;
+            text-decoration: none;
+            margin-bottom: 8px;
+        }
+        .lb-back-link:hover { color: #ffffff; }
+        .lb-hero h1 {
+            margin: 0 0 6px;
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+        }
+        .lb-hero h1 span { color: #75ead4; }
+        .lb-hero p {
+            margin: 0;
+            font-size: 13.5px;
+            color: #cde0ea;
+            max-width: 600px;
+            line-height: 1.55;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .stat-box {
+            background: #ffffff;
+            border: 1px solid #dce6ec;
+            border-radius: 16px;
+            padding: 16px 20px;
+            box-shadow: 0 4px 16px rgba(18, 47, 75, 0.04);
+        }
+        .stat-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #1c9c9a;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        .stat-value {
+            font-size: 25px;
+            font-weight: 800;
+            color: #122f4b;
+            margin-top: 4px;
+        }
+
+        .card { background: #fff; border: 1px solid #dce6ec; border-radius: 18px; padding: 24px; box-shadow: 0 4px 16px rgba(18, 47, 75, 0.04); margin-bottom: 20px; }
+        .alert-success { background: #e6f8f5; border: 1px solid #9be3d6; color: #0f5e59; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 13.5px; font-weight: 600; }
+        .alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 13.5px; font-weight: 600; }
         .form-grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 16px; }
         input[type="text"], textarea, select { font-family: inherit; width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; box-sizing: border-box; background: #fff; color: #1f2937; }
         input[type="text"]:focus, textarea:focus, select:focus { outline: none; border-color: #2b548a; box-shadow: 0 0 0 2px rgba(43, 84, 138, 0.12); }
@@ -30,9 +134,7 @@
         .btn-soft-danger:hover { background: #fee2e2; }
         .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
         .filter-input, .filter-select { height: 34px; padding: 0 10px; font-size: 12.5px; border-radius: 7px; border: 1px solid #d1d5db; background: #f9fafb; color: #374151; }
-        .filter-input:focus, .filter-select:focus { background: #fff; }
         .filter-check { height: 34px; padding: 0 10px; font-size: 12.5px; border-radius: 7px; border: 1px solid #d1d5db; background: #f9fafb; color: #374151; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; box-sizing: border-box; user-select: none; }
-        .filter-check input[type="checkbox"] { margin: 0; accent-color: #2b548a; cursor: pointer; }
         .filter-btn { height: 34px; padding: 0 14px; font-size: 12.5px; border-radius: 7px; font-weight: 600; }
         .action-stack { display: flex; flex-direction: column; gap: 6px; max-width: 150px; }
         .action-row { display: flex; gap: 5px; align-items: center; }
@@ -50,7 +152,7 @@
 <body>
     <div class="topbar">
         <a href="{{ url('/dashboard') }}">LearnBridge</a>
-        <div style="font-size:14px;">{{ auth()->user()->name }} &bull; {{ ucfirst(auth()->user()->role) }}</div>
+        <div class="topbar-user">{{ auth()->user()->name }} &bull; {{ ucfirst(auth()->user()->role) }}</div>
     </div>
 
     <div class="container">
@@ -62,9 +164,11 @@
             <div class="alert-error">{{ $errors->first() }}</div>
         @endif
 
-        <p><a href="{{ url('/dashboard') }}" style="color:#2b548a; text-decoration:none; font-size:14px;">&larr; Dashboard</a></p>
-        <h1 style="margin-bottom:4px; font-size:24px;">Diskusi Forum</h1>
-        <p style="color:#6b7280; margin-top:0; margin-bottom:20px; font-size:14px;">Pantau topik diskusi, pembuat topik, jumlah balasan (reply), dan kirim tanggapan Anda.</p>
+        <section class="lb-hero">
+            <a href="{{ url('/dashboard') }}" class="lb-back-link">&larr; Kembali ke Dashboard</a>
+            <h1>Diskusi <span>Forum</span></h1>
+            <p>Pantau topik diskusi, pembuat topik, jumlah balasan (reply), dan kirim tanggapan Anda bersama komunitas belajar.</p>
+        </section>
 
         <div class="stats-grid">
             <div class="stat-box">
