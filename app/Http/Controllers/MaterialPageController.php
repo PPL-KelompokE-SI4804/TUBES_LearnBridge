@@ -23,7 +23,10 @@ class MaterialPageController extends Controller
             ->first();
         $notes = collect();
         if (auth()->user()->role === 'pelajar') {
-            $notes = MaterialNote::where('user_id', auth()->id())->where('material_id', $material->id)->orderByDesc('id')->get();
+            $notes = MaterialNote::where('user_id', auth()->id())->where('material_id', $material->id)
+                // Catatan yang di-pin tampil paling atas.
+                ->orderByDesc('is_pinned')->orderByDesc('pinned_at')->orderByDesc('id')
+                ->get();
         }
         return view('materi.show', compact('material', 'program', 'notes'));
     }
