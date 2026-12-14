@@ -128,6 +128,8 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [PortalController::class, 'index']);
+    Route::get('/profil', [PortalController::class, 'profile'])->name('profile.edit');
+    Route::get('/profil/foto', [PortalController::class, 'profilePhoto'])->name('profile.photo');
     Route::get('/bootcamp/{id}', [PortalController::class, 'showBootcamp'])->whereNumber('id')->name('bootcamp.show');
     Route::post('/bootcamp/{id}/materi', [PortalController::class, 'storeBootcampMaterial'])->whereNumber('id')->name('bootcamp.material.store');
     Route::post('/bootcamp/{id}/materi/{material}/complete', [PortalController::class, 'completeBootcampMaterial'])->whereNumber(['id', 'material'])->name('bootcamp.material.complete');
@@ -256,3 +258,4 @@ Route::middleware('auth')->group(function () {
         Route::delete('/admin/kategori/{id}', [CategoryController::class, 'destroy'])->whereNumber('id');
     });
 });
+
