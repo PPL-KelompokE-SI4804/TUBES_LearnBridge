@@ -104,6 +104,15 @@ class LmsBootcampCourseTest extends TestCase
         $this->assertNotNull($bootcampB);
         $this->assertSame($instBId, (int) $bootcampB->institution_id);
 
+        $this->actingAs($admin)->get('/modul/kursus')
+            ->assertOk()
+            ->assertSee('class="blue-panel-screen"', false)
+            ->assertDontSee('<div class="grid">', false);
+        $this->actingAs($instA)->get('/modul/bootcamp')
+            ->assertOk()
+            ->assertSee('class="blue-panel-screen"', false)
+            ->assertDontSee('<div class="grid">', false);
+
         // Institution A can edit its own bootcamp
         $this->actingAs($instA)->put("/modul/bootcamp/{$bootcampA->id}", [
             'title' => 'Bootcamp Milik A Updated',

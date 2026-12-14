@@ -1,4 +1,5 @@
 @php($isAuthPage = request()->routeIs('login') || request()->is('register'))
+@php($isBlueModulePage = request()->is('modul/kursus', 'modul/kursus/*', 'modul/bootcamp', 'modul/bootcamp/*'))
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $title ?? 'LearnBridge' }}</title><style>
 :root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#1c2841;background:#f4f7fb}*{box-sizing:border-box}body{margin:0}.top{background:#163b67;color:white;padding:15px 5vw;display:flex;justify-content:space-between;align-items:center}.top a{color:white;text-decoration:none;font-weight:700}.wrap{max-width:1100px;margin:32px auto;padding:0 20px}.card{background:white;border:1px solid #e4eaf2;border-radius:12px;padding:20px;margin:14px 0;box-shadow:0 4px 14px #14345b0a}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.grid .card{margin:0}.btn{display:inline-block;border:0;border-radius:8px;padding:10px 14px;background:#1d67ad;color:#fff;text-decoration:none;cursor:pointer;font-weight:600}.btn.secondary{background:#e9f1fa;color:#164a7b}input,textarea,select{display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;margin:6px 0 14px;font:inherit}label{font-weight:600;font-size:.92rem}table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:10px;border-bottom:1px solid #e8edf3;vertical-align:top}th{color:#40556d}.muted{color:#64748b}.success{padding:12px;background:#e8f7ef;color:#17633c;border-radius:8px}.error{color:#b42318}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pill{display:inline-block;padding:4px 9px;border-radius:20px;background:#e9f1fa;color:#164a7b;font-size:.8rem}h1{margin-top:0}
@@ -22,7 +23,22 @@
 @media(max-width:760px){.auth-main{padding:18px}.auth-shell{grid-template-columns:1fr;min-height:0;max-width:490px;border-radius:24px}.auth-visual{display:none}.auth-panel{padding:34px 28px 30px}.auth-mobile-brand{display:inline-flex;margin-bottom:34px;color:#17354c}.auth-mobile-brand .auth-logo{width:38px;height:38px}.auth-mobile-brand .auth-logo svg{width:22px;height:22px}.auth-heading p{margin-bottom:25px}.auth-security{margin-top:24px}}
 @media(max-width:760px){.auth-shell-register{min-height:0}.auth-register-panel{padding-top:30px;padding-bottom:28px}.auth-register-panel .auth-mobile-brand{margin-bottom:25px}}
 @media(max-width:380px){.auth-main{padding:12px}.auth-panel{padding:28px 21px 25px}.auth-options{font-size:.78rem}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
-</style></head><body class="{{ $isAuthPage ? 'auth-screen' : '' }}">
+/* Dark-blue management panel theme (kursus & bootcamp) */
+body.blue-panel-screen{min-height:100vh;position:relative;overflow-x:hidden;color:#f8fafc;background:radial-gradient(ellipse at 12% 15%,#1c416b 0,transparent 34%),radial-gradient(ellipse at 91% 88%,#163b5b 0,transparent 35%),#101d37}
+body.blue-panel-screen:before,body.blue-panel-screen:after{content:"";position:fixed;border:1px solid #ffffff12;border-radius:50%;pointer-events:none;z-index:0}
+body.blue-panel-screen:before{width:570px;height:570px;top:-320px;right:-110px}
+body.blue-panel-screen:after{width:440px;height:440px;bottom:-280px;left:-160px}
+body.blue-panel-screen .top{position:relative;z-index:2;background:#0d1a33d9;border-bottom:1px solid #ffffff1a;backdrop-filter:blur(8px)}
+body.blue-panel-screen .top .btn.secondary{background:#ffffff;color:#15243b}
+body.blue-panel-screen .wrap{position:relative;z-index:1}
+body.blue-panel-screen .wrap>p>a{color:#7be3d0;font-weight:600;text-decoration:none}
+body.blue-panel-screen .wrap>p>a:hover{text-decoration:underline}
+body.blue-panel-screen .wrap>h1{color:#ffffff}
+body.blue-panel-screen .wrap>.muted{color:#bfd0e4}
+body.blue-panel-screen .card{color:#1c2841;border-radius:20px;border:1px solid #ffffff26;padding:28px;box-shadow:0 24px 60px #050b1866}
+body.blue-panel-screen .card input,body.blue-panel-screen .card select,body.blue-panel-screen .card textarea{border:1px solid #dce5ef;border-radius:10px;background:#fbfdff}
+body.blue-panel-screen .card input:focus,body.blue-panel-screen .card select:focus,body.blue-panel-screen .card textarea:focus{outline:none;border-color:#35bcae;background:#fff;box-shadow:0 0 0 4px #36c6b31c}
+</style></head><body class="{{ $isAuthPage ? 'auth-screen' : ($isBlueModulePage ? 'blue-panel-screen' : '') }}">
 @unless($isAuthPage)<header class="top"><a href="/dashboard">LearnBridge</a><div>@auth <span>{{ auth()->user()->name }} · {{ ucfirst(auth()->user()->role) }}</span> <form style="display:inline" method="post" action="/logout">@csrf <button class="btn secondary" type="submit">Keluar</button></form>@else <a href="/login">Masuk</a>@endauth</div></header>@endunless
 <main class="{{ $isAuthPage ? 'auth-main' : 'wrap' }}">
 @if($isAuthPage && (session('success') || $errors->any()))<div class="auth-alerts">@endif
