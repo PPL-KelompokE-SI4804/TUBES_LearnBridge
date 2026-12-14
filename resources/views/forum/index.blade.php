@@ -117,35 +117,152 @@
             margin-top: 4px;
         }
 
-        .card { background: #fff; border: 1px solid #dce6ec; border-radius: 18px; padding: 24px; box-shadow: 0 4px 16px rgba(18, 47, 75, 0.04); margin-bottom: 20px; }
+        /* Card & Typography */
+        .card {
+            background: #ffffff;
+            border: 1px solid #dce6ec;
+            border-radius: 18px;
+            padding: 22px 26px;
+            box-shadow: 0 4px 16px rgba(18, 47, 75, 0.04);
+            margin-bottom: 20px;
+        }
+        .lb-kicker {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #1c9c9a;
+            margin: 0 0 3px;
+        }
+        .lb-section-title {
+            margin: 0 0 15px;
+            font-size: 17.5px;
+            font-weight: 800;
+            color: #122f4b;
+            letter-spacing: -0.01em;
+        }
+
         .alert-success { background: #e6f8f5; border: 1px solid #9be3d6; color: #0f5e59; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 13.5px; font-weight: 600; }
         .alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 13.5px; font-weight: 600; }
+
+        /* Form Inputs */
         .form-grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 16px; }
-        input[type="text"], textarea, select { font-family: inherit; width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; box-sizing: border-box; background: #fff; color: #1f2937; }
-        input[type="text"]:focus, textarea:focus, select:focus { outline: none; border-color: #2b548a; box-shadow: 0 0 0 2px rgba(43, 84, 138, 0.12); }
-        .btn { font-family: inherit; background: #2b548a; color: #fff; border: none; padding: 8px 14px; border-radius: 7px; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; transition: background 0.15s; }
-        .btn:hover { background: #1e3a5f; }
-        .btn-outline { background: #fff; color: #1e3a5f; border: 1px solid #cbd5e1; }
-        .btn-outline:hover { background: #f8fafc; }
-        .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; font-weight: 500; }
-        .btn-soft-primary { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-        .btn-soft-primary:hover { background: #dbeafe; }
-        .btn-soft-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .lb-label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 12.5px; color: #122f4b; }
+        input[type="text"], textarea, select {
+            font-family: inherit;
+            width: 100%;
+            padding: 9px 13px;
+            border: 1.5px solid #dce6ec;
+            border-radius: 10px;
+            font-size: 13.5px;
+            box-sizing: border-box;
+            background: #f9fbfc;
+            color: #10263b;
+            transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+        }
+        input[type="text"]:focus, textarea:focus, select:focus {
+            outline: none;
+            background: #ffffff;
+            border-color: #27b8b1;
+            box-shadow: 0 0 0 3px rgba(39, 184, 177, 0.16);
+        }
+
+        /* Buttons */
+        .btn-primary {
+            font-family: inherit;
+            background: linear-gradient(135deg, #218c8d 0%, #27b8b1 100%);
+            color: #ffffff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            font-size: 13.5px;
+            box-shadow: 0 6px 14px rgba(33, 140, 141, 0.22);
+            transition: transform 0.12s, box-shadow 0.15s, filter 0.15s;
+        }
+        .btn-primary:hover {
+            filter: brightness(1.04);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 18px rgba(33, 140, 141, 0.28);
+        }
+        .btn-outline {
+            font-family: inherit;
+            background: #ffffff;
+            color: #122f4b;
+            border: 1.5px solid #dce6ec;
+            padding: 0 15px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12.5px;
+            line-height: 1;
+            margin: 0;
+            box-sizing: border-box;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .btn-outline:hover { background: #f2f7fa; border-color: #b9ccd7; }
+        .btn-sm { padding: 5px 11px; font-size: 12px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+        .btn-soft-mint { background: #e6f8f5; color: #0f5e59; border: 1px solid #a7e8dc; }
+        .btn-soft-mint:hover { background: #d5f4ee; }
+        .btn-soft-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-family: inherit; }
         .btn-soft-danger:hover { background: #fee2e2; }
-        .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-        .filter-input, .filter-select { height: 34px; padding: 0 10px; font-size: 12.5px; border-radius: 7px; border: 1px solid #d1d5db; background: #f9fafb; color: #374151; }
-        .filter-check { height: 34px; padding: 0 10px; font-size: 12.5px; border-radius: 7px; border: 1px solid #d1d5db; background: #f9fafb; color: #374151; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; box-sizing: border-box; user-select: none; }
-        .filter-btn { height: 34px; padding: 0 14px; font-size: 12.5px; border-radius: 7px; font-weight: 600; }
-        .action-stack { display: flex; flex-direction: column; gap: 6px; max-width: 150px; }
-        .action-row { display: flex; gap: 5px; align-items: center; }
-        .status-select-sm { font-family: inherit; padding: 4px 8px; font-size: 12px; border-radius: 6px; border: 1px solid #d1d5db; color: #374151; background: #f9fafb; cursor: pointer; }
-        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-        th, td { text-align: left; padding: 13px 10px; border-bottom: 1px solid #e5e7eb; vertical-align: middle; font-size: 14px; }
-        th { color: #4b5563; font-weight: 600; background: #f9fafb; font-size: 13px; }
-        .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
-        .badge-reply { background: #e0f2fe; color: #0369a1; }
-        .badge-role { background: #f3f4f6; color: #4b5563; text-transform: capitalize; }
-        .badge-status { background: #fef3c7; color: #92400e; text-transform: capitalize; }
+
+        /* Filter Bar */
+        .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0; }
+        .filter-input, .filter-select {
+            height: 36px;
+            padding: 0 12px;
+            margin: 0;
+            font-size: 12.5px;
+            border-radius: 9px;
+            border: 1.5px solid #dce6ec;
+            background: #f9fbfc;
+            color: #10263b;
+            box-sizing: border-box;
+        }
+        .filter-check {
+            height: 36px;
+            padding: 0 12px;
+            margin: 0;
+            font-size: 12.5px;
+            font-weight: 600;
+            border-radius: 9px;
+            border: 1.5px solid #dce6ec;
+            background: #f9fbfc;
+            color: #122f4b;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        .filter-check input[type="checkbox"] { margin: 0; accent-color: #1c9c9a; cursor: pointer; }
+        .filter-btn { height: 36px; margin: 0; }
+
+        /* Table */
+        .action-stack { display: flex; flex-direction: column; gap: 6px; max-width: 155px; }
+        .action-row { display: flex; gap: 6px; align-items: center; }
+        .status-select-sm { font-family: inherit; height: 30px; padding: 0 8px; font-size: 12px; border-radius: 8px; border: 1px solid #dce6ec; color: #122f4b; background: #f9fbfc; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+        th, td { text-align: left; padding: 14px 12px; border-bottom: 1px solid #e6eef2; vertical-align: middle; font-size: 14px; }
+        th { color: #5a7184; font-weight: 700; background: #f7fafb; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+        tbody tr:hover { background: #fafcfd; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+        .badge-reply { background: #e8eef7; color: #122f4b; }
+        .badge-role { background: #f1f5f9; color: #475569; text-transform: capitalize; }
+        .badge-status { background: #fef6e4; color: #92400e; text-transform: capitalize; }
+
         @media (max-width: 768px) { .stats-grid, .form-grid { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -190,37 +307,41 @@
         </div>
 
         <div class="card">
-            <h2 style="margin-top:0; font-size:17px;">Buat Topik Diskusi Baru</h2>
+            <p class="lb-kicker">Mulai Obrolan</p>
+            <h2 class="lb-section-title">Buat Topik Diskusi Baru</h2>
             <form action="{{ route('forum.threads.store') }}" method="POST">
                 @csrf
                 <div class="form-grid">
                     <div>
-                        <label style="display:block; font-weight:600; margin-bottom:6px; font-size:13px;">Judul Diskusi</label>
+                        <label class="lb-label">Judul Diskusi</label>
                         <input type="text" name="title" value="{{ old('title') }}" placeholder="Contoh: Cara memakai Eloquent di Laravel" required>
                     </div>
                     <div>
-                        <label style="display:block; font-weight:600; margin-bottom:6px; font-size:13px;">Isi Diskusi</label>
+                        <label class="lb-label">Isi Diskusi</label>
                         <textarea name="body" rows="2" placeholder="Tuliskan detail pertanyaan atau topik diskusi Anda..." required>{{ old('body') }}</textarea>
                     </div>
                 </div>
-                <div style="margin-top:12px;">
-                    <button type="submit" class="btn">Publikasikan Diskusi</button>
+                <div style="margin-top:14px;">
+                    <button type="submit" class="btn-primary">
+                        Publikasikan Diskusi
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
                 </div>
             </form>
         </div>
 
         <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:10px;">
-                <h2 style="margin:0; font-size:17px;">Daftar Topik Diskusi</h2>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:6px;">
+                <h2 class="lb-section-title" style="margin-bottom:0;">Daftar Topik Diskusi</h2>
                 <form method="GET" action="{{ route('forum.index') }}" class="filter-bar">
                     <input type="text" name="search" value="{{ $search }}" placeholder="Cari judul / isi..." class="filter-input" style="width:185px;">
-                    <select name="sort" onchange="this.form.submit()" class="filter-select" style="width:145px;">
+                    <select name="sort" onchange="this.form.submit()" class="filter-select" style="width:150px;">
                         <option value="latest" {{ $sort === 'latest' ? 'selected' : '' }}>Terbaru</option>
                         <option value="popular" {{ $sort === 'popular' ? 'selected' : '' }}>Reply Terbanyak</option>
                         <option value="oldest" {{ $sort === 'oldest' ? 'selected' : '' }}>Terlama</option>
                     </select>
                     @if (auth()->user()->role === 'admin')
-                        <select name="status" onchange="this.form.submit()" class="filter-select" style="width:130px;">
+                        <select name="status" onchange="this.form.submit()" class="filter-select" style="width:135px;">
                             <option value="">Semua Status</option>
                             <option value="visible" {{ $statusFilter === 'visible' ? 'selected' : '' }}>Visible</option>
                             <option value="hidden" {{ $statusFilter === 'hidden' ? 'selected' : '' }}>Hidden</option>
@@ -230,7 +351,7 @@
                     <label class="filter-check">
                         <input type="checkbox" name="mine" value="1" onchange="this.form.submit()" {{ $mine ? 'checked' : '' }}> Diskusi Saya
                     </label>
-                    <button type="submit" class="btn btn-outline filter-btn">Terapkan</button>
+                    <button type="submit" class="btn-outline filter-btn">Terapkan</button>
                 </form>
             </div>
 
@@ -248,17 +369,17 @@
                     @forelse ($threads as $thread)
                         <tr>
                             <td>
-                                <strong style="font-size:14px;">{{ $thread->title }}</strong>
+                                <strong style="font-size:14px; color:#10263b;">{{ $thread->title }}</strong>
                                 @if ($thread->status !== 'visible')
                                     <div style="margin-top:4px;"><span class="badge badge-status">{{ $thread->status }}</span></div>
                                 @endif
-                                <div style="font-size:11px; color:#6b7280; margin-top:3px;">
+                                <div style="font-size:11.5px; color:#5a7184; margin-top:3px;">
                                     {{ $thread->created_at?->diffForHumans() }}
                                 </div>
                             </td>
-                            <td style="color:#4b5563; font-size:13px;">{{ $thread->excerpt }}</td>
+                            <td style="color:#334b61; font-size:13.5px;">{{ $thread->excerpt }}</td>
                             <td>
-                                <div style="font-weight:600; font-size:13px;">{{ $thread->user->name ?? 'Pengguna' }}</div>
+                                <div style="font-weight:700; font-size:13.5px; color:#10263b;">{{ $thread->user->name ?? 'Pengguna' }}</div>
                                 <span class="badge badge-role">{{ $thread->user->role ?? 'pelajar' }}</span>
                             </td>
                             <td>
@@ -280,12 +401,12 @@
                                         </form>
                                     @endif
                                     <div class="action-row">
-                                        <a href="{{ route('forum.show', $thread->id) }}" class="btn btn-sm btn-soft-primary">Reply</a>
+                                        <a href="{{ route('forum.show', $thread->id) }}" class="btn-sm btn-soft-mint">Reply</a>
                                         @if ($thread->canBeEditedBy(auth()->user()))
                                             <form action="{{ route('forum.threads.destroy', $thread->id) }}" method="POST" style="margin:0;" onsubmit="return confirm('Hapus topik diskusi beserta seluruh balasannya?');">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-soft-danger">Hapus</button>
+                                                <button type="submit" class="btn-sm btn-soft-danger">Hapus</button>
                                             </form>
                                         @endif
                                     </div>
@@ -294,7 +415,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" style="text-align:center; color:#6b7280; padding:24px;">
+                            <td colspan="5" style="text-align:center; color:#5a7184; padding:28px; font-size:14px;">
                                 Belum ada topik diskusi yang tersedia.
                             </td>
                         </tr>
