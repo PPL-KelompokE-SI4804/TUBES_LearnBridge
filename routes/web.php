@@ -206,6 +206,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/bookmark', [BookmarkController::class, 'index']);
         Route::post('/bookmark', [BookmarkController::class, 'store']);
         Route::delete('/bookmark/{id}', [BookmarkController::class, 'destroy'])->whereNumber('id');
+        Route::post('/bookmark/folder', [BookmarkController::class, 'storeFolder']);
+        Route::put('/bookmark/folder/{id}', [BookmarkController::class, 'updateFolder'])->whereNumber('id');
+        Route::delete('/bookmark/folder/{id}', [BookmarkController::class, 'destroyFolder'])->whereNumber('id');
+        Route::patch('/bookmark/{id}/folder', [BookmarkController::class, 'moveToFolder'])->whereNumber('id');
+        Route::put('/bookmark/{id}/catatan', [BookmarkController::class, 'updateNote'])->whereNumber('id');
     });
 
     // PBI 15 - Catatan belajar pribadi pelajar. material_id otomatis dari materi yang dibuka.
@@ -254,10 +259,3 @@ Route::middleware('auth')->group(function () {
     });
 });
 
-// LEAR-11 - Pemantauan Progres Belajar
-Route::middleware(['auth', 'role:pelajar'])->group(function () {
-    Route::get('/progres-belajar', [
-        \App\Http\Controllers\ProgressPageController::class,
-        'index'
-    ])->name('progress.index');
-});
