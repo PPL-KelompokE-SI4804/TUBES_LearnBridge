@@ -8,7 +8,16 @@
 </section>
 
 <section class="cert-board" aria-label="Daftar catatan belajar">
-    <form class="auth-form cert-form note-filter" method="get" action="/catatan">
+    @php($noteFiltered = $search !== '' || $programType || ($materialId !== null && $materialId !== ''))
+    @php($exportQuery = http_build_query(array_filter(['q' => $search, 'kursus' => request('kursus'), 'materi' => request('materi')], fn ($value) => $value !== null && $value !== '')))
+    <form class="auth-form cert-form note-filter" method="get" action="/catatan" role="search">
+        <div class="note-filter-search">
+            <label for="filter-q">Cari catatan</label>
+            <div class="auth-input-wrap">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <input id="filter-q" name="q" type="search" value="{{ $search }}" maxlength="100" placeholder="Cari isi catatan atau judul materi">
+            </div>
+        </div>
         <div>
             <label for="filter-kursus">Kursus</label>
             <div class="auth-input-wrap">
@@ -35,7 +44,7 @@
         </div>
         <div class="note-filter-actions">
             <button class="cert-btn is-primary" type="submit">Terapkan Filter</button>
-            <a class="cert-btn" href="/catatan">Reset Filter</a>
+            <a class="cert-btn" href="/catatan">Reset</a>
         </div>
     </form>
 
@@ -44,14 +53,30 @@
             <p class="kicker">Daftar catatan</p>
             <h1>Catatan Belajar Saya</h1>
         </div>
-        <span class="cert-count">{{ $notes->count() }} catatan</span>
+        <div class="note-export">
+            <span class="cert-count">{{ $notes->count() }} catatan</span>
+            @if($notes->isNotEmpty())
+            <a class="cert-btn" href="/catatan/ekspor/txt{{ $exportQuery ? '?'.$exportQuery : '' }}">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Unduh TXT
+            </a>
+            <a class="cert-btn is-primary" href="/catatan/ekspor/pdf{{ $exportQuery ? '?'.$exportQuery : '' }}">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Unduh PDF
+            </a>
+            @endif
+        </div>
     </div>
+    @if($noteFiltered && $notes->isNotEmpty())
+    <p class="note-export-hint">Ekspor mengikuti pencarian dan filter yang sedang aktif.</p>
+    @endif
 
     @if($notes->isEmpty())
     <div class="cert-empty">
         <span class="cert-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4h7l4 4v12H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 4v4h4M9.5 13h5M9.5 16.5h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-        @if($programType || $materialId)
-        <p><strong>Tidak ada catatan yang cocok dengan filter yang dipilih.</strong>Coba pilih kursus atau materi lain, atau reset filter.</p>
+        @if($noteFiltered)
+        <p><strong>Tidak ada catatan yang cocok.</strong>@if($search !== '')Tidak ada catatan yang memuat "{{ $search }}". @endif Coba kata kunci, kursus, atau materi lain.</p>
+        <p style="margin-top:16px"><a class="cert-btn" href="/catatan">Reset</a></p>
         @else
         <p>Belum ada catatan belajar. Buka materi di Ruang Belajar untuk mulai membuat catatan.</p>
         <p style="margin-top:16px"><a class="cert-btn is-primary" href="/modul/materi">Buka Modul Materi</a></p>

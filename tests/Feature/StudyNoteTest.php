@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
 use Tests\TestCase;
 
 class StudyNoteTest extends TestCase
@@ -215,5 +216,182 @@ class StudyNoteTest extends TestCase
             ->assertOk()
             ->assertSee('Catatan kursus')
             ->assertDontSee('Catatan bootcamp');
+    }
+
+    // ===== PBI 15 lanjutan: pencarian, pin, ekspor, dan draft =====
+
+    private function insertNote(User $user, int $materialId, string $body, array $attributes = []): int
+    {
+        return DB::table('material_notes')->insertGetId($attributes + [
+            'user_id' => $user->id, 'material_id' => $materialId, 'body' => $body,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    public function test_pencarian_hanya_mengembalikan_catatan_milik_sendiri(): void
+    {
+        [$pelajar, $materialId] = $this->learningContext();
+        $other = User::factory()->create(['role' => 'pelajar']);
+        $this->insertNote($pelajar, $materialId, 'Rumus integral parsial milik saya');
+        $this->insertNote($pelajar, $materialId, 'Ringkasan bab dua');
+        $this->insertNote($other, $materialId, 'Rumus integral milik orang lain');
+
+        // Berdasarkan isi catatan.
+        $this->actingAs($pelajar)->get('/catatan?q=integral')
+            ->assertOk()
+            ->assertSee('Rumus integral parsial milik saya')
+            ->assertDontSee('Ringkasan bab dua')
+            ->assertDontSee('Rumus integral milik orang lain');
+
+        // Berdasarkan judul materi (cocok sebagian): seluruh catatan sendiri di materi itu, bukan milik orang lain.
+        $this->actingAs($pelajar)->get('/catatan?q=Materi+Uj')
+            ->assertOk()
+            ->assertSee('Rumus integral parsial milik saya')
+            ->assertSee('Ringkasan bab dua')
+            ->assertDontSee('Rumus integral milik orang lain');
+
+        // Tidak ada hasil: pesan dan tombol Reset.
+        $this->actingAs($pelajar)->get('/catatan?q=tidak-ada-kata-ini')
+            ->assertOk()
+            ->assertSee('Tidak ada catatan yang cocok')
+            ->assertSee('href="/catatan">Reset</a>', false);
+
+        // Validasi: kata kunci maksimal 100 karakter.
+        $this->actingAs($pelajar)->from('/catatan')->get('/catatan?q='.str_repeat('a', 101))
+            ->assertRedirect('/catatan')
+            ->assertSessionHasErrors('q');
+    }
+
+    public function test_pin_catatan_hanya_oleh_pemilik(): void
+    {
+        [$pelajar, $materialId, , $institutionUser] = $this->learningContext();
+        $other = User::factory()->create(['role' => 'pelajar']);
+        $noteId = $this->insertNote($pelajar, $materialId, 'Catatan penting');
+        $originalUpdatedAt = DB::table('material_notes')->where('id', $noteId)->value('updated_at');
+
+        $this->actingAs($pelajar)->patch("/catatan/{$noteId}/pin", ['pinned' => 1])
+            ->assertRedirect()->assertSessionHas('success', 'Catatan berhasil di-pin.');
+        $note = DB::table('material_notes')->where('id', $noteId)->first();
+        $this->assertTrue((bool) $note->is_pinned);
+        $this->assertNotNull($note->pinned_at);
+        // Pin bukan perubahan isi, jadi waktu "diubah" tidak bergeser.
+        $this->assertSame((string) $originalUpdatedAt, (string) $note->updated_at);
+
+        // Non-pemilik ditolak 403 dan status tidak berubah.
+        $this->actingAs($other)->patch("/catatan/{$noteId}/pin", ['pinned' => 0])->assertForbidden();
+        $this->actingAs($institutionUser)->patch("/catatan/{$noteId}/pin", ['pinned' => 0])->assertForbidden();
+        $this->assertTrue((bool) DB::table('material_notes')->where('id', $noteId)->value('is_pinned'));
+
+        // Validasi input pin.
+        $this->actingAs($pelajar)->patch("/catatan/{$noteId}/pin", ['pinned' => 'ya'])->assertSessionHasErrors('pinned');
+        $this->actingAs($pelajar)->patch("/catatan/{$noteId}/pin", [])->assertSessionHasErrors('pinned');
+        $this->actingAs($pelajar)->patch('/catatan/999999/pin', ['pinned' => 1])->assertNotFound();
+
+        // Lepas pin.
+        $this->actingAs($pelajar)->patch("/catatan/{$noteId}/pin", ['pinned' => 0])->assertSessionHas('success', 'Pin catatan dilepas.');
+        $note = DB::table('material_notes')->where('id', $noteId)->first();
+        $this->assertFalse((bool) $note->is_pinned);
+        $this->assertNull($note->pinned_at);
+
+        auth()->logout();
+        $this->patch("/catatan/{$noteId}/pin", ['pinned' => 1])->assertRedirect('/login');
+    }
+
+    public function test_catatan_yang_di_pin_tampil_paling_atas(): void
+    {
+        [$pelajar, $materialId] = $this->learningContext();
+        $oldest = $this->insertNote($pelajar, $materialId, 'Catatan paling lama', ['created_at' => now()->subDays(3)]);
+        $this->insertNote($pelajar, $materialId, 'Catatan tengah', ['created_at' => now()->subDays(2)]);
+        $this->insertNote($pelajar, $materialId, 'Catatan terbaru', ['created_at' => now()->subDay()]);
+
+        $this->actingAs($pelajar)->get('/catatan')->assertSeeInOrder(['Catatan terbaru', 'Catatan tengah', 'Catatan paling lama']);
+
+        $this->actingAs($pelajar)->patch("/catatan/{$oldest}/pin", ['pinned' => 1]);
+
+        $this->actingAs($pelajar)->get('/catatan')
+            ->assertSeeInOrder(['Catatan paling lama', 'Catatan terbaru', 'Catatan tengah'])
+            ->assertSee('Lepas Pin');
+        $this->actingAs($pelajar)->get("/materi/{$materialId}")
+            ->assertOk()
+            ->assertSeeInOrder(['Catatan paling lama', 'Catatan terbaru', 'Catatan tengah']);
+    }
+
+    public function test_ekspor_txt_hanya_berisi_catatan_milik_sendiri(): void
+    {
+        [$pelajar, $materialId] = $this->learningContext();
+        $other = User::factory()->create(['role' => 'pelajar']);
+        $this->insertNote($pelajar, $materialId, "Baris pertama\nBaris kedua tentang integral", ['is_pinned' => true, 'pinned_at' => now()]);
+        $this->insertNote($pelajar, $materialId, 'Ringkasan bab dua');
+        $this->insertNote($other, $materialId, 'Catatan rahasia orang lain');
+
+        $response = $this->actingAs($pelajar)->get('/catatan/ekspor/txt')->assertOk();
+        $this->assertStringStartsWith('text/plain', (string) $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('attachment; filename="catatan-belajar-', (string) $response->headers->get('Content-Disposition'));
+        $content = $response->getContent();
+        $this->assertStringContainsString('Materi Uji', $content);
+        $this->assertStringContainsString('Baris kedua tentang integral', $content);
+        $this->assertStringContainsString('Ringkasan bab dua', $content);
+        $this->assertStringContainsString('[PIN]', $content);
+        $this->assertStringContainsString('Dibuat', $content);
+        $this->assertStringNotContainsString('Catatan rahasia orang lain', $content);
+
+        // Pencarian aktif ikut terbawa ke ekspor.
+        $filtered = $this->actingAs($pelajar)->get('/catatan/ekspor/txt?q=integral')->assertOk()->getContent();
+        $this->assertStringContainsString('Baris kedua tentang integral', $filtered);
+        $this->assertStringNotContainsString('Ringkasan bab dua', $filtered);
+        $this->assertStringContainsString('Pencarian   : integral', $filtered);
+
+        // Format selain txt/pdf tidak dikenal.
+        $this->actingAs($pelajar)->get('/catatan/ekspor/docx')->assertNotFound();
+    }
+
+    public function test_ekspor_pdf_hanya_berisi_catatan_milik_sendiri(): void
+    {
+        [$pelajar, $materialId] = $this->learningContext();
+        $other = User::factory()->create(['role' => 'pelajar']);
+        $this->insertNote($pelajar, $materialId, 'Catatan PDF milik saya');
+        $this->insertNote($pelajar, $materialId, 'Catatan lain milik saya');
+        $this->insertNote($other, $materialId, 'Catatan PDF orang lain');
+
+        // Teks di dalam PDF terkompresi, jadi data yang dikirim ke template diperiksa langsung.
+        $captured = null;
+        View::composer('catatan.pdf', function ($view) use (&$captured) {
+            $captured = $view->getData()['notes'];
+        });
+
+        $response = $this->actingAs($pelajar)->get('/catatan/ekspor/pdf?q=PDF')->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+        $this->assertNotNull($captured);
+        $this->assertSame(['Catatan PDF milik saya'], $captured->pluck('body')->all());
+        $this->assertTrue($captured->every(fn ($note) => $note->material_title === 'Materi Uji'));
+    }
+
+    public function test_tamu_dan_non_pelajar_ditolak_fitur_catatan_baru(): void
+    {
+        [$pelajar, $materialId, , $institutionUser] = $this->learningContext();
+        $noteId = $this->insertNote($pelajar, $materialId, 'Catatan uji akses');
+
+        $this->get('/catatan?q=uji')->assertRedirect('/login');
+        $this->get('/catatan/ekspor/txt')->assertRedirect('/login');
+        $this->get('/catatan/ekspor/pdf')->assertRedirect('/login');
+        $this->patch("/catatan/{$noteId}/pin", ['pinned' => 1])->assertRedirect('/login');
+
+        $this->actingAs($institutionUser)->get('/catatan/ekspor/txt')->assertForbidden();
+        $this->actingAs($institutionUser)->get('/catatan/ekspor/pdf')->assertForbidden();
+    }
+
+    public function test_form_catatan_menyediakan_autosave_draft_per_pengguna_dan_materi(): void
+    {
+        [$pelajar, $materialId] = $this->learningContext();
+        $noteId = $this->insertNote($pelajar, $materialId, 'Catatan dengan draft');
+
+        $this->actingAs($pelajar)->get("/materi/{$materialId}")
+            ->assertOk()
+            ->assertSee('data-draft-key="m'.$materialId.':baru"', false)
+            ->assertSee('data-draft-key="m'.$materialId.':n'.$noteId.'"', false)
+            ->assertSee('lb:catatan-draft:u'.$pelajar->id.':', false)
+            ->assertSee('Buang Draft')
+            ->assertSee('Draft dipulihkan');
     }
 }

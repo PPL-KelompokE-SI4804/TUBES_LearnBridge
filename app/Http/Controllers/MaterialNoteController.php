@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Material;
 use App\Models\MaterialNote;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class MaterialNoteController extends Controller
@@ -13,16 +15,69 @@ class MaterialNoteController extends Controller
 
     public function index(Request $request)
     {
-        [$programType, $programId] = $this->programFilter($request);
-        $materialId = $request->query('materi');
-        $notes = $this->noteQuery()
-            ->when($programType, fn ($query) => $query->where('materials.program_type', $programType)->where('materials.program_id', $programId))
-            ->when($materialId !== null && $materialId !== '', fn ($query) => $query->where('material_notes.material_id', (int) $materialId))
-            ->orderByDesc('material_notes.id')
-            ->get();
+        [$notes, $programType, $programId, $materialId, $search] = $this->filteredNotes($request);
         $programs = $this->enrolledPrograms();
         $materials = $this->materialOptions($programs, $programType, $programId);
-        return view('catatan.index', compact('notes', 'programs', 'materials', 'programType', 'programId', 'materialId'));
+        return view('catatan.index', compact('notes', 'programs', 'materials', 'programType', 'programId', 'materialId', 'search'));
+    }
+
+    public function pin(Request $request, int $id)
+    {
+        $data = $request->validate(['pinned' => 'required|boolean'], [
+            'pinned.required' => 'Status pin catatan wajib dikirim.',
+            'pinned.boolean' => 'Status pin catatan tidak valid.',
+        ]);
+        $note = MaterialNote::findOrFail($id);
+        // Hanya pemilik (user_id dari sesi login) yang dapat mengubah status pin.
+        abort_unless((int) $note->user_id === (int) auth()->id(), 403, 'Anda hanya dapat menyematkan catatan milik Anda.');
+        $pinned = (bool) $data['pinned'];
+        // updated_at tidak diubah: pin bukan perubahan isi catatan.
+        $note->timestamps = false;
+        $note->update(['is_pinned' => $pinned, 'pinned_at' => $pinned ? now() : null]);
+        return back()->with('success', $pinned ? 'Catatan berhasil di-pin.' : 'Pin catatan dilepas.');
+    }
+
+    public function export(Request $request, string $format)
+    {
+        // Ekspor memakai filter & pencarian yang sama dengan halaman Catatan Belajar,
+        // dan hanya mencakup catatan milik pengguna yang login (lihat noteQuery).
+        [$notes, , , , $search] = $this->filteredNotes($request);
+        $fileName = 'catatan-belajar-'.now()->format('Ymd-His');
+        $owner = auth()->user()->name;
+
+        if ($format === 'pdf') {
+            return Pdf::loadView('catatan.pdf', compact('notes', 'search', 'owner'))
+                ->setPaper('a4', 'portrait')
+                ->download($fileName.'.pdf');
+        }
+
+        $lines = ['CATATAN BELAJAR - LearnBridge', 'Pemilik     : '.$owner, 'Diekspor    : '.now()->format('d M Y, H:i')];
+        if ($search !== '') $lines[] = 'Pencarian   : '.$search;
+        $lines[] = 'Jumlah      : '.$notes->count().' catatan';
+        $lines[] = str_repeat('=', 60);
+        if ($notes->isEmpty()) {
+            $lines[] = '';
+            $lines[] = 'Tidak ada catatan untuk diekspor.';
+        }
+        foreach ($notes as $index => $note) {
+            $created = Carbon::parse($note->created_at);
+            $updated = $note->updated_at ? Carbon::parse($note->updated_at) : null;
+            $lines[] = '';
+            $lines[] = ($index + 1).'. '.$note->material_title.($note->is_pinned ? ' [PIN]' : '');
+            $lines[] = '   Program : '.($note->program_type === 'bootcamp' ? 'Bootcamp' : 'Kursus').' - '.($note->program_title ?? '-');
+            $lines[] = '   Dibuat  : '.$created->format('d M Y, H:i');
+            if ($updated && $updated->gt($created)) $lines[] = '   Diubah  : '.$updated->format('d M Y, H:i');
+            $lines[] = '';
+            foreach (preg_split('/\r\n|\r|\n/', $note->body) as $bodyLine) {
+                $lines[] = '   '.$bodyLine;
+            }
+            $lines[] = str_repeat('-', 60);
+        }
+
+        return response(implode("\r\n", $lines)."\r\n", 200, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$fileName.'.txt"',
+        ]);
     }
 
     public function store(Request $request, int $materialId)
@@ -61,6 +116,33 @@ class MaterialNoteController extends Controller
         return back()->with('success', 'Catatan berhasil dihapus.');
     }
 
+    // Pencarian (isi catatan & judul materi), filter kursus/materi, dan urutan pin.
+    private function filteredNotes(Request $request): array
+    {
+        $data = $request->validate(['q' => 'nullable|string|max:100'], [
+            'q.string' => 'Kata kunci pencarian tidak valid.',
+            'q.max' => 'Kata kunci pencarian maksimal 100 karakter.',
+        ]);
+        $search = trim((string) ($data['q'] ?? ''));
+        [$programType, $programId] = $this->programFilter($request);
+        $materialId = $request->query('materi');
+        $notes = $this->noteQuery()
+            ->when($programType, fn ($query) => $query->where('materials.program_type', $programType)->where('materials.program_id', $programId))
+            ->when($materialId !== null && $materialId !== '', fn ($query) => $query->where('material_notes.material_id', (int) $materialId))
+            ->when($search !== '', function ($query) use ($search) {
+                $like = '%'.$search.'%';
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('material_notes.body', 'like', $like)->orWhere('materials.title', 'like', $like);
+                });
+            })
+            // Catatan yang di-pin paling atas (yang terakhir di-pin lebih dulu), lalu yang terbaru.
+            ->orderByDesc('material_notes.is_pinned')
+            ->orderByDesc('material_notes.pinned_at')
+            ->orderByDesc('material_notes.id')
+            ->get();
+        return [$notes, $programType, $programId, $materialId, $search];
+    }
+
     private function programFilter(Request $request): array
     {
         if (preg_match('/^(course|bootcamp)-(\d+)$/', (string) $request->query('kursus', ''), $matches)) {
@@ -87,7 +169,10 @@ class MaterialNoteController extends Controller
                 'material_notes.id',
                 'material_notes.material_id',
                 'material_notes.body',
+                'material_notes.is_pinned',
+                'material_notes.pinned_at',
                 'material_notes.created_at',
+                'material_notes.updated_at',
                 'materials.title as material_title',
                 'materials.program_type',
                 'materials.program_id',

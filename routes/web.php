@@ -177,6 +177,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/materi/{id}/catatan', [MaterialNoteController::class, 'store'])->whereNumber('id');
         Route::put('/catatan/{id}', [MaterialNoteController::class, 'update'])->whereNumber('id');
         Route::delete('/catatan/{id}', [MaterialNoteController::class, 'destroy'])->whereNumber('id');
+        Route::patch('/catatan/{id}/pin', [MaterialNoteController::class, 'pin'])->whereNumber('id');
+        Route::get('/catatan/ekspor/{format}', [MaterialNoteController::class, 'export'])->whereIn('format', ['txt', 'pdf']);
     });
 
     Route::post('/kuis/{quiz}/kumpulkan', [PortalController::class, 'submitQuiz']);
