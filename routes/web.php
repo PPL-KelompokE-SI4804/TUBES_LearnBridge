@@ -249,3 +249,11 @@ Route::middleware('auth')->group(function () {
         Route::delete('/admin/kategori/{id}', [CategoryController::class, 'destroy'])->whereNumber('id');
     });
 });
+
+// LEAR-11 - Pemantauan Progres Belajar
+Route::middleware(['auth', 'role:pelajar'])->group(function () {
+    Route::get('/progres-belajar', [
+        \App\Http\Controllers\ProgressPageController::class,
+        'index'
+    ])->name('progress.index');
+});
