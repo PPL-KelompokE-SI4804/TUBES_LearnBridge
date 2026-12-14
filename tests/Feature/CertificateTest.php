@@ -482,4 +482,163 @@ class CertificateTest extends TestCase
         $this->get('/certificates/verify/LB-TEST-VIS02')->assertSee('Valid / Terbit');
         $this->post('/sertifikat-saya/visibilitas', ['certificates_public' => 1])->assertRedirect('/login');
     }
+
+    // ===== PBI 14 lanjutan: status, pencarian/filter/pagination, dan unduh PDF =====
+
+    public function test_sertifikat_lama_berstatus_aktif_secara_default(): void
+    {
+        $learner = User::factory()->create(['role' => 'pelajar']);
+        $certificateId = $this->issueCertificate($learner, 'course', 999, 'LB-TEST-STS01');
+
+        $this->assertSame('aktif', DB::table('certificates')->where('id', $certificateId)->value('status'));
+    }
+
+    public function test_admin_mencabut_mengubah_status_dan_verifikasi_menampilkan_dicabut(): void
+    {
+        [, $courseId] = $this->setupProgram(false);
+        $learner = User::factory()->create(['role' => 'pelajar', 'name' => 'Pelajar Cabut']);
+        $certificateId = $this->issueCertificate($learner, 'course', $courseId, 'LB-TEST-STS02');
+
+        $this->get('/certificates/verify/LB-TEST-STS02')->assertOk()->assertSee('Valid / Terbit');
+
+        $this->actingAs($this->admin())
+            ->post("/admin/sertifikat/{$certificateId}/cabut", ['reason' => 'Data peserta tidak sesuai'])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $certificate = DB::table('certificates')->where('id', $certificateId)->first();
+        $this->assertSame('dicabut', $certificate->status);
+        $this->assertNotNull($certificate->revoked_at);
+
+        auth()->logout();
+        $this->get('/certificates/verify/LB-TEST-STS02')
+            ->assertOk()
+            ->assertSee('Dicabut')
+            ->assertSee('Data peserta tidak sesuai')
+            ->assertDontSee('Valid / Terbit');
+    }
+
+    public function test_non_admin_ditolak_mencabut_sertifikat(): void
+    {
+        $learner = User::factory()->create(['role' => 'pelajar']);
+        $certificateId = $this->issueCertificate($learner, 'course', 999, 'LB-TEST-STS03');
+        $institutionUser = User::factory()->create(['role' => 'institusi']);
+
+        $this->actingAs($learner)->post("/admin/sertifikat/{$certificateId}/cabut", ['reason' => 'Coba'])->assertForbidden();
+        $this->actingAs($institutionUser)->post("/admin/sertifikat/{$certificateId}/cabut", ['reason' => 'Coba'])->assertForbidden();
+        auth()->logout();
+        $this->post("/admin/sertifikat/{$certificateId}/cabut", ['reason' => 'Coba'])->assertRedirect('/login');
+
+        $certificate = DB::table('certificates')->where('id', $certificateId)->first();
+        $this->assertSame('aktif', $certificate->status);
+        $this->assertNull($certificate->revoked_at);
+    }
+
+    public function test_pencarian_dan_filter_status_daftar_admin(): void
+    {
+        [, $courseId] = $this->setupProgram(false);
+        $budi = User::factory()->create(['role' => 'pelajar', 'name' => 'Budi Santoso']);
+        $citra = User::factory()->create(['role' => 'pelajar', 'name' => 'Citra Lestari']);
+        $this->issueCertificate($budi, 'course', $courseId, 'LB-TEST-SRC01');
+        $revokedId = $this->issueCertificate($citra, 'course', 999, 'LB-TEST-SRC02');
+        DB::table('certificates')->where('id', $revokedId)->update([
+            'status' => 'dicabut', 'revoked_at' => now(), 'revocation_reason' => 'Uji filter',
+        ]);
+        $admin = $this->admin();
+
+        // Nama peserta.
+        $this->actingAs($admin)->get('/admin/sertifikat?q=Budi')
+            ->assertOk()->assertSee('LB-TEST-SRC01')->assertDontSee('LB-TEST-SRC02');
+        // Nama kursus.
+        $this->actingAs($admin)->get('/admin/sertifikat?q='.urlencode('Kursus Uji'))
+            ->assertOk()->assertSee('LB-TEST-SRC01')->assertDontSee('LB-TEST-SRC02');
+        // Kode sertifikat.
+        $this->actingAs($admin)->get('/admin/sertifikat?q=SRC02')
+            ->assertOk()->assertSee('LB-TEST-SRC02')->assertDontSee('LB-TEST-SRC01');
+
+        // Filter status.
+        $this->actingAs($admin)->get('/admin/sertifikat?status=aktif')
+            ->assertOk()->assertSee('LB-TEST-SRC01')->assertDontSee('LB-TEST-SRC02');
+        $this->actingAs($admin)->get('/admin/sertifikat?status=dicabut')
+            ->assertOk()->assertSee('LB-TEST-SRC02')->assertDontSee('LB-TEST-SRC01');
+        $this->actingAs($admin)->get('/admin/sertifikat?status=semua')
+            ->assertOk()->assertSee('LB-TEST-SRC01')->assertSee('LB-TEST-SRC02');
+
+        // Pencarian dan filter digabung: Budi tidak punya sertifikat yang dicabut.
+        $this->actingAs($admin)->get('/admin/sertifikat?q=Budi&status=dicabut')
+            ->assertOk()->assertDontSee('LB-TEST-SRC01')->assertSee('Tidak ada sertifikat yang cocok');
+
+        // Nilai filter di luar daftar ditolak validasi.
+        $this->actingAs($admin)->from('/admin/sertifikat')->get('/admin/sertifikat?status=palsu')
+            ->assertRedirect('/admin/sertifikat')->assertSessionHasErrors('status');
+        $this->actingAs($admin)->from('/admin/sertifikat')->get('/admin/sertifikat?q='.str_repeat('a', 101))
+            ->assertSessionHasErrors('q');
+    }
+
+    public function test_daftar_admin_dipaginasi_10_per_halaman_dengan_query_string(): void
+    {
+        $learner = User::factory()->create(['role' => 'pelajar', 'name' => 'Peserta Paginasi']);
+        for ($index = 1; $index <= 12; $index++) {
+            $this->issueCertificate($learner, 'course', 999, sprintf('LB-PAG-%05d', $index));
+        }
+        $admin = $this->admin();
+
+        // Urutan terbaru lebih dulu: halaman 1 berisi kode 12..3, halaman 2 berisi 2..1.
+        $first = $this->actingAs($admin)->get('/admin/sertifikat?q=LB-PAG&status=aktif')->assertOk();
+        $first->assertSee('LB-PAG-00012')->assertSee('LB-PAG-00003')->assertDontSee('LB-PAG-00002');
+        $first->assertSee('12 sertifikat');
+        // Tautan halaman berikutnya membawa kata kunci dan filter (withQueryString).
+        $first->assertSee('q=LB-PAG&amp;status=aktif&amp;page=2', false);
+
+        $this->actingAs($admin)->get('/admin/sertifikat?q=LB-PAG&status=aktif&page=2')
+            ->assertOk()
+            ->assertSee('LB-PAG-00002')
+            ->assertSee('LB-PAG-00001')
+            ->assertDontSee('LB-PAG-00003');
+    }
+
+    public function test_pdf_hanya_dapat_diunduh_pemilik_atau_admin(): void
+    {
+        [, $courseId] = $this->setupProgram(false);
+        $owner = User::factory()->create(['role' => 'pelajar', 'name' => 'Pemilik Sertifikat']);
+        $other = User::factory()->create(['role' => 'pelajar']);
+        $institutionUser = User::factory()->create(['role' => 'institusi']);
+        $certificateId = $this->issueCertificate($owner, 'course', $courseId, 'LB-TEST-PDF01');
+
+        $response = $this->actingAs($owner)->get("/sertifikat/{$certificateId}/pdf");
+        $response->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('Sertifikat-LB-TEST-PDF01.pdf', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+
+        $this->actingAs($this->admin())->get("/sertifikat/{$certificateId}/pdf")->assertOk();
+        $this->actingAs($other)->get("/sertifikat/{$certificateId}/pdf")->assertForbidden();
+        $this->actingAs($institutionUser)->get("/sertifikat/{$certificateId}/pdf")->assertForbidden();
+        $this->actingAs($owner)->get('/sertifikat/999999/pdf')->assertNotFound();
+
+        auth()->logout();
+        $this->get("/sertifikat/{$certificateId}/pdf")->assertRedirect('/login');
+    }
+
+    public function test_pdf_sertifikat_dicabut_tidak_dapat_diunduh(): void
+    {
+        $owner = User::factory()->create(['role' => 'pelajar']);
+        $certificateId = $this->issueCertificate($owner, 'course', 999, 'LB-TEST-PDF02');
+        $this->actingAs($this->admin())->post("/admin/sertifikat/{$certificateId}/cabut", ['reason' => 'Dicabut untuk uji']);
+
+        $this->actingAs($owner)->get("/sertifikat/{$certificateId}/pdf")->assertForbidden();
+        $this->actingAs($this->admin())->get("/sertifikat/{$certificateId}/pdf")->assertForbidden();
+        // Tombol unduh PDF tidak ditawarkan untuk sertifikat yang dicabut.
+        $this->actingAs($owner)->get('/sertifikat-saya')->assertOk()->assertDontSee("/sertifikat/{$certificateId}/pdf");
+    }
+
+    public function test_tombol_unduh_pdf_tampil_untuk_sertifikat_aktif(): void
+    {
+        $owner = User::factory()->create(['role' => 'pelajar']);
+        $certificateId = $this->issueCertificate($owner, 'course', 999, 'LB-TEST-PDF03');
+        Storage::disk('public')->put('certificates/LB-TEST-PDF03.svg', '<svg>qr-test</svg>');
+
+        $this->actingAs($owner)->get('/sertifikat-saya')->assertOk()->assertSee("/sertifikat/{$certificateId}/pdf")->assertSee('Unduh PDF');
+        $this->actingAs($owner)->get("/sertifikat/{$certificateId}/cetak")->assertOk()->assertSee('Unduh PDF');
+    }
 }
