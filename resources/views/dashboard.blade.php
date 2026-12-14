@@ -59,6 +59,17 @@
     start();
 })();
 </script>
+
+{{-- LEAR-11: Akses halaman progres belajar --}}
+@if(auth()->user()->role === 'pelajar' && \Illuminate\Support\Facades\Route::has('progress.index'))
+<section aria-labelledby="lear11-dashboard-title" style="background:linear-gradient(120deg,#14243e,#17495a);border-radius:18px;padding:24px;margin:22px 0;color:#fff;">
+    <span style="color:#69dfce;font-size:12px;font-weight:700;letter-spacing:1px;">PERJALANAN BELAJAR</span>
+    <h2 id="lear11-dashboard-title" style="color:#fff;margin:10px 0;">Pantau progres belajarmu.</h2>
+    <p style="color:#d2e4ef;">Lihat perkembangan kursus dan bootcamp yang sedang kamu ikuti.</p>
+    <a href="{{ route('progress.index') }}" style="display:inline-block;background:#087f80;color:#fff;padding:12px 18px;border-radius:9px;text-decoration:none;font-weight:700;">Lihat Progres Belajar →</a>
+</section>
+@endif
+
 <style>
 .lms-overview-section{margin-top:22px}.lms-overview-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.lms-overview-head h2{margin:0 0 4px}.lms-overview-head p{margin:0}.lms-overview-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lms-create-panel{margin:0 0 18px;padding:18px;border:1px solid #dbe6f3;border-radius:12px;background:#f8fbff}.lms-create-panel[hidden]{display:none}.lms-create-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.lms-create-panel input,.lms-create-panel select,.lms-create-panel textarea{margin:6px 0 10px}.lms-program-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.lms-program-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid #dbe4f0;border-radius:14px;background:#fff;text-decoration:none;color:inherit;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}.lms-program-card:hover{transform:translateY(-2px);border-color:#93b7dc;box-shadow:0 10px 24px #163b6714}.lms-program-banner{position:relative;padding:16px 18px 18px;color:#fff;background:linear-gradient(135deg,#163b67,#2563a8 62%,#3c8ac7)}.lms-program-banner--bootcamp{background:linear-gradient(135deg,#2d2a6e,#47439c 58%,#3382b8)}.lms-program-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.lms-program-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#ffffff24;border:1px solid #ffffff3d;color:#fff;font-size:.75rem;font-weight:700}.lms-program-banner h3{margin:0;font-size:1.08rem;line-height:1.3;color:#fff}.lms-program-body{display:flex;flex-direction:column;gap:10px;padding:16px 18px;flex:1}.lms-program-meta{margin:0;color:#64748b;font-size:.88rem}.lms-progress-wrap{display:grid;gap:6px}.lms-progress-track{height:8px;border-radius:999px;background:#e5edf7;overflow:hidden}.lms-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#1d67ad,#1faeaa)}.lms-progress-label{display:flex;justify-content:space-between;font-size:.8rem;color:#475569;font-weight:600}.lms-program-footer{margin-top:auto;padding-top:4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style>
