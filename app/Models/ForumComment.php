@@ -16,8 +16,11 @@ class ForumComment extends Model
 
     protected $fillable = [
         'discussion_id',
+        'recommended_course_id',
         'user_id',
         'body',
+        'status',
+        'moderation_note',
     ];
 
     protected $appends = [
@@ -28,6 +31,11 @@ class ForumComment extends Model
     public function thread(): BelongsTo
     {
         return $this->belongsTo(ForumThread::class, 'discussion_id');
+    }
+
+    public function recommendedCourse(): BelongsTo
+    {
+        return $this->belongsTo(Course::class, 'recommended_course_id');
     }
 
     public function user(): BelongsTo
@@ -59,6 +67,11 @@ class ForumComment extends Model
         return $sort === 'latest'
             ? $query->latest('id')
             : $query->oldest('id');
+    }
+
+    public function scopeVisibleOnly(Builder $query): Builder
+    {
+        return $query->where('status', '!=', 'hidden');
     }
 
     public function getShortBodyAttribute(): string

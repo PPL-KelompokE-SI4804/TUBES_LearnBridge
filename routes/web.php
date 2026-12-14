@@ -13,6 +13,8 @@ use App\Http\Controllers\MaterialApiController;
 use App\Http\Controllers\MaterialNoteController;
 use App\Http\Controllers\MaterialPageController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\QuizPageController;
+use App\Http\Controllers\QuestionPageController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect('/dashboard') : redirect('/login'));
@@ -90,9 +92,55 @@ Route::prefix('api/v1')->group(function () {
     });
 });
 
+// PBI 12 dan 13 - Halaman kuis
+Route::middleware('auth')->group(function () {
+    Route::get('/kuis', [QuizPageController::class, 'index'])
+        ->name('kuis.index');
+
+    Route::get('/kuis/{id}', [QuizPageController::class, 'show'])
+        ->whereNumber('id')
+        ->name('kuis.show');
+
+    Route::get('/modul/kuis', [QuizPageController::class, 'index']);
+});
+
+// PBI 13 - Pengelolaan Soal dan Jawaban
+Route::middleware('auth')->group(function () {
+
+    Route::get('/soal', [QuestionPageController::class, 'index'])
+        ->name('soal.index');
+
+    Route::post('/soal', [QuestionPageController::class, 'store'])
+        ->name('soal.store');
+
+    Route::patch('/soal/{id}', [QuestionPageController::class, 'update'])
+        ->whereNumber('id')
+        ->name('soal.update');
+
+    Route::delete('/soal/{id}', [QuestionPageController::class, 'destroy'])
+        ->whereNumber('id')
+        ->name('soal.destroy');
+
+    Route::get('/modul/soal', [QuestionPageController::class, 'index']);
+
+});
+
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [PortalController::class, 'index']);
+    Route::get('/profil', [PortalController::class, 'profile'])->name('profile.edit');
+    Route::get('/profil/foto', [PortalController::class, 'profilePhoto'])->name('profile.photo');
+    Route::get('/bootcamp/{id}', [PortalController::class, 'showBootcamp'])->whereNumber('id')->name('bootcamp.show');
+    Route::post('/bootcamp/{id}/materi', [PortalController::class, 'storeBootcampMaterial'])->whereNumber('id')->name('bootcamp.material.store');
+    Route::post('/bootcamp/{id}/materi/{material}/complete', [PortalController::class, 'completeBootcampMaterial'])->whereNumber(['id', 'material'])->name('bootcamp.material.complete');
+    Route::put('/bootcamp/{id}/materi/{material}', [PortalController::class, 'updateBootcampMaterial'])->whereNumber(['id', 'material'])->name('bootcamp.material.update');
+    Route::delete('/bootcamp/{id}/materi/{material}', [PortalController::class, 'destroyBootcampMaterial'])->whereNumber(['id', 'material'])->name('bootcamp.material.destroy');
+
+    Route::get('/course/{id}', [PortalController::class, 'showCourse'])->whereNumber('id')->name('course.show');
+    Route::post('/course/{id}/materi', [PortalController::class, 'storeCourseMaterial'])->whereNumber('id')->name('course.material.store');
+    Route::post('/course/{id}/materi/{material}/complete', [PortalController::class, 'completeCourseMaterial'])->whereNumber(['id', 'material'])->name('course.material.complete');
+    Route::put('/course/{id}/materi/{material}', [PortalController::class, 'updateCourseMaterial'])->whereNumber(['id', 'material'])->name('course.material.update');
+    Route::delete('/course/{id}/materi/{material}', [PortalController::class, 'destroyCourseMaterial'])->whereNumber(['id', 'material'])->name('course.material.destroy');
     Route::post('/profil', [PortalController::class, 'updateProfile']);
     Route::post('/profil/institusi', [PortalController::class, 'updateInstitutionProfile']);
     Route::get('/materi/{id}/berkas', [PortalController::class, 'downloadMaterial'])->name('material.file')->whereNumber('id');
@@ -100,8 +148,11 @@ Route::middleware('auth')->group(function () {
     // PBI 14 - Sertifikat milik pelajar dan halaman cetak (pemilik atau admin).
     Route::middleware('role:pelajar')->group(function () {
         Route::get('/sertifikat-saya', [CertificateController::class, 'myCertificates']);
+        Route::post('/sertifikat-saya/visibilitas', [CertificateController::class, 'updateVisibility']);
     });
     Route::get('/sertifikat/{id}/cetak', [CertificateController::class, 'printCertificate'])->whereNumber('id');
+    // PBI 14 - Unduh sertifikat PDF (pemilik atau admin, lewat CertificatePolicy).
+    Route::get('/sertifikat/{id}/pdf', [CertificateController::class, 'downloadPdf'])->whereNumber('id');
 
     // PBI 15 - Ruang Belajar: halaman detail materi tempat catatan dikelola.
     Route::get('/materi/{id}', [MaterialPageController::class, 'show'])->whereNumber('id');
@@ -113,6 +164,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/modul/pengumuman/{id}', [PortalController::class, 'destroyAnnouncement'])->whereNumber('id');
     Route::post('/modul/pengumuman/{id}/publish', [PortalController::class, 'publishAnnouncement'])->whereNumber('id');
     
+    // PBI 17 - Halaman web forum diskusi (Judul, Isi, Pembuat, Jumlah Reply) & balasan thread.
+
     // PBI 17 & 18 - Halaman web forum diskusi (Judul, Isi, Pembuat, Jumlah Reply) & komentar.
     Route::middleware('role:pelajar,admin')->group(function () {
         Route::get('/modul/forum', [\App\Http\Controllers\ForumController::class, 'index'])->name('forum.index');
@@ -124,13 +177,29 @@ Route::middleware('auth')->group(function () {
         Route::put('/modul/forum/{id}/comments/{commentId}', [\App\Http\Controllers\ForumController::class, 'updateComment'])->whereNumber(['id', 'commentId'])->name('forum.comments.update');
         Route::delete('/modul/forum/{id}/comments/{commentId}', [\App\Http\Controllers\ForumController::class, 'destroyComment'])->whereNumber(['id', 'commentId'])->name('forum.comments.destroy');
     });
+
+    // PBI 18 - Pusat Komentar & Moderasi (/modul/komentar) - wajib di atas /modul/{module}.
+    Route::middleware('role:pelajar,admin')->group(function () {
+        Route::get('/modul/komentar', [\App\Http\Controllers\CommentController::class, 'index'])->name('comments.index');
+        Route::post('/modul/komentar', [\App\Http\Controllers\CommentController::class, 'store'])->name('comments.store');
+        Route::put('/modul/komentar/{id}', [\App\Http\Controllers\CommentController::class, 'update'])->whereNumber('id')->name('comments.update');
+        Route::patch('/modul/komentar/{id}/moderate', [\App\Http\Controllers\CommentController::class, 'moderate'])->whereNumber('id')->name('comments.moderate');
+        Route::delete('/modul/komentar/{id}', [\App\Http\Controllers\CommentController::class, 'destroy'])->whereNumber('id')->name('comments.destroy');
+    });
+    
+     // PBI 19 - Modul Ulasan & Rating Program (/modul/ulasan) - wajib di atas /modul/{module}.
+    Route::middleware('role:pelajar,admin')->group(function () {
+        Route::get('/modul/ulasan', [\App\Http\Controllers\ReviewController::class, 'index'])->name('reviews.index');
+        Route::post('/modul/ulasan', [\App\Http\Controllers\ReviewController::class, 'store'])->name('reviews.store');
+        Route::put('/modul/ulasan/{id}', [\App\Http\Controllers\ReviewController::class, 'update'])->whereNumber('id')->name('reviews.update');
+        Route::delete('/modul/ulasan/{id}', [\App\Http\Controllers\ReviewController::class, 'destroy'])->whereNumber('id')->name('reviews.destroy');
+    });
     
     Route::get('/modul/{module}', [PortalController::class, 'show'])->whereAlpha('module');
     Route::post('/modul/{module}', [PortalController::class, 'store'])->whereAlpha('module');
     Route::put('/modul/{module}/{id}', [PortalController::class, 'update'])->whereAlpha('module');
     Route::delete('/modul/{module}/{id}', [PortalController::class, 'destroy'])->whereAlpha('module');
     Route::post('/pendaftaran', [PortalController::class, 'enroll']);
-
 
     // PBI 16 - Bookmark kursus milik pelajar. Kepemilikan divalidasi dari sesi login.
     Route::middleware('role:pelajar')->group(function () {
@@ -145,6 +214,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/materi/{id}/catatan', [MaterialNoteController::class, 'store'])->whereNumber('id');
         Route::put('/catatan/{id}', [MaterialNoteController::class, 'update'])->whereNumber('id');
         Route::delete('/catatan/{id}', [MaterialNoteController::class, 'destroy'])->whereNumber('id');
+        Route::patch('/catatan/{id}/pin', [MaterialNoteController::class, 'pin'])->whereNumber('id');
+        Route::get('/catatan/ekspor/{format}', [MaterialNoteController::class, 'export'])->whereIn('format', ['txt', 'pdf']);
     });
 
     Route::post('/kuis/{quiz}/kumpulkan', [PortalController::class, 'submitQuiz']);
@@ -181,4 +252,12 @@ Route::middleware('auth')->group(function () {
         Route::put('/admin/kategori/{id}', [CategoryController::class, 'update'])->whereNumber('id');
         Route::delete('/admin/kategori/{id}', [CategoryController::class, 'destroy'])->whereNumber('id');
     });
+});
+
+// LEAR-11 - Pemantauan Progres Belajar
+Route::middleware(['auth', 'role:pelajar'])->group(function () {
+    Route::get('/progres-belajar', [
+        \App\Http\Controllers\ProgressPageController::class,
+        'index'
+    ])->name('progress.index');
 });
