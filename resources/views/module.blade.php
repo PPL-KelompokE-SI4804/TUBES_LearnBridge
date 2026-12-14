@@ -324,7 +324,7 @@
 @else
 <p><a href="/dashboard">← Dashboard</a></p><h1>{{ $config['title'] }}</h1><p class="muted">Data ditampilkan sesuai peran dan hak akses akun Anda.</p>
 @if($canCreate)
-<div class="card"><h2>Tambah {{ strtolower($config['title']) }}</h2><form method="post" action="/modul/{{ $module }}" @if($module==='materi') enctype="multipart/form-data" @endif>@csrf<div class="grid">
+<div class="card"><h2>Tambah {{ strtolower($config['title']) }}</h2><form method="post" action="/modul/{{ $module }}" @if($module==='materi') enctype="multipart/form-data" @endif>@csrf<div>
 @foreach($config['fields'] as $field=>$label)
 @if(!($field==='institution_id' && auth()->user()->isInstitution()))
 <div><label>{{ $label }}</label>
