@@ -56,8 +56,9 @@ class BookmarkController extends Controller
 
         $bookmarks = $query->paginate(9)->withQueryString();
         $folders = BookmarkFolder::where('user_id', auth()->id())->orderBy('nama')->get();
+        $totalBookmarks = Bookmark::countForUser(auth()->id());
 
-        return view('bookmark.index', compact('bookmarks', 'folders', 'filters'));
+        return view('bookmark.index', compact('bookmarks', 'folders', 'filters', 'totalBookmarks'));
     }
 
     public function store(Request $request)
@@ -83,6 +84,27 @@ class BookmarkController extends Controller
             ->where('program_type', 'course')->firstOrFail();
         $bookmark->delete();
         return back()->with('success', 'Bookmark berhasil dihapus.');
+    }
+
+    // Hapus massal: hanya bookmark milik pengguna login. Bila ada id milik orang lain, seluruh permintaan ditolak.
+    public function destroyMany(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'distinct', 'exists:bookmarks,id'],
+        ], [
+            'ids.required' => 'Pilih minimal satu bookmark untuk dihapus.',
+            'ids.array' => 'Data bookmark terpilih tidak valid.',
+            'ids.*.integer' => 'Bookmark terpilih tidak valid.',
+            'ids.*.exists' => 'Bookmark terpilih tidak ditemukan.',
+        ]);
+
+        $ids = array_map('intval', $data['ids']);
+        $owned = Bookmark::whereIn('id', $ids)->where('user_id', auth()->id())->where('program_type', 'course');
+        abort_unless((clone $owned)->count() === count($ids), 403);
+
+        $deleted = $owned->delete();
+        return back()->with('success', "{$deleted} bookmark berhasil dihapus.");
     }
 
     public function storeFolder(Request $request)

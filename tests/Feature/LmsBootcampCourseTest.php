@@ -112,6 +112,10 @@ class LmsBootcampCourseTest extends TestCase
             ->assertOk()
             ->assertSee('Bootcamp')
             ->assertSee('Bootcamp Milik A');
+        $this->actingAs($admin)->get('/modul/materi')
+            ->assertOk()
+            ->assertSee('Materi')
+            ->assertSee('Daftar data');
 
         // Institution A can edit its own bootcamp
         $this->actingAs($instA)->put("/modul/bootcamp/{$bootcampA->id}", [
