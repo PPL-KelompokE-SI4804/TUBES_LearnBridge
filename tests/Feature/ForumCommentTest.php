@@ -5,12 +5,12 @@ namespace Tests\Feature;
 use App\Models\ForumComment;
 use App\Models\ForumThread;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ForumCommentTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     private function basicAuthHeaders(User $user): array
     {

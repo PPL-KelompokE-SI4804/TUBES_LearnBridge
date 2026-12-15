@@ -5,10 +5,18 @@
 @once
 <script>
     (() => {
+        // Batas dibaca dari data-note-max (berasal dari aturan validasi server).
+        // Hitungan meniru server: baris baru terkirim sebagai \r\n (2 karakter) dan emoji dihitung 1.
         const updateCount = (input) => {
             const counter = input.form && input.form.querySelector('[data-note-count]');
-            if (counter) counter.textContent = input.value.length + '/5000';
+            if (!counter) return;
+            const max = parseInt(counter.dataset.noteMax, 10) || 0;
+            const length = Array.from(input.value.replace(/\r?\n/g, '\r\n')).length;
+            counter.textContent = length + ' / ' + max + ' karakter';
+            counter.classList.toggle('is-over', max > 0 && length > max);
+            counter.classList.toggle('is-near', max > 0 && length <= max && length >= max * 0.9);
         };
+        document.querySelectorAll('[data-note-input]').forEach(updateCount);
 
         document.addEventListener('click', (event) => {
             const trigger = event.target.closest('[data-note-edit], [data-note-cancel]');

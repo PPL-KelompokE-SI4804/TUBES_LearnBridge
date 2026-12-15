@@ -8,16 +8,26 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class MaterialNoteController extends Controller
 {
     // PBI 15 - Catatan belajar pribadi pelajar.
 
+    private $filterOptions = null;
+
     public function index(Request $request)
     {
         [$notes, $programType, $programId, $materialId, $search] = $this->filteredNotes($request);
-        $programs = $this->enrolledPrograms();
-        $materials = $this->materialOptions($programs, $programType, $programId);
+        // Dropdown filter hanya berisi kursus/materi yang memiliki catatan milik pengguna.
+        $options = $this->noteFilterOptions();
+        $programs = $options->unique(fn ($row) => $row->program_type.'-'.$row->program_id)
+            ->map(fn ($row) => ['type' => $row->program_type, 'id' => (int) $row->program_id, 'title' => $row->program_title])
+            ->sortBy(fn ($program) => [$program['type'], $program['title']])->values();
+        $materials = $options
+            ->when($programType, fn ($rows) => $rows->filter(fn ($row) => $row->program_type === $programType && (int) $row->program_id === $programId))
+            ->map(fn ($row) => (object) ['id' => (int) $row->material_id, 'title' => $row->material_title])
+            ->values();
         return view('catatan.index', compact('notes', 'programs', 'materials', 'programType', 'programId', 'materialId', 'search'));
     }
 
@@ -87,11 +97,7 @@ class MaterialNoteController extends Controller
         $material = Material::findOrFail($materialId);
         abort_unless($material->canBeViewedBy(auth()->user()), 403, 'Daftar program terlebih dahulu untuk membuat catatan.');
         // Pesan validasi kustom agar tidak bergantung pada terjemahan bawaan framework.
-        $data = $request->validate(['body' => 'required|string|max:5000'], [
-            'body.required' => 'Isi catatan wajib diisi.',
-            'body.string' => 'Isi catatan harus berupa teks.',
-            'body.max' => 'Isi catatan maksimal 5000 karakter.',
-        ]);
+        $data = $this->validateBody($request);
         MaterialNote::create(['user_id' => auth()->id(), 'material_id' => $material->id, 'body' => $data['body']]);
         return back()->with('success', 'Catatan berhasil disimpan.');
     }
@@ -100,11 +106,7 @@ class MaterialNoteController extends Controller
     {
         // Kepemilikan divalidasi dari user_id sesi login, bukan dari input.
         $note = MaterialNote::where('id', $id)->where('user_id', auth()->id())->firstOrFail();
-        $data = $request->validate(['body' => 'required|string|max:5000'], [
-            'body.required' => 'Isi catatan wajib diisi.',
-            'body.string' => 'Isi catatan harus berupa teks.',
-            'body.max' => 'Isi catatan maksimal 5000 karakter.',
-        ]);
+        $data = $this->validateBody($request);
         $note->update(['body' => $data['body']]);
         return back()->with('success', 'Catatan berhasil diperbarui.');
     }
@@ -116,16 +118,31 @@ class MaterialNoteController extends Controller
         return back()->with('success', 'Catatan berhasil dihapus.');
     }
 
+    // Aturan isi catatan untuk tulis & ubah. Batasnya sama dengan penghitung karakter di form.
+    private function validateBody(Request $request): array
+    {
+        return $request->validate(MaterialNote::bodyRules(), MaterialNote::bodyMessages());
+    }
+
     // Pencarian (isi catatan & judul materi), filter kursus/materi, dan urutan pin.
+    // Nilai filter hanya boleh berupa kursus/materi yang memiliki catatan milik pengguna.
     private function filteredNotes(Request $request): array
     {
-        $data = $request->validate(['q' => 'nullable|string|max:100'], [
+        $options = $this->noteFilterOptions();
+        $data = $request->validate([
+            'q' => 'nullable|string|max:100',
+            'kursus' => ['nullable', 'string', Rule::in($options->map(fn ($row) => $row->program_type.'-'.$row->program_id)->unique()->all())],
+            'materi' => ['nullable', Rule::in($options->pluck('material_id')->map(fn ($id) => (string) $id)->all())],
+        ], [
             'q.string' => 'Kata kunci pencarian tidak valid.',
             'q.max' => 'Kata kunci pencarian maksimal 100 karakter.',
+            'kursus.string' => 'Filter kursus tidak valid.',
+            'kursus.in' => 'Filter kursus tidak valid atau tidak memiliki catatan Anda.',
+            'materi.in' => 'Filter materi tidak valid atau tidak memiliki catatan Anda.',
         ]);
         $search = trim((string) ($data['q'] ?? ''));
         [$programType, $programId] = $this->programFilter($request);
-        $materialId = $request->query('materi');
+        $materialId = $data['materi'] ?? null;
         $notes = $this->noteQuery()
             ->when($programType, fn ($query) => $query->where('materials.program_type', $programType)->where('materials.program_id', $programId))
             ->when($materialId !== null && $materialId !== '', fn ($query) => $query->where('material_notes.material_id', (int) $materialId))
@@ -181,39 +198,22 @@ class MaterialNoteController extends Controller
             );
     }
 
-    private function enrolledPrograms()
+    // Kursus/bootcamp & materi yang memiliki catatan milik pengguna login (satu query, di-memo per request).
+    private function noteFilterOptions()
     {
-        $programs = collect();
-        foreach (DB::table('enrollments')->where('user_id', auth()->id())->where('status', 'active')->get() as $enrollment) {
-            $table = $enrollment->program_type === 'bootcamp' ? 'bootcamps' : 'courses';
-            $program = DB::table($table)
-                ->join('institutions', 'institutions.id', '=', $table.'.institution_id')
-                ->where($table.'.id', $enrollment->program_id)
-                ->where($table.'.status', 'published')
-                ->select($table.'.id', $table.'.title', 'institutions.name as institution_name')
-                ->first();
-            if ($program) $programs->push(['type' => $enrollment->program_type, 'id' => $program->id, 'title' => $program->title]);
-        }
-        return $programs->sortBy(fn ($program) => [$program['type'], $program['title']])->values();
-    }
-
-    private function materialOptions($programs, ?string $programType, ?int $programId)
-    {
-        $selected = $programs;
-        if ($programType) {
-            $selected = $programs->filter(fn ($program) => $program['type'] === $programType && (int) $program['id'] === $programId);
-        }
-        if ($selected->isEmpty()) return collect();
-        return DB::table('materials')
-            ->where(function ($query) use ($selected) {
-                foreach ($selected as $program) {
-                    $query->orWhere(function ($sub) use ($program) {
-                        $sub->where('program_type', $program['type'])->where('program_id', $program['id']);
-                    });
-                }
+        return $this->filterOptions ??= DB::table('material_notes')
+            ->join('materials', 'materials.id', '=', 'material_notes.material_id')
+            ->leftJoin('courses', function ($join) {
+                $join->on('courses.id', '=', 'materials.program_id')->where('materials.program_type', 'course');
             })
-            ->orderBy('id')
-            ->select('id', 'title', 'program_type', 'program_id')
+            ->leftJoin('bootcamps', function ($join) {
+                $join->on('bootcamps.id', '=', 'materials.program_id')->where('materials.program_type', 'bootcamp');
+            })
+            ->where('material_notes.user_id', auth()->id())
+            ->select('materials.id as material_id', 'materials.title as material_title', 'materials.program_type', 'materials.program_id',
+                DB::raw('COALESCE(courses.title, bootcamps.title) as program_title'))
+            ->distinct()
+            ->orderBy('materials.id')
             ->get();
     }
 }

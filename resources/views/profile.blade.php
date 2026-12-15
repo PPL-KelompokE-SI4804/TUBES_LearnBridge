@@ -1,4 +1,4 @@
-@extends('layout', ['title' => 'Menu Profil · LearnBridge'])
+@extends('layout', ['title' => 'Menu Profil · LearnBridge', 'theme' => auth()->user()->role === 'pelajar' ? 'cert' : null])
 
 @section('content')
 <style>
@@ -26,9 +26,31 @@
     .profile-toggle input{width:17px;height:17px;flex:0 0 17px;margin:2px 0 0;accent-color:#159c92}
     .profile-card-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}
     .profile-card-footer .muted{font-size:.82rem}
-    @media(max-width:600px){.profile-page-head .btn{width:100%;text-align:center}.profile-card-footer .btn{width:100%;text-align:center}}
+    .student-profile-board .profile-settings{grid-template-columns:minmax(0,1fr)}
+    .student-profile-board .profile-settings .card{border:1px solid #e8eef3;box-shadow:0 12px 30px #17324d0a}
+    .student-profile-board .profile-photo-setting{background:linear-gradient(135deg,#f7fbff,#f1faf8)}
+    .student-profile-board .profile-field input:focus,.student-profile-board .profile-field textarea:focus{border-color:#20b8a6;box-shadow:0 0 0 3px #20b8a61c;outline:0}
+    @media(max-width:600px){.profile-page-head .btn{width:100%;text-align:center}.profile-card-footer .btn{width:100%;text-align:center}.student-profile-board{padding:22px 16px!important}.student-profile-board .profile-photo-setting{align-items:flex-start;flex-wrap:wrap}}
 </style>
 
+@if(auth()->user()->role === 'pelajar')
+<section class="cert-intro auth-copy student-profile-intro">
+    <a class="cert-back" href="/dashboard">← Kembali ke Dashboard</a>
+    <span class="auth-eyebrow">Ruang personal pelajar</span>
+    <h1>Profil profesionalmu,<br><span>dimulai dari sini.</span></h1>
+    <p>Perbarui informasi diri, tampilkan keterampilan dan perjalanan belajar, serta atur privasi profil dan sertifikatmu.</p>
+</section>
+
+<section class="cert-board student-profile-board" aria-label="Pengaturan profil pelajar">
+    <div class="cert-board-head auth-heading">
+        <div>
+            <p class="kicker">Pengaturan akun</p>
+            <h2>Profil profesional</h2>
+            <p class="muted">Informasi ini membantu orang lain mengenal minat dan pengalaman belajarmu.</p>
+        </div>
+        <span class="cert-count">Pelajar</span>
+    </div>
+@else
 <div class="profile-page-head">
     <div>
         <h1>Menu Profil</h1>
@@ -36,6 +58,7 @@
     </div>
     <a class="btn secondary" href="/dashboard">← Kembali ke Dashboard</a>
 </div>
+@endif
 
 <div class="profile-settings">
     <section class="card" aria-labelledby="account-profile-title">
@@ -139,4 +162,7 @@
         </section>
     @endif
 </div>
+@if(auth()->user()->role === 'pelajar')
+</section>
+@endif
 @endsection

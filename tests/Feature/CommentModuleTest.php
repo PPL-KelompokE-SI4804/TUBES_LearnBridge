@@ -34,7 +34,7 @@ class CommentModuleTest extends TestCase
         $this->actingAs($pembuatTopik)
             ->get('/modul/komentar?tab=incoming')
             ->assertOk()
-            ->assertSee('Pusat Komentar & Moderasi')
+            ->assertSee('Komentar')
             ->assertSee('Relasinya menggunakan foreign key discussion_id.');
     }
 

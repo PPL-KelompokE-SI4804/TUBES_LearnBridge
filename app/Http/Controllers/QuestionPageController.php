@@ -94,8 +94,19 @@ class QuestionPageController extends Controller
             403
         );
 
-        $api->destroyForInstitution($request, $id);
-
+        try {
+            $api->destroyForInstitution($request, $id);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            if ($e->getStatusCode() === 409) {
+                return redirect()->route('soal.index')
+                    ->withErrors([
+                        'delete' => $e->getMessage(),
+                    ]);
+            }
+        
+            throw $e;
+        }
+        
         return redirect()->route('soal.index')
             ->with('success', 'Soal berhasil dihapus.');
     }

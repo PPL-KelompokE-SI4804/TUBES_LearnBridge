@@ -17,15 +17,21 @@ class InstitutionController extends Controller
         if (! in_array($status, ['', 'pending', 'approved', 'rejected'], true)) {
             $status = '';
         }
+        $activityStatus = (string) $request->query('activity_status', '');
+        if (! in_array($activityStatus, ['', 'active', 'inactive'], true)) {
+            $activityStatus = '';
+        }
 
         $institutions = DB::table('institutions')
             ->when($search !== '', fn ($query) => $query->where('name', 'like', '%'.$this->escapeLike($search).'%'))
             ->when(in_array($status, ['pending', 'approved', 'rejected'], true), fn ($query) => $query->where('verification_status', $status))
+            ->when($activityStatus === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($activityStatus === 'inactive', fn ($query) => $query->where('is_active', false))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
 
-        return view('institutions.index', compact('institutions', 'search', 'status'));
+        return view('institutions.index', compact('institutions', 'search', 'status', 'activityStatus'));
     }
 
     public function show(int $id)
