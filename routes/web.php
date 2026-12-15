@@ -205,6 +205,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:pelajar')->group(function () {
         Route::get('/bookmark', [BookmarkController::class, 'index']);
         Route::post('/bookmark', [BookmarkController::class, 'store']);
+        Route::delete('/bookmark', [BookmarkController::class, 'destroyMany']);
         Route::delete('/bookmark/{id}', [BookmarkController::class, 'destroy'])->whereNumber('id');
         Route::post('/bookmark/folder', [BookmarkController::class, 'storeFolder']);
         Route::put('/bookmark/folder/{id}', [BookmarkController::class, 'updateFolder'])->whereNumber('id');
