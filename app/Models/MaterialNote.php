@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MaterialNote extends Model
 {
-    protected $fillable = ['user_id', 'material_id', 'body', 'is_pinned', 'pinned_at'];
+    // PBI 15 - Batas panjang isi catatan; dipakai aturan validasi dan penghitung karakter di form.
+    public const BODY_MAX_LENGTH = 5000;
+
+    protected $fillable =['user_id', 'material_id', 'body', 'is_pinned', 'pinned_at'];
 
     protected function casts(): array
     {
