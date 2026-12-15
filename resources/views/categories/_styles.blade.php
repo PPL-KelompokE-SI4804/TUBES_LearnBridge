@@ -1122,6 +1122,19 @@
 }
 
 @media (max-width: 720px) {
+    .category-admin .ca-list-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .category-admin .ca-list-header > .ca-button {
+        width: 100%;
+    }
+
+    .category-admin .ca-list-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
     .category-admin .ca-stats {
         gap: 9px;
     }
