@@ -1284,6 +1284,15 @@
     }
 }
 
+@media (max-width: 640px) {
+    .verification-admin .va-decision-column {
+        grid-template-columns: 1fr;
+    }
+
+    .verification-admin .va-decision-footnote {
+        grid-column: auto;
+    }
+}
 @media (max-width: 560px) {
     .verification-admin {
         padding-bottom: 28px;
