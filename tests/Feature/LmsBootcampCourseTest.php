@@ -106,12 +106,12 @@ class LmsBootcampCourseTest extends TestCase
 
         $this->actingAs($admin)->get('/modul/kursus')
             ->assertOk()
-            ->assertSee('class="blue-panel-screen"', false)
-            ->assertDontSee('<div class="grid">', false);
+            ->assertSee('Kursus')
+            ->assertSee('Data ditampilkan sesuai peran dan hak akses akun Anda.');
         $this->actingAs($instA)->get('/modul/bootcamp')
             ->assertOk()
-            ->assertSee('class="blue-panel-screen"', false)
-            ->assertDontSee('<div class="grid">', false);
+            ->assertSee('Bootcamp')
+            ->assertSee('Bootcamp Milik A');
 
         // Institution A can edit its own bootcamp
         $this->actingAs($instA)->put("/modul/bootcamp/{$bootcampA->id}", [

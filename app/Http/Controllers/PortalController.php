@@ -477,7 +477,18 @@ class PortalController extends Controller
         abort_unless($user, 404);
         $skills = DB::table('skills')->where('user_id', $id)->orderBy('name')->get();
         $certificates = $user->certificates_public
-            ? DB::table('certificates')->where('user_id', $id)->whereNull('revoked_at')->orderByDesc('issued_at')->get()
+            ? DB::table('certificates')
+                ->leftJoin('courses', fn ($join) => $join
+                    ->on('courses.id', '=', 'certificates.program_id')
+                    ->where('certificates.program_type', 'course'))
+                ->leftJoin('bootcamps', fn ($join) => $join
+                    ->on('bootcamps.id', '=', 'certificates.program_id')
+                    ->where('certificates.program_type', 'bootcamp'))
+                ->where('certificates.user_id', $id)
+                ->whereNull('certificates.revoked_at')
+                ->orderByDesc('certificates.issued_at')
+                ->select('certificates.*', DB::raw('COALESCE(courses.title, bootcamps.title) as program_title'))
+                ->get()
             : collect();
         return view('public-profile', compact('user', 'skills', 'certificates'));
     }

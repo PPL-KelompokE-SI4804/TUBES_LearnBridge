@@ -5,12 +5,12 @@ namespace Tests\Feature;
 use App\Models\ForumComment;
 use App\Models\ForumThread;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ForumDiscussionTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     private function basicAuthHeaders(User $user): array
     {
@@ -85,7 +85,7 @@ class ForumDiscussionTest extends TestCase
         $response = $this->withHeaders($this->basicAuthHeaders($pelajar))
             ->postJson('/api/v1/forum-threads', [
                 'title' => 'Tes',
-                'body' => 'Terlalu singkat',
+                'body' => 'Pendek',
             ]);
 
         $response->assertUnprocessable()
