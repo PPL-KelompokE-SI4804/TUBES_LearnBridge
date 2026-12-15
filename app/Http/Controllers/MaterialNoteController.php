@@ -121,12 +121,7 @@ class MaterialNoteController extends Controller
     // Aturan isi catatan untuk tulis & ubah. Batasnya sama dengan penghitung karakter di form.
     private function validateBody(Request $request): array
     {
-        $max = MaterialNote::BODY_MAX_LENGTH;
-        return $request->validate(['body' => 'required|string|max:'.$max], [
-            'body.required' => 'Isi catatan wajib diisi.',
-            'body.string' => 'Isi catatan harus berupa teks.',
-            'body.max' => "Isi catatan maksimal {$max} karakter.",
-        ]);
+        return $request->validate(MaterialNote::bodyRules(), MaterialNote::bodyMessages());
     }
 
     // Pencarian (isi catatan & judul materi), filter kursus/materi, dan urutan pin.

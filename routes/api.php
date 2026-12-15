@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\AnnouncementController as AnnouncementController;
+use App\Http\Controllers\Api\V1\BookmarkApiController;
+use App\Http\Controllers\Api\V1\CertificateApiController;
+use App\Http\Controllers\Api\V1\MaterialNoteApiController;
 use App\Http\Controllers\Api\V1\MaterialProgressController;
 use App\Http\Controllers\Api\V1\QuestionController;
 use App\Http\Controllers\Api\V1\QuizController;
@@ -125,4 +128,36 @@ Route::prefix('v1')->middleware('api.basic')->group(function () {
         Route::post('/{id}/publish', [AnnouncementController::class, 'publishForAdmin'])->whereNumber('id');
         Route::delete('/{id}', [AnnouncementController::class, 'destroyForAdmin'])->whereNumber('id');
     });
+});
+
+// PBI 14 - Sertifikat. Tidak ada update/delete: koreksi lewat pencabutan lalu penerbitan ulang.
+// PBI 15 - Catatan pribadi pada materi. PBI 16 - Bookmark kursus (tanpa update).
+Route::prefix('v1')->middleware('api.basic')->group(function () {
+    Route::middleware('role:admin')->prefix('admin/certificates')->group(function () {
+        Route::post('/', [CertificateApiController::class, 'store']);
+        Route::get('/', [CertificateApiController::class, 'indexForAdmin']);
+        Route::get('/{id}', [CertificateApiController::class, 'showForAdmin'])->whereNumber('id');
+        Route::post('/{id}/revoke', [CertificateApiController::class, 'revoke'])->whereNumber('id');
+    });
+
+    Route::middleware('role:pelajar')->group(function () {
+        Route::get('/users/me/certificates', [CertificateApiController::class, 'indexMine']);
+
+        Route::post('/materials/{materialId}/notes', [MaterialNoteApiController::class, 'storeForMaterial'])->whereNumber('materialId');
+        Route::get('/materials/{materialId}/notes', [MaterialNoteApiController::class, 'indexForMaterial'])->whereNumber('materialId');
+        Route::get('/users/me/material-notes', [MaterialNoteApiController::class, 'indexMine']);
+        Route::get('/users/me/material-notes/{id}', [MaterialNoteApiController::class, 'showMine'])->whereNumber('id');
+        Route::patch('/users/me/material-notes/{id}', [MaterialNoteApiController::class, 'updateMine'])->whereNumber('id');
+        Route::delete('/users/me/material-notes/{id}', [MaterialNoteApiController::class, 'destroyMine'])->whereNumber('id');
+
+        Route::post('/users/me/bookmarks', [BookmarkApiController::class, 'store']);
+        Route::get('/users/me/bookmarks', [BookmarkApiController::class, 'index']);
+        Route::get('/users/me/bookmarks/{courseId}', [BookmarkApiController::class, 'show'])->whereNumber('courseId');
+        Route::delete('/users/me/bookmarks/{courseId}', [BookmarkApiController::class, 'destroy'])->whereNumber('courseId');
+    });
+});
+
+// PBI 14 - Verifikasi keaslian sertifikat bersifat publik (tanpa api.basic), dibatasi laju permintaannya.
+Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
+    Route::get('/certificates/verify/{verificationCode}', [CertificateApiController::class, 'verify']);
 });
