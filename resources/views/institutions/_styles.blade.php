@@ -58,4 +58,32 @@
 .institution-admin .ia-detail-grid{padding:20px}
 .institution-admin .ia-status-row{margin-top:16px}
 @media(max-width:720px){.institution-admin .ia-hero{align-items:flex-start}.institution-admin .ia-hero-mark{flex-basis:52px;width:52px;height:52px;border-radius:17px;font-size:1.35rem}.institution-admin .ia-toolbar{grid-template-columns:1fr}.institution-admin .ia-toolbar .ia-btn{width:100%}.institution-admin .ia-pagination{align-items:flex-start;flex-direction:column}.institution-admin .ia-form-grid,.institution-admin .ia-detail-grid{grid-template-columns:1fr}.institution-admin .ia-field-full,.institution-admin .ia-section-title,.institution-admin .ia-detail-wide{grid-column:auto}}
+/* LearnBridge login visual system */
+.institution-admin .ia-hero {
+    border-color: #ffffff22;
+    background: radial-gradient(ellipse at 78% 4%, #2dd4bf18 0, transparent 34%), linear-gradient(145deg, #143b63 0%, #102b4a 48%, #10243e 100%);
+    box-shadow: 0 24px 60px #050b1833;
+}
+.institution-admin .ia-kicker { color: #b4f3e8; }
+.institution-admin .ia-hero h1 { color: #fff; }
+.institution-admin .ia-hero-copy { color: #c2d1e1; }
+.institution-admin .ia-hero-mark {
+    border-color: #b3f1e34d;
+    background: linear-gradient(145deg, #56dfc4, #1faeaa);
+    box-shadow: 0 8px 24px #26c9b536;
+    color: white;
+}
+.institution-admin .ia-btn:not(.ia-btn-light):not(.ia-btn-danger) {
+    background: linear-gradient(100deg, #137f89, #1cac9d);
+    box-shadow: 0 10px 22px #109b9140;
+}
+.institution-admin .ia-btn:not(.ia-btn-light):not(.ia-btn-danger):hover { box-shadow: 0 14px 27px #109b914d; }
+.institution-admin .ia-toolbar input:focus,
+.institution-admin .ia-toolbar select:focus,
+.institution-admin .ia-form input:focus,
+.institution-admin .ia-form select:focus,
+.institution-admin .ia-form textarea:focus {
+    border-color: #35bcae;
+    box-shadow: 0 0 0 4px #36c6b31c;
+}
 </style>
