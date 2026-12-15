@@ -29,6 +29,14 @@
                         <option value="rejected" @selected($status === 'rejected')>Ditolak</option>
                     </select>
                 </div>
+                <div>
+                    <label for="activity_status">Status keaktifan</label>
+                    <select id="activity_status" name="activity_status">
+                        <option value="" @selected($activityStatus === '')>Semua status</option>
+                        <option value="active" @selected($activityStatus === 'active')>Aktif</option>
+                        <option value="inactive" @selected($activityStatus === 'inactive')>Nonaktif</option>
+                    </select>
+                </div>
                 <button class="ia-btn" type="submit"><span aria-hidden="true">⌕</span> Cari institusi</button>
             </div>
         </form>
