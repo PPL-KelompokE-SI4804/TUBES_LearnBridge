@@ -89,6 +89,24 @@
     .lear13-workspace .question-answer { overflow-wrap:anywhere; display:flow-root; }
     .lear13-workspace a:focus-visible,.lear13-workspace button:focus-visible { outline:3px solid #24b7aa; outline-offset:3px; }
     @media(max-width:600px) { .lear13-workspace .question-fields { grid-template-columns:1fr; } .lear13-question-body { padding:14px; } }
+    .lear13-form-panel { border:1px solid #dce7ec; border-radius:16px; background:#f8fbfc; margin-bottom:24px; }
+    .lear13-form-panel > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; padding:20px; color:#14263d; font-weight:800; list-style:none; }
+    .lear13-form-panel > summary::-webkit-details-marker { display:none; }
+    .lear13-form-panel > summary::after { content:'+'; color:#087e82; font-size:24px; }
+    .lear13-form-panel[open] > summary::after { content:'−'; }
+    .lear13-form-panel > summary:focus-visible { outline:3px solid #24b7aa; outline-offset:2px; }
+    .lear13-form-content { padding:0 20px 20px; }
+    .lear13-form-content .question-form { gap:22px; }
+    .lear13-form-content label { display:block; margin-bottom:7px; font-weight:700; }
+    .lear13-form-content select,.lear13-form-content textarea,.lear13-form-content input:not([type=radio]) { width:100%; box-sizing:border-box; min-height:42px; border:1px solid #cbdbe3; border-radius:9px; padding:10px; background:white; color:#14263d; }
+    .lear13-form-content textarea { resize:vertical; }
+    .lear13-form-content .question-option { background:white; margin-bottom:8px; }
+    .lear13-form-content .question-option.is-correct { background:#e8f7ef; border-color:#86cba2; }
+    .lear13-form-content input[type=radio] { accent-color:#087e82; flex-shrink:0; width:18px; height:18px; }
+    .lear13-form-content .question-form > .actions { justify-content:flex-end; border-top:1px solid #dce7ec; padding-top:16px; }
+    .lear13-form-content #addOption[hidden] { display:none !important; }
+    .lear13-form-content .question-option button { flex-shrink:0; }
+    @media(max-width:600px) { .lear13-form-content { padding:0 12px 12px; } .lear13-form-content .question-option { gap:6px; padding:8px; } }
 </style>
 
 @php
@@ -119,9 +137,10 @@
 
 @if($isInstitution)
 
-<div class="lear13-card">
-
-    <h2>{{ $editing ? 'Edit soal' : 'Tambah soal baru' }}</h2>
+<details class="lear13-form-panel" @if($editing || $errors->any()) open @endif>
+    <summary>{{ $editing ? 'Edit soal' : 'Tambah soal baru' }}</summary>
+    <div class="lear13-form-content">
+    <p class="muted">Isi pertanyaan, tentukan opsi jawaban, lalu pilih satu kunci jawaban yang benar.</p>
 
     @if($quizzes->isEmpty())
 
@@ -254,7 +273,8 @@
 
     @endif
 
-</div>
+    </div>
+</details>
 
 @endif
 
@@ -377,7 +397,7 @@
 
         options.forEach((value, index) => {
             const row = document.createElement('div');
-            row.className = 'question-option';
+            row.className = 'question-option' + (index === correct ? ' is-correct' : '');
 
             const radio = document.createElement('input');
             radio.type = 'radio';
@@ -393,6 +413,9 @@
 
             radio.addEventListener('change', () => {
                 correct = index;
+                container.querySelectorAll('.question-option').forEach((item, i) => {
+                    item.classList.toggle('is-correct', i === correct);
+                });
             });
 
             const label = document.createElement('strong');
@@ -419,6 +442,7 @@
                 const remove = document.createElement('button');
                 remove.type = 'button';
                 remove.textContent = '×';
+                remove.setAttribute('aria-label', 'Hapus opsi ' + String.fromCharCode(65 + index));
                 remove.className = 'question-delete';
 
                 remove.addEventListener('click', () => {
