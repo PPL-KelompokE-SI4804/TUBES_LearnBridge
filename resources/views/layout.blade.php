@@ -1,5 +1,6 @@
 @php($isAuthPage = request()->routeIs('login') || request()->is('register'))
 @php($isCertPage = in_array($theme ?? null, ['cert', 'note', 'bookmark', 'course'], true))
+@php($isBlueModulePage = request()->is('modul/kursus', 'modul/kursus/*', 'modul/bootcamp', 'modul/bootcamp/*'))
 @php($useAuthAlerts = $isAuthPage || $isCertPage)
 @php($profilePhotoPath = auth()->check() ? auth()->user()->profile_photo_path : null)
 @php($profilePhotoUrl = $profilePhotoPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($profilePhotoPath) ? route('profile.photo') : null)
@@ -134,7 +135,22 @@
 .course-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.course-actions>form:not(.bm-form),.course-actions>a.auth-submit{flex:1 1 220px;margin:0}.course-actions a.auth-submit{text-decoration:none}.course-actions .bm-btn{height:53px;padding:0 18px;border-radius:13px}
 .course-role-note{flex:1 1 100%;margin:4px 0 0;color:#8494a7;font-size:.84rem}
 @media(max-width:760px){.course-mobile-thumb{display:block;margin:0 0 22px}.course-mobile-thumb .course-thumb{max-height:200px;border-color:#e3eaf2;box-shadow:0 12px 24px #142c4a1f}}
-</style></head><body class="{{ $isAuthPage ? 'auth-screen' : ($isCertPage ? 'auth-screen cert-screen' : '') }}">
+/* Dark-blue management panel theme (kursus & bootcamp) */
+body.blue-panel-screen{min-height:100vh;position:relative;overflow-x:hidden;color:#f8fafc;background:radial-gradient(ellipse at 12% 15%,#1c416b 0,transparent 34%),radial-gradient(ellipse at 91% 88%,#163b5b 0,transparent 35%),#101d37}
+body.blue-panel-screen:before,body.blue-panel-screen:after{content:"";position:fixed;border:1px solid #ffffff12;border-radius:50%;pointer-events:none;z-index:0}
+body.blue-panel-screen:before{width:570px;height:570px;top:-320px;right:-110px}
+body.blue-panel-screen:after{width:440px;height:440px;bottom:-280px;left:-160px}
+body.blue-panel-screen .top{position:relative;z-index:2;background:#0c1a30e6;border-bottom:1px solid #ffffff14;backdrop-filter:blur(8px)}
+body.blue-panel-screen .top .btn.secondary{background:#ffffff;color:#15243b}
+body.blue-panel-screen .wrap{position:relative;z-index:1}
+body.blue-panel-screen .wrap>p>a{color:#8eeedc;font-weight:600;text-decoration:none}
+body.blue-panel-screen .wrap>p>a:hover{text-decoration:underline}
+body.blue-panel-screen .wrap>h1{color:#ffffff}
+body.blue-panel-screen .wrap>.muted{color:#bfd0e4}
+body.blue-panel-screen .card{color:#1c2841;border-radius:20px;border:1px solid #ffffff26;padding:28px;box-shadow:0 24px 60px #050b1866}
+body.blue-panel-screen .card input,body.blue-panel-screen .card select,body.blue-panel-screen .card textarea{border:1px solid #dce5ef;border-radius:10px;background:#fbfdff}
+body.blue-panel-screen .card input:focus,body.blue-panel-screen .card select:focus,body.blue-panel-screen .card textarea:focus{outline:none;border-color:#35bcae;background:#fff;box-shadow:0 0 0 4px #36c6b31c}
+</style></head><body class="{{ $isAuthPage ? 'auth-screen' : ($isCertPage ? 'auth-screen cert-screen' : ($isBlueModulePage ? 'blue-panel-screen' : '')) }}">
 @unless($isAuthPage)<header class="top"><a href="/dashboard">LearnBridge</a><div class="top-actions">@auth <span class="top-identity">{{ auth()->user()->name }} · {{ ucfirst(auth()->user()->role) }}</span><a class="top-profile" href="{{ route('profile.edit') }}" aria-label="Buka menu profil" title="Menu Profil">@if($profilePhotoUrl)<img class="top-profile-avatar" src="{{ $profilePhotoUrl }}" alt="Foto profil {{ auth()->user()->name }}">@else<span class="top-profile-fallback" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="9" r="3" stroke="currentColor" stroke-width="1.7"/><path d="M6.8 19c.8-2.8 2.5-4.2 5.2-4.2s4.4 1.4 5.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>@endif<span class="top-profile-label">Profil</span></a>@if(request()->routeIs('profile.edit'))<form style="display:inline" method="post" action="/logout">@csrf <button class="btn secondary" type="submit">Keluar</button></form>@endif @else <a href="/login">Masuk</a>@endauth</div></header>@endunless
 <main class="{{ $isAuthPage ? 'auth-main' : ($isCertPage ? 'auth-main cert-main' : 'wrap') }}">
 @if($useAuthAlerts && (session('success') || $errors->any()))<div class="auth-alerts">@endif
