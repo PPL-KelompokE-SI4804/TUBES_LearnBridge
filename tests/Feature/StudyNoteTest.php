@@ -394,4 +394,116 @@ class StudyNoteTest extends TestCase
             ->assertSee('Buang Draft')
             ->assertSee('Draft dipulihkan');
     }
+
+    // ===== PBI 15: filter per kursus/materi & penghitung karakter =====
+
+    private function extraCourseMaterial(int $courseId, string $title): int
+    {
+        return DB::table('materials')->insertGetId([
+            'program_type' => 'course', 'program_id' => $courseId, 'title' => $title,
+            'body' => 'Isi materi.', 'position' => 2, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    public function test_filter_kursus_dan_materi_hanya_mengembalikan_catatan_milik_sendiri(): void
+    {
+        [$pelajar, $materialId, $courseId] = $this->learningContext();
+        $other = User::factory()->create(['role' => 'pelajar']);
+        $materialDua = $this->extraCourseMaterial($courseId, 'Materi Kedua');
+        $this->insertNote($pelajar, $materialId, 'Catatan saya materi satu');
+        $this->insertNote($pelajar, $materialDua, 'Catatan saya materi dua');
+        $this->insertNote($other, $materialId, 'Catatan orang lain materi satu');
+
+        $this->actingAs($pelajar)->get("/catatan?kursus=course-{$courseId}")
+            ->assertOk()
+            ->assertSee('Catatan saya materi satu')
+            ->assertSee('Catatan saya materi dua')
+            ->assertDontSee('Catatan orang lain materi satu');
+
+        $this->actingAs($pelajar)->get("/catatan?kursus=course-{$courseId}&materi={$materialDua}")
+            ->assertOk()
+            ->assertSee('Catatan saya materi dua')
+            ->assertDontSee('Catatan saya materi satu')
+            ->assertDontSee('Catatan orang lain materi satu');
+    }
+
+    public function test_filter_dapat_digabung_dengan_pencarian(): void
+    {
+        [$pelajar, $materialId, $courseId] = $this->learningContext();
+        $other = User::factory()->create(['role' => 'pelajar']);
+        $materialDua = $this->extraCourseMaterial($courseId, 'Materi Kedua');
+        $this->insertNote($pelajar, $materialId, 'Rumus turunan dasar');
+        $this->insertNote($pelajar, $materialId, 'Ringkasan bab satu');
+        $this->insertNote($pelajar, $materialDua, 'Rumus turunan lanjutan');
+        $this->insertNote($other, $materialId, 'Rumus turunan orang lain');
+
+        $this->actingAs($pelajar)->get("/catatan?q=turunan&materi={$materialId}")
+            ->assertOk()
+            ->assertSee('Rumus turunan dasar')
+            ->assertDontSee('Ringkasan bab satu')
+            ->assertDontSee('Rumus turunan lanjutan')
+            ->assertDontSee('Rumus turunan orang lain');
+
+        $this->actingAs($pelajar)->get("/catatan?q=tidak-ada-kata-ini&kursus=course-{$courseId}")
+            ->assertOk()
+            ->assertSee('Tidak ada catatan yang cocok')
+            ->assertSee('href="/catatan">Reset</a>', false);
+    }
+
+    public function test_nilai_filter_harus_milik_pengguna(): void
+    {
+        [$pelajar, $materialId, $courseId] = $this->learningContext();
+        $other = User::factory()->create(['role' => 'pelajar']);
+        $materialLain = $this->extraCourseMaterial($courseId, 'Materi Orang Lain');
+        $this->insertNote($pelajar, $materialId, 'Catatan saya');
+        $this->insertNote($other, $materialLain, 'Catatan rahasia orang lain');
+
+        // Materi yang hanya punya catatan orang lain ditolak.
+        $this->actingAs($pelajar)->from('/catatan')->get("/catatan?materi={$materialLain}")
+            ->assertRedirect('/catatan')->assertSessionHasErrors('materi');
+        $this->actingAs($pelajar)->from('/catatan')->get('/catatan?kursus=course-999999')
+            ->assertRedirect('/catatan')->assertSessionHasErrors('kursus');
+        $this->actingAs($pelajar)->from('/catatan')->get('/catatan?kursus=bukan-format')
+            ->assertRedirect('/catatan')->assertSessionHasErrors('kursus');
+        // Ekspor memakai validasi yang sama.
+        $this->actingAs($pelajar)->from('/catatan')->get("/catatan/ekspor/txt?materi={$materialLain}")
+            ->assertRedirect('/catatan')->assertSessionHasErrors('materi');
+    }
+
+    public function test_dropdown_filter_hanya_berisi_kursus_dan_materi_yang_memiliki_catatan(): void
+    {
+        [$pelajar, $materialId, $courseId] = $this->learningContext();
+        $materialKosong = $this->extraCourseMaterial($courseId, 'Materi Tanpa Catatan');
+        $other = User::factory()->create(['role' => 'pelajar']);
+        $this->insertNote($pelajar, $materialId, 'Catatan saya');
+        $this->insertNote($other, $materialKosong, 'Catatan orang lain');
+
+        $this->actingAs($pelajar)->get('/catatan')
+            ->assertOk()
+            ->assertSee('value="course-'.$courseId.'"', false)
+            ->assertSee('value="'.$materialId.'"', false)
+            ->assertDontSee('Materi Tanpa Catatan');
+    }
+
+    public function test_form_catatan_menampilkan_penghitung_karakter_dari_aturan_validasi(): void
+    {
+        [$pelajar, $materialId] = $this->learningContext();
+        $max = \App\Models\MaterialNote::BODY_MAX_LENGTH;
+        $this->insertNote($pelajar, $materialId, 'Halo');
+
+        $this->actingAs($pelajar)->get("/materi/{$materialId}")
+            ->assertOk()
+            ->assertSee("0 / {$max} karakter")
+            ->assertSee("4 / {$max} karakter")
+            ->assertSee('data-note-max="'.$max.'"', false)
+            ->assertSee('maxlength="'.$max.'"', false);
+
+        // Batas penghitung sama dengan batas validasi server.
+        $this->actingAs($pelajar)->from("/materi/{$materialId}")
+            ->post("/materi/{$materialId}/catatan", ['body' => str_repeat('a', $max + 1)])
+            ->assertSessionHasErrors('body');
+        $this->actingAs($pelajar)->from("/materi/{$materialId}")
+            ->post("/materi/{$materialId}/catatan", ['body' => str_repeat('a', $max)])
+            ->assertSessionHasNoErrors();
+    }
 }
