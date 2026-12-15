@@ -436,6 +436,27 @@ class PortalController extends Controller
         }
     }
 
+    public function profile()
+    {
+        $user = auth()->user();
+        $institution = $user->isInstitution() ? $user->institution : null;
+
+        return view('profile', compact('institution'));
+    }
+
+    public function profilePhoto()
+    {
+        $path = auth()->user()->profile_photo_path;
+        abort_unless($path && Storage::disk('public')->exists($path), 404);
+
+        return Storage::disk('public')->response($path, null, [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => 'Thu, 01 Jan 1970 00:00:00 GMT',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function updateProfile(Request $request)
     {
         $data = $request->validate([
@@ -444,11 +465,29 @@ class PortalController extends Controller
             'bio' => 'nullable|string|max:5000',
             'profile_public' => 'nullable|boolean',
             'certificates_public' => 'nullable|boolean',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'remove_photo' => 'nullable|boolean',
         ]);
-        auth()->user()->update($data + [
+        $user = auth()->user();
+        $oldPhotoPath = $user->profile_photo_path;
+        $photo = $data['photo'] ?? null;
+        unset($data['photo'], $data['remove_photo']);
+
+        if ($photo) {
+            $data['profile_photo_path'] = $photo->store('profile-photos', 'public');
+        } elseif ($request->boolean('remove_photo')) {
+            $data['profile_photo_path'] = null;
+        }
+
+        $user->update($data + [
             'profile_public' => $request->boolean('profile_public'),
             'certificates_public' => $request->boolean('certificates_public'),
         ]);
+
+        if ($oldPhotoPath && $oldPhotoPath !== $user->profile_photo_path) {
+            Storage::disk('public')->delete($oldPhotoPath);
+        }
+
         return back()->with('success', 'Profil berhasil diperbarui.');
     }
 
