@@ -3,37 +3,154 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Komentar Diskusi & Rekomendasi Kursus - LearnBridge</title>
+    <title>Komentar Diskusi & Rekomendasi Kursus · LearnBridge</title>
     <style>
-        body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; margin: 0; color: #1f2937; }
-        .topbar { background: #1e3a5f; color: #fff; padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; }
-        .topbar a { color: #fff; text-decoration: none; font-weight: 700; font-size: 18px; }
-        .container { max-width: 1120px; margin: 28px auto; padding: 0 20px; }
-        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
-        .stat-box { background: #fff; border-radius: 10px; padding: 16px 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-        .stat-label { font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; }
-        .stat-value { font-size: 24px; font-weight: 700; color: #1e3a5f; margin-top: 4px; }
-        .card { background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 22px; }
-        .alert-success { background: #dcfce7; color: #166534; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; }
-        .alert-error { background: #fee2e2; color: #991b1b; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; }
-        .rec-banner { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
-        .rec-item { border: 1px solid #dbeafe; background: #f8fbff; border-radius: 9px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; }
-        .rec-rating { font-size: 12px; font-weight: 700; color: #b45309; }
+        html, body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #f3f7f9;
+            margin: 0;
+            padding: 0;
+            color: #10263b;
+        }
+        .topbar {
+            background: #0d263f;
+            border-bottom: 1px solid rgba(216, 246, 240, 0.12);
+            color: #e2eef4;
+            padding: 14px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .topbar a {
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 18px;
+            letter-spacing: -0.01em;
+        }
+        .topbar-user {
+            font-size: 13px;
+            color: #b7efe5;
+            font-weight: 600;
+        }
+        .container {
+            max-width: 1120px;
+            margin: 24px auto 52px;
+            padding: 0 20px;
+            box-sizing: border-box;
+        }
+
+        /* Hero Banner Navy-Teal */
+        .lb-hero {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0d263f 0%, #15395b 55%, #195668 100%);
+            border-radius: 18px;
+            padding: 26px 30px;
+            color: #ffffff;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 24px rgba(13, 38, 63, 0.12);
+        }
+        .lb-hero::after {
+            content: "";
+            position: absolute;
+            right: -50px;
+            top: -65px;
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(117, 234, 212, 0.2) 0%, rgba(117, 234, 212, 0) 70%);
+            pointer-events: none;
+        }
+        .lb-back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #9be3d6;
+            text-decoration: none;
+            margin-bottom: 8px;
+        }
+        .lb-back-link:hover { color: #ffffff; }
+        .lb-hero h1 {
+            margin: 0 0 6px;
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+        }
+        .lb-hero h1 span { color: #75ead4; }
+        .lb-hero p {
+            margin: 0;
+            font-size: 13.5px;
+            color: #cde0ea;
+            max-width: 650px;
+            line-height: 1.55;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .stat-box {
+            background: #ffffff;
+            border: 1px solid #dce6ec;
+            border-radius: 16px;
+            padding: 16px 20px;
+            box-shadow: 0 4px 16px rgba(18, 47, 75, 0.04);
+        }
+        .stat-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #1c9c9a;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        .stat-value {
+            font-size: 25px;
+            font-weight: 800;
+            color: #122f4b;
+            margin-top: 4px;
+        }
+
+        .card { background: #fff; border: 1px solid #dce6ec; border-radius: 18px; padding: 22px 26px; box-shadow: 0 4px 16px rgba(18, 47, 75, 0.04); margin-bottom: 20px; }
+        .lb-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #1c9c9a; margin: 0 0 3px; }
+        .alert-success { background: #e6f8f5; border: 1px solid #9be3d6; color: #0f5e59; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 13.5px; font-weight: 600; }
+        .alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 13.5px; font-weight: 600; }
+
+        /* Rekomendasi Kursus Teratas */
+        .rec-banner { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+        .rec-item {
+            border: 1px solid #cde9e5;
+            background: linear-gradient(180deg, #f6fcfb 0%, #ffffff 100%);
+            border-radius: 14px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.12s, box-shadow 0.15s;
+        }
+        .rec-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(28, 156, 154, 0.1);
+        }
+        .rec-rating { font-size: 12px; font-weight: 700; color: #b45309; background: #fef6e4; padding: 3px 9px; border-radius: 999px; }
+
         .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
         input[type="text"], textarea, select { font-family: inherit; width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; box-sizing: border-box; background: #fff; color: #1f2937; }
-        input[type="text"]:focus, textarea:focus, select:focus { outline: none; border-color: #2b548a; box-shadow: 0 0 0 2px rgba(43, 84, 138, 0.12); }
-        .btn { font-family: inherit; background: #2b548a; color: #fff; border: none; padding: 8px 14px; border-radius: 7px; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; transition: background 0.15s; }
-        .btn:hover { background: #1e3a5f; }
+        .btn { font-family: inherit; background: #2b548a; color: #fff; border: none; padding: 8px 14px; border-radius: 7px; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
         .btn-outline { background: #fff; color: #1e3a5f; border: 1px solid #cbd5e1; }
-        .btn-outline:hover { background: #f8fafc; }
         .btn-secondary { background: #4b5563; color: #fff; }
-        .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; font-weight: 500; }
+        .btn-sm { padding: 5px 11px; font-size: 12px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+        .btn-soft-mint { background: #e6f8f5; color: #0f5e59; border: 1px solid #a7e8dc; }
+        .btn-soft-mint:hover { background: #d5f4ee; }
         .btn-soft-primary { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-        .btn-soft-primary:hover { background: #dbeafe; }
         .btn-soft-warning { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
-        .btn-soft-warning:hover { background: #fef3c7; }
         .btn-soft-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
-        .btn-soft-danger:hover { background: #fee2e2; }
         .tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #e5e7eb; padding-bottom: 12px; margin-bottom: 16px; }
         .tab-link { padding: 6px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; text-decoration: none; color: #4b5563; background: #f3f4f6; }
         .tab-link.active { background: #1e3a5f; color: #fff; }
@@ -46,7 +163,6 @@
         .stream-card.is-hidden { border-left: 4px solid #dc2626; background: #fefafa; }
         .quote-box { background: #f8fafc; border-left: 3px solid #94a3b8; padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 10px 0; font-size: 12.5px; color: #475569; }
         .course-pill { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe; font-size: 12.5px; color: #1e3a5f; text-decoration: none; }
-        .course-pill:hover { background: #dbeafe; }
         .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
         .badge-role { background: #f3f4f6; color: #4b5563; text-transform: capitalize; }
         .badge-visible { background: #dcfce7; color: #166534; }
@@ -59,7 +175,7 @@
 <body>
     <div class="topbar">
         <a href="{{ url('/dashboard') }}">LearnBridge</a>
-        <div style="font-size:14px;">{{ auth()->user()->name }} &bull; {{ ucfirst(auth()->user()->role) }}</div>
+        <div class="topbar-user">{{ auth()->user()->name }} &bull; {{ ucfirst(auth()->user()->role) }}</div>
     </div>
 
     <div class="container">
@@ -71,9 +187,11 @@
             <div class="alert-error">{{ $errors->first() }}</div>
         @endif
 
-        <p><a href="{{ url('/dashboard') }}" style="color:#2b548a; text-decoration:none; font-size:14px;">&larr; Dashboard</a></p>
-        <h1 style="margin-bottom:4px; font-size:24px;">Komentar Diskusi & Rekomendasi Kursus</h1>
-        <p style="color:#6b7280; margin-top:0; margin-bottom:20px; font-size:14px;">Berpartisipasi dalam diskusi sambil membagikan rujukan kursus ber-rating tinggi berdasarkan ulasan pengguna.</p>
+        <section class="lb-hero">
+            <a href="{{ url('/dashboard') }}" class="lb-back-link">&larr; Kembali ke Dashboard</a>
+            <h1>Komentar Diskusi & <span>Rekomendasi Kursus</span></h1>
+            <p>Berpartisipasi dalam diskusi sambil membagikan rujukan kursus ber-rating tinggi berdasarkan ulasan pengguna LearnBridge.</p>
+        </section>
 
         <div class="stats-grid">
             <div class="stat-box">
@@ -95,10 +213,13 @@
         </div>
 
         @if ($topRatedCourses->isNotEmpty())
-            <div class="card" style="padding:18px 22px;">
+            <div class="card">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                    <strong style="font-size:15px; color:#1e3a5f;">Rekomendasi Kursus Teratas (Berdasarkan Ulasan & Rating)</strong>
-                    <a href="{{ url('/modul/ulasan') }}" style="font-size:12.5px; color:#2b548a; text-decoration:none; font-weight:600;">Lihat Semua Ulasan &rarr;</a>
+                    <div>
+                        <p class="lb-kicker">Pilihan Komunitas</p>
+                        <strong style="font-size:17px; color:#122f4b; font-weight:800;">Rekomendasi Kursus Teratas (Berdasarkan Ulasan & Rating)</strong>
+                    </div>
+                    <a href="{{ url('/modul/ulasan') }}" style="font-size:13px; color:#1c9c9a; text-decoration:none; font-weight:700;">Lihat Semua Ulasan &rarr;</a>
                 </div>
                 <div class="rec-banner">
                     @foreach ($topRatedCourses as $course)
@@ -109,11 +230,11 @@
                         @endphp
                         <div class="rec-item">
                             <div>
-                                <div style="font-weight:700; font-size:13.5px; color:#1f2937;">{{ $course->title }}</div>
+                                <div style="font-weight:700; font-size:14px; color:#10263b; line-height:1.4;">{{ $course->title }}</div>
                             </div>
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; gap:8px;">
                                 <span class="rec-rating">&#9733; {{ $rating }}</span>
-                                <a href="{{ url('/kursus/' . $course->id) }}" class="btn btn-sm btn-soft-primary">Detail</a>
+                                <a href="{{ url('/kursus/' . $course->id) }}" class="btn-sm btn-soft-mint">Detail</a>
                             </div>
                         </div>
                     @endforeach
