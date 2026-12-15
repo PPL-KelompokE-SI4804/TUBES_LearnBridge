@@ -38,6 +38,9 @@
                     </select>
                 </div>
                 <button class="ia-btn" type="submit"><span aria-hidden="true">⌕</span> Cari institusi</button>
+                @if($search !== '' || $status !== '' || $activityStatus !== '')
+                    <a class="ia-btn ia-btn-light" href="/admin/institusi">Reset filter</a>
+                @endif
             </div>
         </form>
     </section>
