@@ -128,6 +128,8 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [PortalController::class, 'index']);
+    Route::get('/profil', [PortalController::class, 'profile'])->name('profile.edit');
+    Route::get('/profil/foto', [PortalController::class, 'profilePhoto'])->name('profile.photo');
     Route::get('/bootcamp/{id}', [PortalController::class, 'showBootcamp'])->whereNumber('id')->name('bootcamp.show');
     Route::post('/bootcamp/{id}/materi', [PortalController::class, 'storeBootcampMaterial'])->whereNumber('id')->name('bootcamp.material.store');
     Route::post('/bootcamp/{id}/materi/{material}/complete', [PortalController::class, 'completeBootcampMaterial'])->whereNumber(['id', 'material'])->name('bootcamp.material.complete');
@@ -204,6 +206,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/bookmark', [BookmarkController::class, 'index']);
         Route::post('/bookmark', [BookmarkController::class, 'store']);
         Route::delete('/bookmark/{id}', [BookmarkController::class, 'destroy'])->whereNumber('id');
+        Route::post('/bookmark/folder', [BookmarkController::class, 'storeFolder']);
+        Route::put('/bookmark/folder/{id}', [BookmarkController::class, 'updateFolder'])->whereNumber('id');
+        Route::delete('/bookmark/folder/{id}', [BookmarkController::class, 'destroyFolder'])->whereNumber('id');
+        Route::patch('/bookmark/{id}/folder', [BookmarkController::class, 'moveToFolder'])->whereNumber('id');
+        Route::put('/bookmark/{id}/catatan', [BookmarkController::class, 'updateNote'])->whereNumber('id');
     });
 
     // PBI 15 - Catatan belajar pribadi pelajar. material_id otomatis dari materi yang dibuka.
@@ -212,6 +219,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/materi/{id}/catatan', [MaterialNoteController::class, 'store'])->whereNumber('id');
         Route::put('/catatan/{id}', [MaterialNoteController::class, 'update'])->whereNumber('id');
         Route::delete('/catatan/{id}', [MaterialNoteController::class, 'destroy'])->whereNumber('id');
+        Route::patch('/catatan/{id}/pin', [MaterialNoteController::class, 'pin'])->whereNumber('id');
+        Route::get('/catatan/ekspor/{format}', [MaterialNoteController::class, 'export'])->whereIn('format', ['txt', 'pdf']);
     });
 
     Route::post('/kuis/{quiz}/kumpulkan', [PortalController::class, 'submitQuiz']);
@@ -249,3 +258,4 @@ Route::middleware('auth')->group(function () {
         Route::delete('/admin/kategori/{id}', [CategoryController::class, 'destroy'])->whereNumber('id');
     });
 });
+

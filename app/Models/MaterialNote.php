@@ -7,7 +7,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MaterialNote extends Model
 {
-    protected $fillable = ['user_id', 'material_id', 'body'];
+    protected $fillable = ['user_id', 'material_id', 'body', 'is_pinned', 'pinned_at'];
+
+    protected function casts(): array
+    {
+        return [
+            'is_pinned' => 'boolean',
+            'pinned_at' => 'datetime',
+        ];
+    }
 
     public function user(): BelongsTo
     {
