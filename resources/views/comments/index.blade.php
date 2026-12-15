@@ -117,8 +117,31 @@
             margin-top: 4px;
         }
 
-        .card { background: #fff; border: 1px solid #dce6ec; border-radius: 18px; padding: 22px 26px; box-shadow: 0 4px 16px rgba(18, 47, 75, 0.04); margin-bottom: 20px; }
-        .lb-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #1c9c9a; margin: 0 0 3px; }
+        /* Card & Typography */
+        .card {
+            background: #ffffff;
+            border: 1px solid #dce6ec;
+            border-radius: 18px;
+            padding: 22px 26px;
+            box-shadow: 0 4px 16px rgba(18, 47, 75, 0.04);
+            margin-bottom: 20px;
+        }
+        .lb-kicker {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #1c9c9a;
+            margin: 0 0 3px;
+        }
+        .lb-section-title {
+            margin: 0 0 15px;
+            font-size: 17.5px;
+            font-weight: 800;
+            color: #122f4b;
+            letter-spacing: -0.01em;
+        }
+
         .alert-success { background: #e6f8f5; border: 1px solid #9be3d6; color: #0f5e59; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 13.5px; font-weight: 600; }
         .alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 13.5px; font-weight: 600; }
 
@@ -140,23 +163,118 @@
         }
         .rec-rating { font-size: 12px; font-weight: 700; color: #b45309; background: #fef6e4; padding: 3px 9px; border-radius: 999px; }
 
-        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
-        input[type="text"], textarea, select { font-family: inherit; width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; box-sizing: border-box; background: #fff; color: #1f2937; }
-        .btn { font-family: inherit; background: #2b548a; color: #fff; border: none; padding: 8px 14px; border-radius: 7px; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
-        .btn-outline { background: #fff; color: #1e3a5f; border: 1px solid #cbd5e1; }
-        .btn-secondary { background: #4b5563; color: #fff; }
-        .btn-sm { padding: 5px 11px; font-size: 12px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+        /* Form Inputs */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 14px; }
+        .lb-label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 12.5px; color: #122f4b; }
+        input[type="text"], textarea, select {
+            font-family: inherit;
+            width: 100%;
+            padding: 9px 13px;
+            border: 1.5px solid #dce6ec;
+            border-radius: 10px;
+            font-size: 13.5px;
+            box-sizing: border-box;
+            background: #f9fbfc;
+            color: #10263b;
+            transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+        }
+        input[type="text"]:focus, textarea:focus, select:focus {
+            outline: none;
+            background: #ffffff;
+            border-color: #27b8b1;
+            box-shadow: 0 0 0 3px rgba(39, 184, 177, 0.16);
+        }
+
+        /* Buttons */
+        .btn-primary {
+            font-family: inherit;
+            background: linear-gradient(135deg, #218c8d 0%, #27b8b1 100%);
+            color: #ffffff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            font-size: 13.5px;
+            box-shadow: 0 6px 14px rgba(33, 140, 141, 0.22);
+            transition: transform 0.12s, box-shadow 0.15s, filter 0.15s;
+        }
+        .btn-primary:hover {
+            filter: brightness(1.04);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 18px rgba(33, 140, 141, 0.28);
+        }
+        .btn-outline {
+            font-family: inherit;
+            background: #ffffff;
+            color: #122f4b;
+            border: 1.5px solid #dce6ec;
+            padding: 0 15px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12.5px;
+            line-height: 1;
+            margin: 0;
+            box-sizing: border-box;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .btn-outline:hover { background: #f2f7fa; border-color: #b9ccd7; }
+        .btn-secondary { background: #122f4b; color: #fff; border: none; }
+        .btn-sm { padding: 5px 11px; font-size: 12px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
         .btn-soft-mint { background: #e6f8f5; color: #0f5e59; border: 1px solid #a7e8dc; }
         .btn-soft-mint:hover { background: #d5f4ee; }
-        .btn-soft-primary { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-        .btn-soft-warning { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
-        .btn-soft-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
-        .tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #e5e7eb; padding-bottom: 12px; margin-bottom: 16px; }
-        .tab-link { padding: 6px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; text-decoration: none; color: #4b5563; background: #f3f4f6; }
-        .tab-link.active { background: #1e3a5f; color: #fff; }
-        .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-        .filter-input, .filter-select { height: 34px; padding: 0 10px; font-size: 12.5px; border-radius: 7px; border: 1px solid #d1d5db; background: #f9fafb; color: #374151; }
-        .filter-btn { height: 34px; padding: 0 14px; font-size: 12.5px; border-radius: 7px; font-weight: 600; }
+        .btn-soft-primary { background: #e8eef7; color: #122f4b; border: 1px solid #cbd7ea; }
+        .btn-soft-primary:hover { background: #dce5f3; }
+        .btn-soft-warning { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; font-family: inherit; }
+        .btn-soft-warning:hover { background: #fef3c7; }
+        .btn-soft-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-family: inherit; }
+        .btn-soft-danger:hover { background: #fee2e2; }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #e6eef2; padding-bottom: 14px; margin-bottom: 16px; }
+        .tab-link {
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            color: #466178;
+            background: #f1f6f9;
+            border: 1px solid transparent;
+            transition: all 0.15s;
+        }
+        .tab-link:hover { background: #e4eef4; color: #122f4b; }
+        .tab-link.active {
+            background: #122f4b;
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(18, 47, 75, 0.16);
+        }
+
+        /* Filter Bar */
+        .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0; }
+        .filter-input, .filter-select {
+            height: 36px;
+            padding: 0 12px;
+            margin: 0;
+            font-size: 12.5px;
+            border-radius: 9px;
+            border: 1.5px solid #dce6ec;
+            background: #f9fbfc;
+            color: #10263b;
+            box-sizing: border-box;
+        }
+        .filter-btn { height: 36px; margin: 0; }
+
         .stream-list { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
         .stream-card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px 18px; background: #fff; }
         .stream-card.is-flagged { border-left: 4px solid #f59e0b; background: #fffdf7; }
@@ -243,12 +361,13 @@
         @endif
 
         <div class="card">
-            <h2 style="margin-top:0; font-size:17px;">Kirim Komentar & Rekomendasi Kursus</h2>
+            <p class="lb-kicker">Berbagi Wawasan</p>
+            <h2 class="lb-section-title">Kirim Komentar & Rekomendasi Kursus</h2>
             <form action="{{ route('comments.store') }}" method="POST">
                 @csrf
                 <div class="form-grid">
                     <div>
-                        <label style="display:block; font-weight:600; margin-bottom:6px; font-size:13px;">Topik Diskusi Tujuan</label>
+                        <label class="lb-label">Topik Diskusi Tujuan</label>
                         <select name="discussion_id" required>
                             <option value="">-- Pilih Topik Diskusi --</option>
                             @foreach ($availableThreads as $item)
@@ -259,7 +378,7 @@
                         </select>
                     </div>
                     <div>
-                        <label style="display:block; font-weight:600; margin-bottom:6px; font-size:13px;">Lampirkan Rekomendasi Kursus (Opsional)</label>
+                        <label class="lb-label">Lampirkan Rekomendasi Kursus (Opsional)</label>
                         <select name="recommended_course_id">
                             <option value="">-- Tanpa Lampiran Kursus --</option>
                             @foreach ($recommendableCourses as $course)
@@ -276,11 +395,14 @@
                     </div>
                 </div>
                 <div>
-                    <label style="display:block; font-weight:600; margin-bottom:6px; font-size:13px;">Isi Komentar</label>
+                    <label class="lb-label">Isi Komentar</label>
                     <textarea name="body" rows="2" placeholder="Tuliskan tanggapan diskusi atau alasan mengapa Anda merekomendasikan kursus tersebut..." required>{{ old('body') }}</textarea>
                 </div>
-                <div style="margin-top:12px;">
-                    <button type="submit" class="btn">Kirim Komentar</button>
+                <div style="margin-top:14px;">
+                    <button type="submit" class="btn-primary">
+                        Kirim Komentar
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
                 </div>
             </form>
         </div>
@@ -297,7 +419,7 @@
             </div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-                <h2 style="margin:0; font-size:17px;">Aliran Komentar & Rujukan Program</h2>
+                <h2 class="lb-section-title" style="margin-bottom:0;">Aliran Komentar & Rujukan Program</h2>
                 <form method="GET" action="{{ route('comments.index') }}" class="filter-bar">
                     <input type="hidden" name="tab" value="{{ $tab }}">
                     <input type="text" name="search" value="{{ $search }}" placeholder="Cari komentar / kursus..." class="filter-input" style="width:185px;">
@@ -313,7 +435,7 @@
                         <option value="latest" {{ $sort === 'latest' ? 'selected' : '' }}>Terbaru</option>
                         <option value="oldest" {{ $sort === 'oldest' ? 'selected' : '' }}>Terlama</option>
                     </select>
-                    <button type="submit" class="btn btn-outline filter-btn">Terapkan</button>
+                    <button type="submit" class="btn-outline filter-btn">Terapkan</button>
                 </form>
             </div>
 
@@ -351,19 +473,19 @@
                                     <form action="{{ route('comments.moderate', $comment->id) }}" method="POST" style="margin:0;">
                                         @csrf
                                         @method('PATCH')
-                                        <button type="submit" class="btn btn-sm btn-soft-warning">Tandai</button>
+                                        <button type="submit" class="btn-sm btn-soft-warning">Tandai</button>
                                     </form>
                                 @endif
 
                                 @if ($comment->thread)
-                                    <a href="{{ route('forum.show', $comment->thread->id) }}" class="btn btn-sm btn-soft-primary">Buka Topik</a>
+                                    <a href="{{ route('forum.show', $comment->thread->id) }}" class="btn-sm btn-soft-primary">Buka Topik</a>
                                 @endif
 
                                 @if ($comment->canBeDeletedBy(auth()->user()))
                                     <form action="{{ route('comments.destroy', $comment->id) }}" method="POST" style="margin:0;" onsubmit="return confirm('Hapus komentar ini?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-soft-danger">Hapus</button>
+                                        <button type="submit" class="btn-sm btn-soft-danger">Hapus</button>
                                     </form>
                                 @endif
                             </div>
@@ -405,7 +527,7 @@
                                         @endforeach
                                     </select>
                                     <textarea name="body" rows="2" required>{{ $comment->body }}</textarea>
-                                    <button type="submit" class="btn btn-secondary btn-sm" style="margin-top:6px;">Simpan Perubahan</button>
+                                    <button type="submit" class="btn-sm btn-secondary" style="margin-top:6px;">Simpan Perubahan</button>
                                 </form>
                             </details>
                         @endif
