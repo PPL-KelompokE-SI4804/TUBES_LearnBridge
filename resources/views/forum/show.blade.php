@@ -249,6 +249,12 @@
         white-space: nowrap;
         box-sizing: border-box !important;
     }
+    .fm-report-link {
+        height:30px; min-height:30px; padding:0 11px; display:inline-flex; align-items:center; justify-content:center;
+        border:1px solid #f2c9c9; border-radius:8px; background:#fffafa; color:#a34242; text-decoration:none;
+        font-size:12px; font-weight:700; white-space:nowrap; box-sizing:border-box;
+    }
+    .fm-report-link:hover { border-color:#e8a7a7; background:#fff1f1; color:#8f2f2f; }
 
     /* Custom Modal Konfirmasi Hapus */
     .lb-modal-backdrop {
@@ -353,6 +359,9 @@
             @if ($thread->canBeEditedBy(auth()->user()))
                 <button type="button" class="cert-btn fm-btn-xs" data-toggle-edit="edit-topic-panel">Edit Topik</button>
             @endif
+            @if (auth()->user()->role === 'pelajar')
+                <a class="fm-report-link" href="{{ url('/modul/laporan') . '?' . http_build_query(['target_type' => 'discussion', 'target_id' => $thread->id]) }}">Laporkan</a>
+            @endif
         </div>
 
         @if ($thread->canBeEditedBy(auth()->user()))
@@ -439,6 +448,9 @@
                                     @method('DELETE')
                                     <button type="button" class="cert-btn is-danger fm-btn-xs" onclick="openDeleteModal(this.closest('form'))">Hapus</button>
                                 </form>
+                            @endif
+                            @if (auth()->user()->role === 'pelajar')
+                                <a class="fm-report-link" href="{{ url('/modul/laporan') . '?' . http_build_query(['target_type' => 'comment', 'target_id' => $comment->id]) }}">Laporkan</a>
                             @endif
                         </div>
                     </div>

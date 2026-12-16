@@ -649,6 +649,74 @@ class PortalController extends Controller
 
             return view('pendaftaran', compact('user', 'rows', 'availableCourses', 'availableBootcamps', 'activeCount'));
         }
+        if ($module === 'laporan') {
+            $user = auth()->user();
+            $reportQuery = Report::query()->with(['reporter:id,name,email', 'handler:id,name']);
+            if (! $user->isAdmin()) {
+                $reportQuery->where('user_id', $user->id);
+            }
+
+            $rows = $reportQuery->latest('created_at')->get();
+            $reportTitleTables = [
+                'course' => 'courses', 'courses' => 'courses',
+                'bootcamp' => 'bootcamps', 'bootcamps' => 'bootcamps',
+                'material' => 'materials', 'materials' => 'materials',
+                'announcement' => 'announcements', 'announcements' => 'announcements',
+                'discussion' => 'discussions', 'discussions' => 'discussions',
+                'comment' => 'comments', 'comments' => 'comments',
+            ];
+            foreach ($rows->groupBy(fn (Report $report) => strtolower($report->content_type)) as $contentType => $reports) {
+                $table = $reportTitleTables[$contentType] ?? null;
+                if (! $table) continue;
+
+                $ids = $reports->pluck('content_id')->unique();
+                $titles = $table === 'comments'
+                    ? DB::table('comments')->whereIn('id', $ids)->pluck('body', 'id')
+                    : DB::table($table)->whereIn('id', $ids)->pluck('title', 'id');
+                foreach ($reports as $report) {
+                    $title = $titles[$report->content_id] ?? 'Konten sudah tidak tersedia';
+                    $report->target_title = $table === 'comments' ? 'Komentar: ' . Str::limit($title, 100) : $title;
+                }
+            }
+
+            $reportTargets = [];
+            if (! $user->isAdmin()) {
+                $reportTargets = [
+                    'course' => ['label' => 'Kursus', 'items' => DB::table('courses')->where('status', 'published')->orderBy('title')->get(['id', 'title'])],
+                    'bootcamp' => ['label' => 'Bootcamp', 'items' => DB::table('bootcamps')->where('status', 'published')->orderBy('title')->get(['id', 'title'])],
+                    'material' => ['label' => 'Materi', 'items' => DB::table('materials')
+                        ->where(fn ($query) => $query
+                            ->where(fn ($course) => $course->where('program_type', 'course')->whereIn('program_id', DB::table('courses')->where('status', 'published')->select('id')))
+                            ->orWhere(fn ($bootcamp) => $bootcamp->where('program_type', 'bootcamp')->whereIn('program_id', DB::table('bootcamps')->where('status', 'published')->select('id'))))
+                        ->orderBy('title')->get(['id', 'title'])],
+                    'announcement' => ['label' => 'Pengumuman', 'items' => DB::table('announcements')->where('status', 'published')->orderBy('title')->get(['id', 'title'])],
+                    'discussion' => ['label' => 'Diskusi forum', 'items' => DB::table('discussions')->where('status', 'visible')->orderBy('title')->get(['id', 'title'])],
+                    'comment' => ['label' => 'Komentar forum', 'items' => DB::table('comments')
+                        ->join('discussions', 'discussions.id', '=', 'comments.discussion_id')
+                        ->where('discussions.status', 'visible')->orderBy('comments.id')
+                        ->get(['comments.id', 'comments.body'])->map(fn ($comment) => (object) ['id' => $comment->id, 'title' => 'Komentar: ' . Str::limit($comment->body, 100)])],
+                ];
+            }
+
+            $prefillTargetType = request()->query('target_type');
+            $requestedTargetId = filter_var(request()->query('target_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $prefillTargetId = null;
+            $prefillTargetTitle = null;
+            if (is_string($prefillTargetType) && isset($reportTargets[$prefillTargetType]) && $requestedTargetId !== false) {
+                $prefillTarget = collect($reportTargets[$prefillTargetType]['items'])
+                    ->first(fn ($target) => (int) $target->id === (int) $requestedTargetId);
+                if ($prefillTarget) {
+                    $prefillTargetId = (int) $prefillTarget->id;
+                    $prefillTargetTitle = $prefillTarget->title;
+                } else {
+                    $prefillTargetType = null;
+                }
+            } else {
+                $prefillTargetType = null;
+            }
+
+            return view('laporan', compact('user', 'rows', 'reportTargets', 'prefillTargetType', 'prefillTargetId', 'prefillTargetTitle'));
+        }
         $reportContentOptions = ['course' => collect(), 'bootcamp' => collect(), 'material' => collect(), 'announcement' => collect()];
         $reportContentTitles = [];
         $reportStats = [];
@@ -1091,8 +1159,12 @@ class PortalController extends Controller
     private function storeReport(Request $request)
     {
         abort_unless(in_array(auth()->user()->role, ['pelajar', 'institusi'], true), 403);
+        $request->merge([
+            'content_type' => $request->input('target_type', $request->input('content_type')),
+            'content_id' => $request->input('target_id', $request->input('content_id')),
+        ]);
         $data = $request->validate([
-            'content_type' => ['required', 'in:course,bootcamp,material,announcement'],
+            'content_type' => ['required', 'in:course,bootcamp,material,announcement,discussion,comment'],
             'content_id' => ['required', 'integer', 'min:1'],
             'category' => ['required', 'in:inappropriate,spam,plagiarism,misleading,other'],
             'description' => ['required', 'string', 'max:5000'],
