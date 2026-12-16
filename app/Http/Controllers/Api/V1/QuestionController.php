@@ -114,6 +114,7 @@ class QuestionController extends Controller
 
     private function assertApprovedInstitution(Request $request): void
     {
+        if ($request->user()->isAdmin()) return;
         $institution = DB::table('institutions')->where('user_id', $request->user()->id)->first();
         abort_unless($institution, 403, 'Akun institusi belum memiliki profil institusi.');
         abort_unless($institution->verification_status === 'approved', 403, 'Institusi harus diverifikasi admin sebelum membuat soal.');
@@ -121,6 +122,7 @@ class QuestionController extends Controller
 
     private function ownedQuiz(Request $request, int $id): Quiz
     {
+        abort_unless(in_array($request->user()->role, ['admin', 'institusi'], true), 403);
         $quiz = Quiz::find($id);
         // Kuis institusi lain diperlakukan seperti tidak ada (aturan Material::canBeViewedBy).
         abort_unless($quiz && $quiz->material?->canBeViewedBy($request->user()), 404, 'Kuis tidak ditemukan.');

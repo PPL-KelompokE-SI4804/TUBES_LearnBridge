@@ -22,7 +22,8 @@ class QuizController extends Controller
 
         $material = Material::find($materialId);
         abort_unless($material, 404, 'Materi tidak ditemukan.');
-        $this->institutionId($request, true);
+        abort_unless(in_array($request->user()->role, ['admin', 'institusi'], true), 403);
+        if (!$request->user()->isAdmin()) $this->institutionId($request, true);
         // Institusi hanya membuat kuis pada materi program miliknya (aturan Material::canBeViewedBy).
         abort_unless($material->canBeViewedBy($request->user()), 404, 'Materi tidak ditemukan pada program institusi Anda.');
 
@@ -154,6 +155,7 @@ class QuizController extends Controller
 
     private function ownedQuiz(Request $request, int $id): Quiz
     {
+        abort_unless(in_array($request->user()->role, ['admin', 'institusi'], true), 403);
         $quiz = Quiz::find($id);
         // Kuis institusi lain diperlakukan seperti tidak ada (aturan Material::canBeViewedBy).
         abort_unless($quiz && $quiz->material?->canBeViewedBy($request->user()), 404, 'Kuis tidak ditemukan.');

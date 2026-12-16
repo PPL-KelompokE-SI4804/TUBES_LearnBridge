@@ -48,7 +48,7 @@
         <div class="qd-stat"><span>Durasi</span><strong>{{ $quiz->duration_minutes ? $quiz->duration_minutes . ' menit' : 'Tanpa batas' }}</strong></div>
         <div class="qd-stat"><span>Batas percobaan</span><strong>{{ $quiz->attempt_limit ?? 'Tanpa batas' }}</strong></div>
     </div>
-    @if(auth()->user()->role === 'institusi')
+    @if(in_array(auth()->user()->role, ['admin', 'institusi'], true))
         <details {{ $errors->any() ? 'open' : '' }} style="margin-top:24px;border:1px solid #dce7ec;border-radius:12px;padding:18px">
             <summary style="cursor:pointer;color:#087e82;font-weight:700">Edit Kuis</summary>
             <form class="auth-form" method="POST" action="{{ route('kuis.update', $quiz->id) }}" style="margin-top:16px;max-width:none">
@@ -84,7 +84,7 @@
     <section class="cert-board lear12-detail">
         <div class="qd-heading">
             <div><p class="qd-kicker">Bank soal</p><h2>Daftar Soal &amp; Jawaban</h2></div>
-            @if(auth()->user()->role === 'institusi')
+            @if(in_array(auth()->user()->role, ['admin', 'institusi'], true))
                 <a class="qd-btn" href="{{ route('soal.index', ['quiz_id' => $quiz->id]) }}">+ Kelola Soal &amp; Jawaban</a>
             @endif
         </div>

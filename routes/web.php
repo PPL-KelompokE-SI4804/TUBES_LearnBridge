@@ -29,6 +29,7 @@ Route::middleware('guest')->group(function () {
 Route::get('/certificates/verify/{code}', [CertificateController::class, 'verify']);
 Route::get('/sertifikat/verifikasi/{code}', [CertificateController::class, 'verify'])->name('certificate.verify');
 Route::get('/profil/publik/{id}', [PortalController::class, 'publicProfile']);
+Route::get('/profil/publik/{id}/foto', [PortalController::class, 'publicProfilePhoto'])->whereNumber('id')->name('public.profile.photo');
 Route::get('/institusi/publik/{id}', [PortalController::class, 'publicInstitution']);
 
 // PBI 16 - Katalog dan detail kursus web. Tombol bookmark hanya tampil untuk pelajar.
@@ -104,7 +105,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/modul/kuis', [QuizPageController::class, 'index']);
 });
 
-Route::middleware(['auth', 'role:institusi'])->group(function () {
+Route::middleware(['auth', 'role:admin,institusi'])->group(function () {
     Route::post('/kuis', [QuizPageController::class, 'store'])->name('kuis.store');
     Route::patch('/kuis/{id}', [QuizPageController::class, 'update'])->whereNumber('id')->name('kuis.update');
     Route::delete('/kuis/{id}', [QuizPageController::class, 'destroy'])->whereNumber('id')->name('kuis.destroy');

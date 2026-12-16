@@ -3,8 +3,8 @@
 <section class="cert-intro auth-copy">
     <a class="cert-back" href="/dashboard">← Kembali ke Dashboard</a>
     <span class="auth-eyebrow">Sertifikat saya</span>
-    <h2>Bukti perjalanan belajarmu,<br><span>siap dibagikan.</span></h2>
-    <p>Seluruh sertifikat milik Anda, termasuk yang telah dicabut. Daftar ini hanya dapat dilihat oleh Anda.</p>
+    <h2>Sertifikat<br><span>Pembelajaran</span></h2>
+    <p>Daftar seluruh sertifikat yang Anda peroleh, termasuk yang telah dicabut. Informasi ini bersifat pribadi dan hanya dapat diakses oleh Anda.</p>
 </section>
 
 <section class="cert-board" aria-label="Daftar sertifikat saya">

@@ -41,7 +41,7 @@ class PortalController extends Controller
     {
         $cards = collect($this->modules)
             ->filter(fn ($module) => in_array(auth()->user()->role, $module['roles'], true))
-            ->reject(fn ($module, $key) => auth()->user()->isAdmin() && in_array($key, ['institusi', 'kategori'], true));
+            ->reject(fn ($module, $key) => $key === 'keterampilan' || (auth()->user()->isAdmin() && in_array($key, ['institusi', 'kategori'], true)));
         $announcementQuery = Announcement::with(['institution', 'author'])
             ->where('status', 'published')
             ->whereNotNull('published_at')
@@ -443,8 +443,11 @@ class PortalController extends Controller
     {
         $user = auth()->user();
         $institution = $user->isInstitution() ? $user->institution : null;
+        $skills = $user->role === 'pelajar'
+            ? DB::table('skills')->where('user_id', $user->id)->orderBy('name')->get()
+            : collect();
 
-        return view('profile', compact('institution'));
+        return view('profile', compact('institution', 'skills'));
     }
 
     public function profilePhoto()
@@ -482,10 +485,14 @@ class PortalController extends Controller
             $data['profile_photo_path'] = null;
         }
 
-        $user->update($data + [
-            'profile_public' => $request->boolean('profile_public'),
-            'certificates_public' => $request->boolean('certificates_public'),
-        ]);
+        if ($user->isAdmin()) {
+            $data['profile_public'] = false;
+            $data['certificates_public'] = false;
+        } else {
+            $data['profile_public'] = $request->boolean('profile_public');
+            $data['certificates_public'] = $request->boolean('certificates_public');
+        }
+        $user->update($data);
 
         if ($oldPhotoPath && $oldPhotoPath !== $user->profile_photo_path) {
             Storage::disk('public')->delete($oldPhotoPath);
@@ -534,7 +541,7 @@ class PortalController extends Controller
 
     public function publicProfile(int $id)
     {
-        $user = DB::table('users')->where('id', $id)->where('profile_public', true)->first();
+        $user = DB::table('users')->where('id', $id)->where('role', 'pelajar')->where('profile_public', true)->first();
         abort_unless($user, 404);
         $skills = DB::table('skills')->where('user_id', $id)->orderBy('name')->get();
         $certificates = $user->certificates_public
@@ -552,6 +559,20 @@ class PortalController extends Controller
                 ->get()
             : collect();
         return view('public-profile', compact('user', 'skills', 'certificates'));
+    }
+
+    public function publicProfilePhoto(int $id)
+    {
+        $user = DB::table('users')->where('id', $id)->where('role', 'pelajar')->where('profile_public', true)->first();
+        abort_unless($user, 404);
+        abort_unless($user->profile_photo_path && Storage::disk('public')->exists($user->profile_photo_path), 404);
+
+        return Storage::disk('public')->response($user->profile_photo_path, null, [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => 'Thu, 01 Jan 1970 00:00:00 GMT',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function publicInstitution(int $id)
@@ -591,6 +612,9 @@ class PortalController extends Controller
                 : collect();
 
             return view('pengumuman', compact('user', 'rows', 'canCreateAnnouncement', 'announcementPrograms'));
+        }
+        if ($module === 'keterampilan') {
+            return redirect()->route('profile.edit');
         }
         if ($module === 'pendaftaran') {
             $user = auth()->user();
@@ -698,6 +722,9 @@ class PortalController extends Controller
         if (in_array($module, ['pendaftaran', 'sertifikat', 'pengumuman'])) {
             $canCreate = auth()->user()->isAdmin() || in_array(auth()->user()->role, ['institusi'], true);
         }
+        if (isset(self::DEDICATED_MODULES[$module])) {
+            $canCreate = false;
+        }
         return view('module', compact('module', 'config', 'rows', 'canCreate', 'quizQuestions', 'categories', 'institutionsList', 'reportContentOptions', 'reportContentTitles', 'reportStats', 'reportFilters'));
     }
 
@@ -775,6 +802,7 @@ class PortalController extends Controller
 
     public function store(Request $request, string $module)
     {
+        $this->abortIfDedicatedModule($module);
         abort_if($module === 'soal', 405);
         $config = $this->config($module);
         abort_if($module === 'akun', 405);
@@ -851,6 +879,7 @@ class PortalController extends Controller
 
     public function destroy(string $module, int $id)
     {
+        $this->abortIfDedicatedModule($module);
         abort_if($module === 'soal', 405);
         $config = $this->config($module); $this->authorizeModule($module);
         if ($module === 'pengumuman') {
@@ -898,6 +927,7 @@ class PortalController extends Controller
 
     public function update(Request $request, string $module, int $id)
     {
+        $this->abortIfDedicatedModule($module);
         abort_if($module === 'soal', 405);
         $config=$this->config($module); $this->authorizeModule($module);
         if ($module === 'pengumuman') return $this->updateAnnouncement($request, $id);
@@ -1420,6 +1450,20 @@ class PortalController extends Controller
         }
 
         return redirect()->back()->with('success', 'Komentar berhasil ditambahkan.');
+    }
+
+    // PBI 14, 15, 16 - Modul yang punya halaman khusus. Jalur tulis generik /modul/{modul}
+    // ditutup agar aturan di CertificateService, MaterialNoteController, dan BookmarkController
+    // (syarat kelulusan, alasan pencabutan, validasi catatan, cegah duplikat) tidak bisa dilewati.
+    private const DEDICATED_MODULES = [
+        'sertifikat' => 'Gunakan halaman Penerbitan Sertifikat (/admin/sertifikat) untuk menerbitkan atau mencabut sertifikat.',
+        'catatan' => 'Gunakan halaman Catatan Belajar (/catatan) atau Ruang Belajar materi untuk mengelola catatan.',
+        'bookmark' => 'Gunakan halaman Bookmark Saya (/bookmark) atau Katalog Kursus untuk mengelola bookmark.',
+    ];
+
+    private function abortIfDedicatedModule(string $module): void
+    {
+        abort_if(isset(self::DEDICATED_MODULES[$module]), 405, self::DEDICATED_MODULES[$module] ?? '');
     }
 
     private function config(string $key): array
