@@ -11,6 +11,8 @@ class Announcement extends Model
     protected $fillable = [
         'user_id',
         'institution_id',
+        'program_type',
+        'program_id',
         'type',
         'title',
         'body',
