@@ -104,7 +104,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/modul/kuis', [QuizPageController::class, 'index']);
 });
 
-Route::middleware(['auth', 'role:institusi'])->group(function () {
+Route::middleware(['auth', 'role:admin,institusi'])->group(function () {
     Route::post('/kuis', [QuizPageController::class, 'store'])->name('kuis.store');
     Route::patch('/kuis/{id}', [QuizPageController::class, 'update'])->whereNumber('id')->name('kuis.update');
     Route::delete('/kuis/{id}', [QuizPageController::class, 'destroy'])->whereNumber('id')->name('kuis.destroy');

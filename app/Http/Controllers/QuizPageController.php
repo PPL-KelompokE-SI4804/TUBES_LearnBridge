@@ -29,9 +29,13 @@ class QuizPageController extends Controller
 
         $materials = collect();
         $canCreate = false;
-        if ($user->role === 'institusi') {
-            $canCreate = $user->institution?->verification_status === 'approved';
+        if (in_array($user->role, ['admin', 'institusi'], true)) {
+            $canCreate = $user->isAdmin() || $user->institution?->verification_status === 'approved';
             $materials = Material::orderBy('title')->get()->filter(fn ($m) => $m->canBeViewedBy($user));
+            if ($request->filled('program_type') && $request->filled('program_id')) {
+                $request->validate(['program_type' => 'in:course,bootcamp', 'program_id' => 'integer|min:1']);
+                $materials = $materials->where('program_type', $request->input('program_type'))->where('program_id', (int) $request->input('program_id'));
+            }
             foreach ($materials as $material) {
                 $material->program_title = DB::table($material->program_type === 'bootcamp' ? 'bootcamps' : 'courses')->where('id', $material->program_id)->value('title');
             }
@@ -42,6 +46,10 @@ class QuizPageController extends Controller
     public function store(Request $request, QuizController $api)
     {
         $request->validate(['material_id' => 'required|integer|exists:materials,id']);
+        if ($request->filled('program_type') || $request->filled('program_id')) {
+            $request->validate(['program_type' => 'required|in:course,bootcamp', 'program_id' => 'required|integer|min:1']);
+            abort_unless(Material::whereKey($request->input('material_id'))->where('program_type', $request->input('program_type'))->where('program_id', $request->input('program_id'))->exists(), 422);
+        }
         $api->store($request, (int) $request->input('material_id'));
         return redirect()->route('kuis.index')->with('success', 'Kuis berhasil dibuat.');
     }
