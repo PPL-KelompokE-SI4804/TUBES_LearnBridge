@@ -1,6 +1,7 @@
 @php
     $isAuthPage = request()->routeIs('login') || request()->is('register');
-    $isCertPage = in_array($theme ?? null, ['cert', 'note', 'bookmark', 'course'], true);
+    $isProfilePage = request()->is('profil');
+    $isCertPage = $isProfilePage || in_array($theme ?? null, ['cert', 'note', 'bookmark', 'course'], true);
     $isBlueModulePage = request()->is(
         'modul/kursus',
         'modul/kursus/*',

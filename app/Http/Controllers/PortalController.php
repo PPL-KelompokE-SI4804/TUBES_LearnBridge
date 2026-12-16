@@ -501,7 +501,26 @@ class PortalController extends Controller
             'website' => 'nullable|url|max:255',
             'profile_public' => 'nullable|boolean',
             'certificates_public' => 'nullable|boolean',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'remove_photo' => 'nullable|boolean',
         ]);
+        $user = auth()->user();
+        $oldPhotoPath = $user->profile_photo_path;
+        $photo = $data['photo'] ?? null;
+        unset($data['photo'], $data['remove_photo']);
+
+        if ($photo) {
+            $user->profile_photo_path = $photo->store('profile-photos', 'public');
+            $user->save();
+        } elseif ($request->boolean('remove_photo')) {
+            $user->profile_photo_path = null;
+            $user->save();
+        }
+
+        if ($oldPhotoPath && $oldPhotoPath !== $user->profile_photo_path) {
+            Storage::disk('public')->delete($oldPhotoPath);
+        }
+
         $data['profile_public'] = $request->boolean('profile_public');
         $data['certificates_public'] = $request->boolean('certificates_public');
         $institution = DB::table('institutions')->where('user_id', auth()->id())->first();
