@@ -48,10 +48,37 @@
         <div class="qd-stat"><span>Durasi</span><strong>{{ $quiz->duration_minutes ? $quiz->duration_minutes . ' menit' : 'Tanpa batas' }}</strong></div>
         <div class="qd-stat"><span>Batas percobaan</span><strong>{{ $quiz->attempt_limit ?? 'Tanpa batas' }}</strong></div>
     </div>
+    @if(auth()->user()->role === 'institusi')
+        <details {{ $errors->any() ? 'open' : '' }} style="margin-top:24px;border:1px solid #dce7ec;border-radius:12px;padding:18px">
+            <summary style="cursor:pointer;color:#087e82;font-weight:700">Edit Kuis</summary>
+            <form class="auth-form" method="POST" action="{{ route('kuis.update', $quiz->id) }}" style="margin-top:16px;max-width:none">
+                @csrf @method('PATCH')
+                @include('kuis.partials.fields', ['editingQuiz' => $quiz])
+                <button class="btn" style="background:#087e82;color:white">Simpan Perubahan</button>
+            </form>
+        </details>
+        <form method="POST" action="{{ route('kuis.destroy', $quiz->id) }}" onsubmit="return confirm('Hapus kuis beserta seluruh soalnya?')" style="margin-top:12px">
+            @csrf @method('DELETE')
+            <button type="submit" class="btn" style="background:#fee2e2;color:#991b1b">Hapus Kuis</button>
+        </form>
+    @endif
     <div class="qd-instructions">
         <h3>Instruksi pengerjaan</h3>
         <p>{{ $quiz->instructions ?: 'Belum ada instruksi khusus.' }}</p>
     </div>
+    @if(auth()->user()->role === 'pelajar')
+        @if($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif
+        @if(session('success'))<p role="status">{{ session('success') }}</p>@endif
+        @if($quiz->questions->isEmpty())
+            <p>Kuis belum memiliki soal.</p>
+        @elseif($quiz->attempt_limit !== null && $attempts->count() >= $quiz->attempt_limit)
+            <p>Batas percobaan telah tercapai.</p>
+        @else
+            <form method="POST" action="{{ route('kuis.start', $quiz->id) }}" style="margin-top:20px">@csrf
+                <button class="qd-btn" type="submit">{{ session()->has('learner_quiz_'.auth()->id().'_'.$quiz->id) ? 'Lanjutkan Kuis' : 'Mulai Kuis' }} →</button>
+            </form>
+        @endif
+    @endif
 </section>
 @if(auth()->user()->role !== 'pelajar')
     <section class="cert-board lear12-detail">
@@ -93,7 +120,11 @@
             <div class="qd-stat"><span>Jumlah percobaan</span><strong>{{ $attempts->count() }}</strong></div>
             <div class="qd-stat"><span>Nilai terbaik</span><strong>{{ $attempts->max('score') ?? '-' }}</strong></div>
         </div>
-        <div class="qd-empty" style="margin-top:18px">Halaman pengerjaan akan dihubungkan pada tahap berikutnya.</div>
+        @forelse($attempts as $attempt)
+            <div class="qd-option"><span class="qd-option-text">{{ \Illuminate\Support\Carbon::parse($attempt->submitted_at)->format('d M Y, H:i') }}</span><strong>{{ $attempt->score }}/100</strong><span class="qd-tag">{{ $attempt->score >= $quiz->passing_score ? 'Lulus' : 'Belum lulus' }}</span></div>
+        @empty
+            <div class="qd-empty" style="margin-top:18px">Belum ada riwayat pengerjaan.</div>
+        @endforelse
     </section>
 @endif
 @endsection
