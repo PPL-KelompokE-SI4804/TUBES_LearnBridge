@@ -18,9 +18,12 @@
         ? route('profile.photo')
         : null;
 
+    $isPbiAdminPage = request()->is('admin/institusi', 'admin/institusi/*', 'admin/verifikasi-institusi', 'admin/verifikasi-institusi/*', 'admin/kategori', 'admin/kategori/*');
+
     $bodyClass = match (true) {
         $isAuthPage => 'auth-screen',
         $isCertPage => 'auth-screen cert-screen',
+        $isPbiAdminPage => 'blue-panel-screen',
         $isBlueModulePage => 'blue-panel-screen',
         default => '',
     };

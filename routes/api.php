@@ -60,6 +60,12 @@ Route::prefix('v1')->middleware('api.basic')->group(function () {
 
     // PBI 12 & 13 - Peninjauan kuis dan soal oleh admin.
     Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::post('/materials/{materialId}/quizzes', [QuizController::class, 'store'])->whereNumber('materialId');
+        Route::patch('/quizzes/{id}', [QuizController::class, 'updateForInstitution'])->whereNumber('id');
+        Route::delete('/quizzes/{id}', [QuizController::class, 'destroyForInstitution'])->whereNumber('id');
+        Route::post('/quizzes/{quizId}/questions', [QuestionController::class, 'store'])->whereNumber('quizId');
+        Route::patch('/questions/{id}', [QuestionController::class, 'updateForInstitution'])->whereNumber('id');
+        Route::delete('/questions/{id}', [QuestionController::class, 'destroyForInstitution'])->whereNumber('id');
         Route::get('/quizzes', [QuizController::class, 'indexForAdmin']);
         Route::get('/quizzes/{id}', [QuizController::class, 'showForAdmin'])->whereNumber('id');
         Route::patch('/quizzes/{id}/status', [QuizController::class, 'updateStatusByAdmin'])->whereNumber('id');

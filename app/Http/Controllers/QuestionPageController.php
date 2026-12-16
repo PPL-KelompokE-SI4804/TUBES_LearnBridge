@@ -32,7 +32,7 @@ class QuestionPageController extends Controller
         $editing = null;
 
         if ($request->filled('edit')) {
-            abort_unless($user->role === 'institusi', 403);
+            abort_unless(in_array($user->role, ['admin', 'institusi'], true), 403);
 
             $editing = $questions->firstWhere(
                 'id', (int) $request->input('edit')
@@ -51,7 +51,7 @@ class QuestionPageController extends Controller
         QuestionController $api
     ) {
         abort_unless(
-            $request->user()->role === 'institusi',
+            in_array($request->user()->role, ['admin', 'institusi'], true),
             403
         );
 
@@ -74,7 +74,7 @@ class QuestionPageController extends Controller
         QuestionController $api
     ) {
         abort_unless(
-            $request->user()->role === 'institusi',
+            in_array($request->user()->role, ['admin', 'institusi'], true),
             403
         );
 
@@ -90,7 +90,7 @@ class QuestionPageController extends Controller
         QuestionController $api
     ) {
         abort_unless(
-            $request->user()->role === 'institusi',
+            in_array($request->user()->role, ['admin', 'institusi'], true),
             403
         );
 

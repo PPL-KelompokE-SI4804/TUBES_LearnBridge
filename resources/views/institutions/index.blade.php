@@ -73,8 +73,16 @@
                     <tbody>
                         @foreach($institutions as $institution)
                             @php
-                                $verificationLabel = ['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$institution->verification_status] ?? $institution->verification_status;
-                                $verificationClass = ['pending' => 'is-pending', 'approved' => 'is-approved', 'rejected' => 'is-rejected'][$institution->verification_status] ?? '';
+                                $verificationLabel = [
+                                    'pending' => 'Menunggu',
+                                    'approved' => 'Disetujui',
+                                    'rejected' => 'Ditolak',
+                                ][$institution->verification_status] ?? $institution->verification_status;
+                                $verificationClass = [
+                                    'pending' => 'is-pending',
+                                    'approved' => 'is-approved',
+                                    'rejected' => 'is-rejected',
+                                ][$institution->verification_status] ?? '';
                                 $isActive = $institution->is_active ?? true;
                             @endphp
                             <tr>
@@ -84,12 +92,22 @@
                                 </td>
                                 <td>{{ $institution->type ?: '—' }}</td>
                                 <td><span class="ia-badge {{ $verificationClass }}">{{ $verificationLabel }}</span></td>
-                                <td><span class="ia-badge {{ $isActive ? 'is-active' : 'is-inactive' }}">{{ $isActive ? 'Aktif' : 'Nonaktif' }}</span></td>
+                                <td><span
+                                    class="ia-badge {{ $isActive ? 'is-active' : 'is-inactive' }}">{{ $isActive ? 'Aktif' : 'Nonaktif' }}</span></td>
                                 <td>
                                     <div class="ia-actions">
-                                        <a class="ia-btn ia-btn-light" href="/admin/institusi/{{ $institution->id }}" aria-label="Lihat {{ $institution->name }}">Detail</a>
-                                        <a class="ia-btn ia-btn-light" href="/admin/institusi/{{ $institution->id }}/ubah" aria-label="Ubah {{ $institution->name }}">Ubah</a>
-                                        <form method="post" action="/admin/institusi/{{ $institution->id }}" onsubmit="return confirm('Hapus institusi ini? Jika masih memiliki kursus atau bootcamp, institusi akan dinonaktifkan.');">
+                                        <a
+                                            class="ia-btn ia-btn-light"
+                                            href="/admin/institusi/{{ $institution->id }}"
+                                            aria-label="Lihat {{ $institution->name }}">Detail</a>
+                                        <a
+                                            class="ia-btn ia-btn-light"
+                                            href="/admin/institusi/{{ $institution->id }}/ubah"
+                                            aria-label="Ubah {{ $institution->name }}">Ubah</a>
+                                        <form
+                                            method="post"
+                                            action="/admin/institusi/{{ $institution->id }}"
+                                            onsubmit="return confirm('Hapus institusi ini? Jika masih memiliki kursus atau bootcamp, institusi akan dinonaktifkan.');">
                                             @csrf
                                             @method('DELETE')
                                             <button class="ia-btn ia-btn-danger" type="submit">Hapus</button>

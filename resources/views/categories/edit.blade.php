@@ -40,14 +40,26 @@
                 @method('PUT')
                 <div class="ca-form-field">
                     <label for="name">Nama kategori <span class="ca-required">Wajib</span></label>
-                    <input class="{{ $errors->has('name') ? 'is-invalid' : '' }}" id="name" name="name" value="{{ old('name', $category->name) }}" maxlength="255" autocomplete="off" required aria-describedby="name-help @error('name') name-error @enderror">
+                    <input
+                        class="{{ $errors->has('name') ? 'is-invalid' : '' }}"
+                        id="name"
+                        name="name"
+                        value="{{ old('name', $category->name) }}"
+                        maxlength="255"
+                        autocomplete="off" required
+                        aria-describedby="name-help @error('name') name-error @enderror">
                     <span class="ca-field-help" id="name-help">Nama kategori harus unik dan mudah dikenali.</span>
                     @error('name')<span class="ca-field-error" id="name-error">{{ $message }}</span>@enderror
                 </div>
 
                 <div class="ca-form-field">
                     <label for="description">Deskripsi <span class="ca-optional">Opsional</span></label>
-                    <textarea class="{{ $errors->has('description') ? 'is-invalid' : '' }}" id="description" name="description" rows="5" placeholder="Jelaskan cakupan kategori…">{{ old('description', $category->description) }}</textarea>
+                    <textarea
+                        class="{{ $errors->has('description') ? 'is-invalid' : '' }}"
+                        id="description"
+                        name="description"
+                        rows="5"
+                        placeholder="Jelaskan cakupan kategori…">{{ old('description', $category->description) }}</textarea>
                     <span class="ca-field-help">Berikan konteks singkat tentang topik yang termasuk kategori ini.</span>
                     @error('description')<span class="ca-field-error">{{ $message }}</span>@enderror
                 </div>
@@ -55,7 +67,11 @@
                 <div class="ca-form-field">
                     <label for="status">Status kategori <span class="ca-required">Wajib</span></label>
                     <div class="ca-select-wrap">
-                        <select class="{{ $errors->has('status') ? 'is-invalid' : '' }}" id="status" name="status" aria-describedby="status-help @error('status') status-error @enderror">
+                        <select
+                            class="{{ $errors->has('status') ? 'is-invalid' : '' }}"
+                            id="status"
+                            name="status"
+                            aria-describedby="status-help @error('status') status-error @enderror">
                             <option value="active" @selected(old('status', $category->status ?? 'active') === 'active')>Aktif</option>
                             <option value="inactive" @selected(old('status', $category->status ?? 'active') === 'inactive')>Nonaktif</option>
                         </select>

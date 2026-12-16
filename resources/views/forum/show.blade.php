@@ -1,479 +1,543 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $thread->title }} · Forum LearnBridge</title>
-    <style>
-        html, body {
-            font-family: system-ui, -apple-system, sans-serif;
-            background: #f3f7f9;
-            margin: 0;
-            padding: 0;
-            color: #10263b;
-        }
-        .topbar {
-            background: #0d263f;
-            border-bottom: 1px solid rgba(216, 246, 240, 0.12);
-            color: #e2eef4;
-            padding: 14px 32px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .topbar a {
-            color: #ffffff;
-            text-decoration: none;
-            font-weight: 800;
-            font-size: 18px;
-            letter-spacing: -0.01em;
-        }
-        .topbar-user {
-            font-size: 13px;
-            color: #b7efe5;
-            font-weight: 600;
-        }
-        .container {
-            max-width: 1020px;
-            margin: 24px auto 52px;
-            padding: 0 20px;
-            box-sizing: border-box;
-        }
+@extends('layout', ['title' => $thread->title . ' · Forum LearnBridge', 'theme' => 'bookmark'])
 
-        /* Hero Topik Utama */
-        .lb-thread-hero {
-            position: relative;
-            overflow: hidden;
-            background: linear-gradient(135deg, #0d263f 0%, #15395b 55%, #195668 100%);
-            border-radius: 18px;
-            padding: 24px 28px;
-            color: #ffffff;
-            margin-bottom: 20px;
-            box-shadow: 0 10px 24px rgba(13, 38, 63, 0.12);
-        }
-        .lb-back-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 13px;
-            font-weight: 600;
-            color: #9be3d6;
-            text-decoration: none;
-            margin-bottom: 10px;
-        }
-        .lb-back-link:hover { color: #ffffff; }
-        .lb-thread-hero h1 {
-            margin: 0 0 10px;
-            font-size: 22px;
-            font-weight: 800;
-            letter-spacing: -0.01em;
-            color: #ffffff;
-        }
-        .hero-meta {
-            font-size: 12.5px;
-            color: #cde0ea;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 8px;
-        }
+@section('content')
+<style>
+    /* Pill metadata di Hero Navy */
+    .fm-meta-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 14px;
+    }
+    .fm-hero-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 13px;
+        border-radius: 999px;
+        background: rgba(117, 234, 212, 0.16);
+        border: 1px solid rgba(117, 234, 212, 0.34);
+        color: #9be3d6;
+        font-size: 12.5px;
+        font-weight: 700;
+    }
+    .fm-hero-pill strong {
+        color: #ffffff;
+    }
+    .fm-hero-pill--neutral {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.22);
+        color: #e2eef4;
+    }
 
-        .card {
-            background: #ffffff;
-            border: 1px solid #dce6ec;
-            border-radius: 18px;
-            padding: 22px 26px;
-            box-shadow: 0 4px 16px rgba(18, 47, 75, 0.04);
-            margin-bottom: 20px;
-        }
-        .lb-kicker {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: #1c9c9a;
-            margin: 0 0 3px;
-        }
-        .lb-section-title {
-            margin: 0;
-            font-size: 17.5px;
-            font-weight: 800;
-            color: #122f4b;
-        }
-        .alert-success { background: #e6f8f5; border: 1px solid #9be3d6; color: #0f5e59; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 13.5px; font-weight: 600; }
-        .alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 13.5px; font-weight: 600; }
+    .fm-section-block {
+        padding: 22px 24px;
+        border-bottom: 1px solid #e3eaf0;
+    }
+    .fm-section-block:last-child {
+        border-bottom: none;
+    }
+    .fm-subhead {
+        margin: 0 0 12px;
+        font-size: 15.5px;
+        font-weight: 800;
+        color: #122f4b;
+    }
 
-        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-        .badge-reply-hero { background: rgba(117, 234, 212, 0.18); color: #75ead4; border: 1px solid rgba(117, 234, 212, 0.3); }
-        .badge-role { background: #f1f5f9; color: #475569; text-transform: capitalize; }
-        .badge-role-hero { background: rgba(255, 255, 255, 0.14); color: #ffffff; text-transform: capitalize; }
-        .badge-status { background: #fef6e4; color: #92400e; text-transform: capitalize; }
+    .fm-alert-success {
+        background: #e6f8f5;
+        border: 1px solid #9be3d6;
+        color: #0f5e59;
+        padding: 12px 16px;
+        border-radius: 12px;
+        margin: 18px 24px 0;
+        font-size: 13.5px;
+        font-weight: 600;
+    }
+    .fm-alert-error {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #991b1b;
+        padding: 12px 16px;
+        border-radius: 12px;
+        margin: 18px 24px 0;
+        font-size: 13.5px;
+        font-weight: 600;
+    }
 
-        .comment-list { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
-        .comment-item {
-            border: 1px solid #dce6ec;
-            border-radius: 13px;
-            padding: 15px 18px;
-            background: #ffffff;
-        }
-        .comment-item:hover { border-color: #b7d5d2; }
+    /* Isi Topik Utama — Sejajar Tengah dengan Tombol Edit Topik */
+    .fm-topic-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+    }
+    .fm-thread-body {
+        margin: 0;
+        font-size: 14.5px;
+        line-height: 1.6;
+        color: #1e3448;
+        white-space: pre-line;
+        flex: 1;
+    }
 
-        input[type="text"], textarea, select {
-            font-family: inherit;
-            width: 100%;
-            padding: 9px 13px;
-            border: 1.5px solid #dce6ec;
-            border-radius: 10px;
-            font-size: 13.5px;
-            box-sizing: border-box;
-            background: #f9fbfc;
-            color: #10263b;
-        }
-        input[type="text"]:focus, textarea:focus, select:focus {
-            outline: none;
-            background: #ffffff;
-            border-color: #27b8b1;
-            box-shadow: 0 0 0 3px rgba(39, 184, 177, 0.16);
-        }
+    /* Edit Inline Panel */
+    .fm-edit-panel {
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid #e6eef2;
+    }
+    .fm-edit-panel[hidden] {
+        display: none;
+    }
+    .fm-edit-form {
+        display: grid;
+        gap: 10px;
+    }
+    .fm-edit-form label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        color: #122f4b;
+        margin-bottom: 4px;
+    }
+    .fm-edit-form input[type="text"],
+    .fm-edit-form textarea,
+    .fm-edit-form select {
+        width: 100% !important;
+        margin: 0 !important;
+        box-sizing: border-box !important;
+    }
 
-        .btn-primary {
-            font-family: inherit;
-            background: linear-gradient(135deg, #218c8d 0%, #27b8b1 100%);
-            color: #ffffff;
-            border: none;
-            padding: 10px 18px;
-            border-radius: 10px;
-            cursor: pointer;
-            font-weight: 700;
-            font-size: 13.5px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            box-shadow: 0 6px 14px rgba(33, 140, 141, 0.22);
-        }
-        .btn-primary:hover { filter: brightness(1.04); }
-        .btn-outline {
-            font-family: inherit;
-            background: #ffffff;
-            color: #122f4b;
-            border: 1.5px solid #dce6ec;
-            padding: 0 14px;
-            border-radius: 9px;
-            cursor: pointer;
-            font-weight: 700;
-            font-size: 12.5px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0;
-        }
-        .btn-outline:hover { background: #f2f7fa; }
-        .btn-navy {
-            font-family: inherit;
-            background: #122f4b;
-            color: #ffffff;
-            border: none;
-            padding: 6px 13px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .btn-soft-danger {
-            font-family: inherit;
-            background: #fef2f2;
-            color: #dc2626;
-            border: 1px solid #fecaca;
-            padding: 4px 10px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .btn-soft-danger:hover { background: #fee2e2; }
-        .btn-danger-solid {
-            font-family: inherit;
-            background: #dc2626;
-            color: #ffffff;
-            border: none;
-            padding: 9px 18px;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-            margin: 0;
-            transition: background 0.15s;
-        }
-        .btn-danger-solid:hover { background: #b91c1c; }
+    /* FORM TULIS BALASAN — 1 BARIS SEJAJAR */
+    .fm-reply-inline {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        align-items: center;
+    }
+    .fm-reply-inline textarea {
+        width: 100% !important;
+        height: 42px !important;
+        min-height: 42px !important;
+        max-height: 42px !important;
+        padding: 10px 14px !important;
+        margin: 0 !important;
+        line-height: 20px !important;
+        resize: none !important;
+        box-sizing: border-box !important;
+    }
+    .fm-reply-submit {
+        height: 42px !important;
+        min-height: 42px !important;
+        padding: 0 20px !important;
+        margin: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        white-space: nowrap;
+        box-sizing: border-box !important;
+    }
 
-        .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0; }
-        .filter-input, .filter-select {
-            height: 36px;
-            padding: 0 12px;
-            margin: 0;
-            font-size: 12.5px;
-            border-radius: 9px;
-            border: 1.5px solid #dce6ec;
-            background: #f9fbfc;
-            color: #10263b;
-            box-sizing: border-box;
-        }
-        .filter-btn { height: 36px; margin: 0; }
+    /* HEADER & FILTER DAFTAR BALASAN — 1 BARIS SEJAJAR PRESISI */
+    .fm-replies-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+    .fm-filter-bar {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+    }
+    .fm-filter-bar input[type="text"],
+    .fm-filter-bar select {
+        height: 38px !important;
+        min-height: 38px !important;
+        max-height: 38px !important;
+        padding: 0 12px !important;
+        margin: 0 !important;
+        font-size: 13px !important;
+        line-height: 36px !important;
+        border-radius: 10px !important;
+        border: 1.5px solid #d5e0e8 !important;
+        background-color: #f9fbfc !important;
+        box-sizing: border-box !important;
+    }
+    .fm-filter-bar .cert-btn {
+        height: 38px !important;
+        min-height: 38px !important;
+        padding: 0 16px !important;
+        margin: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        white-space: nowrap;
+        box-sizing: border-box !important;
+    }
 
-        /* Custom Modal Konfirmasi Hapus */
-        .lb-modal-backdrop {
-            position: fixed;
-            inset: 0;
-            background: rgba(13, 38, 63, 0.48);
-            backdrop-filter: blur(3px);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            z-index: 9999;
+    /* DAFTAR KARTU BALASAN */
+    .fm-comment-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .fm-comment-card {
+        border: 1px solid #dce6ec;
+        border-radius: 14px;
+        padding: 15px 18px;
+        background: #ffffff;
+        transition: border-color 0.15s ease;
+    }
+    .fm-comment-card:hover {
+        border-color: #b7d5d2;
+    }
+    .fm-comment-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .fm-comment-author {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
+    .fm-badge-role {
+        display: inline-block;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: #eef3f7;
+        color: #466178;
+        text-transform: capitalize;
+    }
+    .fm-comment-time {
+        font-size: 12px;
+        color: #5a7184;
+    }
+    .fm-comment-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .fm-comment-body {
+        margin: 9px 0 0;
+        font-size: 14px;
+        line-height: 1.62;
+        color: #1e3448;
+        white-space: pre-line;
+    }
+    .fm-btn-xs {
+        height: 30px !important;
+        min-height: 30px !important;
+        padding: 0 11px !important;
+        margin: 0 !important;
+        font-size: 12px !important;
+        border-radius: 8px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        white-space: nowrap;
+        box-sizing: border-box !important;
+    }
+
+    /* Custom Modal Konfirmasi Hapus */
+    .lb-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(13, 38, 63, 0.48);
+        backdrop-filter: blur(3px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 9999;
+    }
+    .lb-modal-backdrop.is-open {
+        display: flex;
+    }
+    .lb-modal-box {
+        background: #ffffff;
+        border: 1px solid #dce6ec;
+        border-radius: 18px;
+        width: 100%;
+        max-width: 400px;
+        padding: 24px 26px;
+        box-shadow: 0 20px 44px rgba(13, 38, 63, 0.22);
+        text-align: center;
+    }
+    .lb-modal-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #dc2626;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 12px;
+    }
+    .lb-modal-title {
+        margin: 0 0 6px;
+        font-size: 18px;
+        font-weight: 800;
+        color: #122f4b;
+    }
+    .lb-modal-desc {
+        margin: 0 0 20px;
+        font-size: 13.5px;
+        color: #5a7184;
+        line-height: 1.5;
+    }
+    .lb-modal-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+    }
+
+    @media (max-width: 720px) {
+        .fm-reply-inline,
+        .fm-topic-row {
+            grid-template-columns: 1fr;
+            flex-direction: column;
+            align-items: flex-start;
         }
-        .lb-modal-backdrop.is-open {
-            display: flex;
-            animation: lbFadeIn 0.15s ease-out;
-        }
-        .lb-modal-box {
-            background: #ffffff;
-            border: 1px solid #dce6ec;
-            border-radius: 18px;
-            width: 100%;
-            max-width: 400px;
-            padding: 24px 26px;
-            box-shadow: 0 20px 44px rgba(13, 38, 63, 0.22);
-            text-align: center;
-            animation: lbPopIn 0.18s ease-out;
-        }
-        .lb-modal-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
-            background: #fef2f2;
-            border: 1px solid #fecaca;
-            color: #dc2626;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 12px;
-        }
-        .lb-modal-title {
-            margin: 0 0 6px;
-            font-size: 18px;
-            font-weight: 800;
-            color: #122f4b;
-        }
-        .lb-modal-desc {
-            margin: 0 0 20px;
-            font-size: 13.5px;
-            color: #5a7184;
-            line-height: 1.5;
-        }
-        .lb-modal-actions {
-            display: flex;
-            gap: 10px;
-            justify-content: center;
-        }
-        @keyframes lbFadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-        @keyframes lbPopIn {
-            from { opacity: 0; transform: scale(0.95) translateY(6px); }
-            to { opacity: 1; transform: scale(1) translateY(0); }
-        }
-    </style>
-</head>
-<body>
-    <div class="topbar">
-        <a href="{{ url('/dashboard') }}">LearnBridge</a>
-        <div class="topbar-user">{{ auth()->user()->name }} &bull; {{ ucfirst(auth()->user()->role) }}</div>
+    }
+</style>
+
+{{-- HERO SECTION --}}
+<section class="cert-intro auth-copy">
+    <a class="cert-back" href="{{ route('forum.index') }}">← Kembali ke Daftar Diskusi</a>
+    <span class="auth-eyebrow">Topik diskusi</span>
+    <h1>{{ $thread->title }}</h1>
+    <p>Oleh <strong style="color:#ffffff;">{{ $thread->user->name ?? 'Pengguna' }}</strong> ({{ ucfirst($thread->user->role ?? 'pelajar') }}) &bull; Dipublikasikan {{ $thread->created_at?->format('d M Y, H:i') }}</p>
+
+    <div class="fm-meta-row">
+        <span class="fm-hero-pill"><strong>{{ $thread->comments_count }}</strong> balasan</span>
+        <span class="fm-hero-pill fm-hero-pill--neutral">Status: <strong>{{ ucfirst($thread->status) }}</strong></span>
+    </div>
+</section>
+
+{{-- PAPAN UTAMA (CERT-BOARD) --}}
+<section class="cert-board" aria-label="Detail topik dan balasan diskusi">
+    <div class="cert-board-head auth-heading">
+        <div>
+            <p class="kicker">Detail diskusi</p>
+            <h2>Pertanyaan &amp; diskusi komunitas</h2>
+        </div>
+        <span class="cert-count">{{ $thread->comments_count }} reply</span>
     </div>
 
-    <div class="container">
-        @if (session('status'))
-            <div class="alert-success">{{ session('status') }}</div>
-        @endif
+    @if (session('status'))
+        <div class="fm-alert-success">{{ session('status') }}</div>
+    @endif
 
-        @if ($errors->any())
-            <div class="alert-error">{{ $errors->first() }}</div>
-        @endif
+    @if ($errors->any())
+        <div class="fm-alert-error">{{ $errors->first() }}</div>
+    @endif
 
-        <section class="lb-thread-hero">
-            <a href="{{ route('forum.index') }}" class="lb-back-link">&larr; Kembali ke Daftar Diskusi</a>
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
-                <h1>{{ $thread->title }}</h1>
-                <span class="badge badge-reply-hero">{{ $thread->comments_count }} Reply</span>
-            </div>
-            <div class="hero-meta">
-                <span>Dibuat oleh <strong style="color:#ffffff;">{{ $thread->user->name ?? 'Pengguna' }}</strong></span>
-                <span class="badge badge-role-hero">{{ $thread->user->role ?? 'pelajar' }}</span>
-                <span>&bull; {{ $thread->created_at?->format('d M Y, H:i') }}</span>
-                <span>&bull;</span>
-                <span class="badge badge-status">{{ $thread->status }}</span>
-            </div>
-        </section>
-
-        <div class="card">
-            <p class="lb-kicker">Detail Pertanyaan / Topik</p>
-            <p style="line-height:1.65; white-space:pre-line; margin:8px 0 0; font-size:14.5px; color:#1e3448;">{{ $thread->body }}</p>
-
+    {{-- 1. ISI TOPIK DISKUSI + TOMBOL EDIT SEBARIS SEJAJAR TENGAH --}}
+    <div class="fm-section-block">
+        <div class="fm-topic-row">
+            <p class="fm-thread-body">{{ $thread->body }}</p>
             @if ($thread->canBeEditedBy(auth()->user()))
-                <details style="margin-top:16px; border-top:1px solid #e6eef2; padding-top:12px;">
-                    <summary style="cursor:pointer; font-size:13px; font-weight:700; color:#1c9c9a;">Edit Topik Diskusi</summary>
-                    <form action="{{ route('forum.threads.update', $thread->id) }}" method="POST" style="margin-top:10px;">
-                        @csrf
-                        @method('PUT')
-                        <div style="margin-bottom:10px;">
-                            <label style="display:block; font-weight:700; margin-bottom:5px; font-size:12.5px; color:#122f4b;">Judul Diskusi</label>
-                            <input type="text" name="title" value="{{ $thread->title }}" required>
-                        </div>
-                        <div style="margin-bottom:10px;">
-                            <label style="display:block; font-weight:700; margin-bottom:5px; font-size:12.5px; color:#122f4b;">Isi Diskusi</label>
-                            <textarea name="body" rows="3" required>{{ $thread->body }}</textarea>
-                        </div>
-                        @if (auth()->user()->role === 'admin')
-                            <div style="margin-bottom:10px;">
-                                <label style="display:block; font-weight:700; margin-bottom:5px; font-size:12.5px; color:#122f4b;">Status Moderasi</label>
-                                <select name="status" style="max-width:200px;">
-                                    <option value="visible" {{ $thread->status === 'visible' ? 'selected' : '' }}>Visible</option>
-                                    <option value="hidden" {{ $thread->status === 'hidden' ? 'selected' : '' }}>Hidden</option>
-                                    <option value="archived" {{ $thread->status === 'archived' ? 'selected' : '' }}>Archived</option>
-                                </select>
-                            </div>
-                        @endif
-                        <button type="submit" class="btn-navy">Simpan Perubahan Topik</button>
-                    </form>
-                </details>
+                <button type="button" class="cert-btn fm-btn-xs" data-toggle-edit="edit-topic-panel">Edit Topik</button>
             @endif
         </div>
 
-        <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                <h2 class="lb-section-title">Komentar / Balasan ({{ $thread->comments_count }})</h2>
-                <form method="GET" action="{{ route('forum.show', $thread->id) }}" class="filter-bar">
-                    <input type="text" name="comment_search" value="{{ $commentSearch }}" placeholder="Cari balasan..." class="filter-input" style="width:185px;">
-                    <select name="comment_sort" onchange="this.form.submit()" class="filter-select" style="width:135px;">
-                        <option value="oldest" {{ $commentSort === 'oldest' ? 'selected' : '' }}>Terlama</option>
-                        <option value="latest" {{ $commentSort === 'latest' ? 'selected' : '' }}>Terbaru</option>
-                    </select>
-                    <button type="submit" class="btn-outline filter-btn">Filter</button>
+        @if ($thread->canBeEditedBy(auth()->user()))
+            <div id="edit-topic-panel" class="fm-edit-panel" hidden>
+                <form action="{{ route('forum.threads.update', $thread->id) }}" method="POST" class="fm-edit-form">
+                    @csrf
+                    @method('PUT')
+                    <div>
+                        <label for="edit_thread_title">Judul diskusi</label>
+                        <input id="edit_thread_title" type="text" name="title" value="{{ $thread->title }}" required>
+                    </div>
+                    <div>
+                        <label for="edit_thread_body">Isi diskusi</label>
+                        <textarea id="edit_thread_body" name="body" rows="3" required>{{ $thread->body }}</textarea>
+                    </div>
+                    @if (auth()->user()->role === 'admin')
+                        <div>
+                            <label for="edit_thread_status">Status moderasi</label>
+                            <select id="edit_thread_status" name="status" style="max-width:220px !important;">
+                                <option value="visible" {{ $thread->status === 'visible' ? 'selected' : '' }}>Visible</option>
+                                <option value="hidden" {{ $thread->status === 'hidden' ? 'selected' : '' }}>Hidden</option>
+                                <option value="archived" {{ $thread->status === 'archived' ? 'selected' : '' }}>Archived</option>
+                            </select>
+                        </div>
+                    @endif
+                    <div style="display:flex; gap:8px;">
+                        <button type="submit" class="cert-btn is-primary fm-btn-xs">Simpan Perubahan</button>
+                        <button type="button" class="cert-btn fm-btn-xs" data-close-edit="edit-topic-panel">Batal</button>
+                    </div>
                 </form>
             </div>
+        @endif
+    </div>
 
-            <div class="comment-list">
-                @forelse ($thread->comments as $comment)
-                    <div class="comment-item">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:7px;">
-                                <strong style="font-size:14.5px; color:#10263b;">{{ $comment->user->name ?? 'Pengguna' }}</strong>
-                                <span class="badge badge-role">{{ $comment->user->role ?? 'pelajar' }}</span>
-                                <span style="font-size:12px; color:#5a7184;">
-                                    &bull; {{ $comment->created_at?->diffForHumans() }}
-                                    @if ($comment->is_edited)
-                                        &bull; <em>diedit</em>
-                                    @endif
-                                </span>
-                            </div>
+    {{-- 2. FORM TULIS BALASAN (1 BARIS SEJAJAR) --}}
+    <div class="fm-section-block">
+        <h3 class="fm-subhead">Tulis balasan (reply)</h3>
+        <form action="{{ route('forum.comments.store', $thread->id) }}" method="POST" class="fm-reply-inline">
+            @csrf
+            <textarea name="body" rows="1" placeholder="Tulis jawaban atau tanggapan Anda di sini..." required>{{ old('body') }}</textarea>
+            <button type="submit" class="cert-btn is-primary fm-reply-submit">Kirim Balasan</button>
+        </form>
+    </div>
+
+    {{-- 3. DAFTAR BALASAN / KOMENTAR --}}
+    <div class="fm-section-block">
+        <div class="fm-replies-head">
+            <h3 class="fm-subhead" style="margin:0;">Daftar Balasan ({{ $thread->comments_count }})</h3>
+            <form method="GET" action="{{ route('forum.show', $thread->id) }}" class="fm-filter-bar">
+                <input type="text" name="comment_search" value="{{ $commentSearch }}" placeholder="Cari isi balasan..." style="width:205px !important;">
+                <select name="comment_sort" onchange="this.form.submit()" style="width:140px !important;">
+                    <option value="oldest" {{ $commentSort === 'oldest' ? 'selected' : '' }}>Terlama</option>
+                    <option value="latest" {{ $commentSort === 'latest' ? 'selected' : '' }}>Terbaru</option>
+                </select>
+                <button type="submit" class="cert-btn is-primary">Filter</button>
+                @if ($commentSearch !== '' || $commentSort !== 'oldest')
+                    <a href="{{ route('forum.show', $thread->id) }}" class="cert-btn">Reset</a>
+                @endif
+            </form>
+        </div>
+
+        <div class="fm-comment-list">
+            @forelse ($thread->comments as $comment)
+                <article class="fm-comment-card">
+                    <div class="fm-comment-top">
+                        <div class="fm-comment-author">
+                            <strong style="font-size:14px; color:#10263b;">{{ $comment->user->name ?? 'Pengguna' }}</strong>
+                            <span class="fm-badge-role">{{ $comment->user->role ?? 'pelajar' }}</span>
+                            <span class="fm-comment-time">
+                                &bull; {{ $comment->created_at?->diffForHumans() }}
+                                @if ($comment->is_edited)
+                                    &bull; <em>diedit</em>
+                                @endif
+                            </span>
+                        </div>
+
+                        <div class="fm-comment-actions">
+                            @if ($comment->canBeEditedBy(auth()->user()))
+                                <button type="button" class="cert-btn fm-btn-xs" data-toggle-edit="edit-comment-{{ $comment->id }}">Edit</button>
+                            @endif
                             @if ($comment->canBeDeletedBy(auth()->user()))
                                 <form action="{{ route('forum.comments.destroy', [$thread->id, $comment->id]) }}" method="POST" style="margin:0;">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="button" class="btn-soft-danger" onclick="openDeleteModal(this.closest('form'))">Hapus</button>
+                                    <button type="button" class="cert-btn is-danger fm-btn-xs" onclick="openDeleteModal(this.closest('form'))">Hapus</button>
                                 </form>
                             @endif
                         </div>
-                        <p style="margin:9px 0 0; line-height:1.6; white-space:pre-line; font-size:14px; color:#1e3448;">{{ $comment->body }}</p>
-
-                        @if ($comment->canBeEditedBy(auth()->user()))
-                            <details style="margin-top:10px;">
-                                <summary style="cursor:pointer; font-size:12.5px; color:#1c9c9a; font-weight:700;">Edit balasan ini</summary>
-                                <form action="{{ route('forum.comments.update', [$thread->id, $comment->id]) }}" method="POST" style="margin-top:8px;">
-                                    @csrf
-                                    @method('PUT')
-                                    <textarea name="body" rows="2" required>{{ $comment->body }}</textarea>
-                                    <button type="submit" class="btn-navy" style="margin-top:8px;">Simpan Perubahan</button>
-                                </form>
-                            </details>
-                        @endif
                     </div>
-                @empty
-                    <p style="color:#5a7184; font-size:14px; text-align:center; padding:20px 0; margin:0;">Belum ada balasan pada diskusi ini. Jadilah yang pertama memberikan tanggapan!</p>
-                @endforelse
-            </div>
-        </div>
 
-        <div class="card">
-            <p class="lb-kicker">Ikut Berdiskusi</p>
-            <h3 class="lb-section-title" style="margin-bottom:12px;">Tulis Balasan (Reply)</h3>
-            <form action="{{ route('forum.comments.store', $thread->id) }}" method="POST">
-                @csrf
-                <textarea name="body" rows="3" placeholder="Tulis jawaban atau tanggapan Anda di sini..." required>{{ old('body') }}</textarea>
-                <div style="margin-top:12px;">
-                    <button type="submit" class="btn-primary">
-                        Kirim Balasan
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>
+                    <p class="fm-comment-body">{{ $comment->body }}</p>
+
+                    @if ($comment->canBeEditedBy(auth()->user()))
+                        <div id="edit-comment-{{ $comment->id }}" class="fm-edit-panel" hidden>
+                            <form action="{{ route('forum.comments.update', [$thread->id, $comment->id]) }}" method="POST" class="fm-edit-form">
+                                @csrf
+                                @method('PUT')
+                                <textarea name="body" rows="2" required>{{ $comment->body }}</textarea>
+                                <div style="display:flex; gap:8px;">
+                                    <button type="submit" class="cert-btn is-primary fm-btn-xs">Simpan</button>
+                                    <button type="button" class="cert-btn fm-btn-xs" data-close-edit="edit-comment-{{ $comment->id }}">Batal</button>
+                                </div>
+                            </form>
+                        </div>
+                    @endif
+                </article>
+            @empty
+                <div class="cert-empty" style="padding:26px 16px;">
+                    @if ($commentSearch !== '')
+                        <p><strong>Tidak ada balasan yang cocok dengan kata kunci tersebut.</strong></p>
+                        <p style="margin-top:10px;"><a class="cert-btn is-primary" href="{{ route('forum.show', $thread->id) }}">Tampilkan Semua Balasan</a></p>
+                    @else
+                        <p><strong>Belum ada balasan pada diskusi ini.</strong> Jadilah yang pertama memberikan tanggapan di atas!</p>
+                    @endif
                 </div>
-            </form>
+            @endforelse
         </div>
     </div>
+</section>
 
-    <!-- Custom Modal Konfirmasi Hapus Balasan -->
-    <div class="lb-modal-backdrop" id="lbDeleteModal" role="dialog" aria-modal="true" aria-labelledby="lbDeleteModalTitle">
-        <div class="lb-modal-box">
-            <div class="lb-modal-icon" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </div>
-            <h3 class="lb-modal-title" id="lbDeleteModalTitle">Hapus Balasan Ini?</h3>
-            <p class="lb-modal-desc">Balasan yang dihapus tidak dapat dikembalikan lagi.</p>
-            <div class="lb-modal-actions">
-                <button type="button" class="btn-outline" style="height:38px; padding:0 18px;" onclick="closeDeleteModal()">Batal</button>
-                <button type="button" class="btn-danger-solid" id="lbConfirmDeleteBtn">Ya, Hapus</button>
-            </div>
+{{-- CUSTOM MODAL KONFIRMASI HAPUS BALASAN --}}
+<div class="lb-modal-backdrop" id="lbDeleteModal" role="dialog" aria-modal="true" aria-labelledby="lbDeleteModalTitle">
+    <div class="lb-modal-box">
+        <div class="lb-modal-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </div>
+        <h3 class="lb-modal-title" id="lbDeleteModalTitle">Hapus Balasan Ini?</h3>
+        <p class="lb-modal-desc">Balasan yang dihapus tidak dapat dikembalikan lagi.</p>
+        <div class="lb-modal-actions">
+            <button type="button" class="cert-btn" onclick="closeDeleteModal()">Batal</button>
+            <button type="button" class="cert-btn is-danger" id="lbConfirmDeleteBtn">Ya, Hapus</button>
         </div>
     </div>
+</div>
 
-    <script>
-        let pendingDeleteForm = null;
+<script>
+    let pendingDeleteForm = null;
 
-        function openDeleteModal(form) {
-            pendingDeleteForm = form;
-            document.getElementById('lbDeleteModal').classList.add('is-open');
-        }
+    function openDeleteModal(form) {
+        pendingDeleteForm = form;
+        document.getElementById('lbDeleteModal').classList.add('is-open');
+    }
 
-        function closeDeleteModal() {
-            pendingDeleteForm = null;
-            document.getElementById('lbDeleteModal').classList.remove('is-open');
-        }
+    function closeDeleteModal() {
+        pendingDeleteForm = null;
+        document.getElementById('lbDeleteModal').classList.remove('is-open');
+    }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const modal = document.getElementById('lbDeleteModal');
-            const confirmBtn = document.getElementById('lbConfirmDeleteBtn');
-
-            confirmBtn.addEventListener('click', () => {
-                if (pendingDeleteForm) {
-                    pendingDeleteForm.submit();
-                }
-            });
-
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) {
-                    closeDeleteModal();
-                }
-            });
-
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && modal.classList.contains('is-open')) {
-                    closeDeleteModal();
-                }
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('[data-toggle-edit]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const panel = document.getElementById(btn.dataset.toggleEdit);
+                if (panel) panel.hidden = !panel.hidden;
             });
         });
-    </script>
-</body>
-</html>
+
+        document.querySelectorAll('[data-close-edit]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const panel = document.getElementById(btn.dataset.closeEdit);
+                if (panel) panel.hidden = true;
+            });
+        });
+
+        const modal = document.getElementById('lbDeleteModal');
+        const confirmBtn = document.getElementById('lbConfirmDeleteBtn');
+
+        confirmBtn.addEventListener('click', () => {
+            if (pendingDeleteForm) {
+                pendingDeleteForm.submit();
+            }
+        });
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeDeleteModal();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.classList.contains('is-open')) {
+                closeDeleteModal();
+            }
+        });
+    });
+</script>
+@endsection

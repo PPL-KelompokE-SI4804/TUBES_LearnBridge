@@ -641,4 +641,111 @@ class CertificateTest extends TestCase
         $this->actingAs($owner)->get('/sertifikat-saya')->assertOk()->assertSee("/sertifikat/{$certificateId}/pdf")->assertSee('Unduh PDF');
         $this->actingAs($owner)->get("/sertifikat/{$certificateId}/cetak")->assertOk()->assertSee('Unduh PDF');
     }
+
+    // ===== PBI 14 lanjutan: pesan, kegagalan simpan, penerbitan ulang, dan penerbitan ganda =====
+
+    // Pelajar terdaftar yang sudah menyelesaikan seluruh materi dan lulus kuis.
+    private function qualifiedLearner(): array
+    {
+        [, $courseId, $materialIds, $quizId] = $this->setupProgram(withQuiz: true);
+        $learner = $this->enrollLearner($courseId);
+        $this->completeMaterials($learner, $materialIds);
+        $this->passQuiz($learner, $quizId);
+        return [$learner, $this->enrollmentId($learner, $courseId)];
+    }
+
+    public function test_penerbitan_menampilkan_pesan_sukses_dengan_kode(): void
+    {
+        [$learner, $enrollmentId] = $this->qualifiedLearner();
+
+        $response = $this->actingAs($this->admin())->post('/admin/sertifikat', ['enrollment_id' => $enrollmentId])
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $code = DB::table('certificates')->where('user_id', $learner->id)->value('verification_code');
+        $response->assertSessionHas('success', "Sertifikat dengan kode {$code} berhasil diterbitkan.");
+    }
+
+    public function test_unduh_pdf_sertifikat_dicabut_menampilkan_pesan_penolakan(): void
+    {
+        $owner = User::factory()->create(['role' => 'pelajar']);
+        $certificateId = $this->issueCertificate($owner, 'course', 999, 'LB-TEST-PDF04');
+        $this->actingAs($this->admin())->post("/admin/sertifikat/{$certificateId}/cabut", ['reason' => 'Dicabut untuk uji'])
+            ->assertSessionHasNoErrors();
+
+        // Pesan dari CertificatePolicy, baik pada halaman HTML maupun respons JSON.
+        $this->actingAs($owner)->get("/sertifikat/{$certificateId}/pdf")
+            ->assertForbidden()->assertSee('Sertifikat yang telah dicabut tidak dapat diunduh.');
+        $this->actingAs($this->admin())->getJson("/sertifikat/{$certificateId}/pdf")
+            ->assertForbidden()->assertJsonPath('message', 'Sertifikat yang telah dicabut tidak dapat diunduh.');
+    }
+
+    public function test_berkas_qr_dihapus_jika_penyimpanan_sertifikat_gagal(): void
+    {
+        [, $enrollmentId] = $this->qualifiedLearner();
+        // Simulasi kegagalan simpan: event "creating" dijalankan setelah QR dibuat (storeQr dipanggil
+        // saat menyusun atribut Certificate::create) dan sebelum baris sertifikat tersimpan.
+        $qrPathDuringFailure = null;
+        \App\Models\Certificate::creating(function ($certificate) use (&$qrPathDuringFailure) {
+            $qrPathDuringFailure = $certificate->qr_path;
+            // Pastikan berkas QR memang sudah dibuat saat kegagalan terjadi.
+            Storage::disk('public')->assertExists($certificate->qr_path);
+            throw new \RuntimeException('Simulasi kegagalan penyimpanan sertifikat.');
+        });
+
+        $this->actingAs($this->admin())->post('/admin/sertifikat', ['enrollment_id' => $enrollmentId])
+            ->assertStatus(500);
+
+        $this->assertNotNull($qrPathDuringFailure, 'Penerbitan harus sempat membuat QR sebelum gagal.');
+        Storage::disk('public')->assertMissing($qrPathDuringFailure);
+        $this->assertDatabaseCount('certificates', 0);
+        $this->assertSame([], Storage::disk('public')->files('certificates'), 'Berkas QR yang baru dibuat harus ikut dihapus.');
+    }
+
+    public function test_setelah_dicabut_pendaftaran_dapat_diterbitkan_ulang_dengan_kode_baru(): void
+    {
+        [$learner, $enrollmentId] = $this->qualifiedLearner();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => $enrollmentId])->assertSessionHasNoErrors();
+        $first = DB::table('certificates')->where('user_id', $learner->id)->first();
+        $this->actingAs($admin)->post("/admin/sertifikat/{$first->id}/cabut", ['reason' => 'Koreksi data program'])
+            ->assertSessionHasNoErrors();
+
+        // Pendaftaran kembali muncul di dropdown dan dapat diterbitkan ulang lewat web.
+        $this->actingAs($admin)->get('/admin/sertifikat')->assertOk()->assertSee('value="'.$enrollmentId.'"', false);
+        $response = $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => $enrollmentId])
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('certificates', 2);
+        $second = DB::table('certificates')->where('user_id', $learner->id)->where('id', '!=', $first->id)->first();
+        $this->assertNotSame($first->verification_code, $second->verification_code);
+        $this->assertMatchesRegularExpression('/^LB-\d{4}-[A-Z0-9]{5}$/', $second->verification_code);
+        $response->assertSessionHas('success', "Sertifikat dengan kode {$second->verification_code} berhasil diterbitkan.");
+        // Sertifikat lama tetap tersimpan sebagai riwayat (dicabut); yang baru aktif.
+        $this->assertDatabaseHas('certificates', ['id' => $first->id, 'status' => 'dicabut', 'revocation_reason' => 'Koreksi data program']);
+        $this->assertDatabaseHas('certificates', ['id' => $second->id, 'status' => 'aktif', 'revoked_at' => null]);
+        $this->get('/certificates/verify/'.$first->verification_code)->assertOk()->assertSee('Dicabut');
+        $this->get('/certificates/verify/'.$second->verification_code)->assertOk()->assertSee('Valid / Terbit');
+    }
+
+    public function test_dua_penerbitan_berurutan_untuk_pendaftaran_sama_yang_kedua_ditolak(): void
+    {
+        // Batasan: lingkungan test memakai satu proses PHP dan (umumnya) SQLite, sehingga dua
+        // permintaan yang benar-benar bersamaan tidak dapat disimulasikan, dan SQLite mengabaikan
+        // lockForUpdate. Yang diuji di sini adalah dua permintaan berurutan. Pada MySQL, perlindungan
+        // untuk permintaan bersamaan berasal dari lockForUpdate pada baris pendaftaran di dalam
+        // transaksi CertificateService::issue, lalu pemeriksaan ulang sertifikat aktif; skenario itu
+        // perlu diuji manual (misalnya dua permintaan paralel ke /admin/sertifikat di server MySQL).
+        [$learner, $enrollmentId] = $this->qualifiedLearner();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post('/admin/sertifikat', ['enrollment_id' => $enrollmentId])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->from('/admin/sertifikat')->post('/admin/sertifikat', ['enrollment_id' => $enrollmentId])
+            ->assertRedirect('/admin/sertifikat')
+            ->assertSessionHasErrors(['enrollment_id' => 'Sertifikat tidak dapat diterbitkan: Sertifikat aktif untuk pendaftaran ini sudah ada.']);
+
+        $this->assertSame(1, DB::table('certificates')->where('user_id', $learner->id)->count());
+        // Penerbitan yang ditolak tidak meninggalkan berkas QR tambahan.
+        $this->assertCount(1, Storage::disk('public')->files('certificates'));
+    }
 }
