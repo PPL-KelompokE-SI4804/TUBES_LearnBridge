@@ -38,12 +38,16 @@
         <div><p class="lear12-kicker">Evaluasi belajar</p><h2>Daftar kuis</h2></div>
         <span class="cert-count">{{ $quizzes->count() }} kuis</span>
     </div>
-    @if(auth()->user()->role === 'institusi')
+    @if(in_array(auth()->user()->role, ['admin', 'institusi'], true))
         @if($canCreate && $materials->isNotEmpty())
-            <details {{ $errors->any() ? 'open' : '' }} style="margin-bottom:24px;border:1px solid #dce7ec;border-radius:12px;padding:18px;color:#172b42">
+            <details {{ ($errors->any() || request()->boolean('create')) ? 'open' : '' }} style="margin-bottom:24px;border:1px solid #dce7ec;border-radius:12px;padding:18px;color:#172b42">
                 <summary style="cursor:pointer;color:#087e82;font-weight:700">+ Buat Kuis Baru</summary>
                 <form class="auth-form" method="POST" action="{{ route('kuis.store') }}" style="margin-top:16px;max-width:none">
                     @csrf
+                    @if(request()->filled('program_type') && request()->filled('program_id'))
+                        <input type="hidden" name="program_type" value="{{ request('program_type') }}">
+                        <input type="hidden" name="program_id" value="{{ request('program_id') }}">
+                    @endif
                     <label>Program dan materi
                         <select name="material_id" required>
                             <option value="">Pilih materi kursus atau bootcamp</option>
