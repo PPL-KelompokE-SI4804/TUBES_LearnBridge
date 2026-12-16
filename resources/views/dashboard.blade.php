@@ -518,6 +518,7 @@
         .lms-program-card {
             display: flex;
             flex-direction: column;
+            min-width: 0;
             overflow: hidden;
             border: 1px solid #dbe4f0;
             border-radius: 14px;
@@ -533,6 +534,10 @@
         }
         .lms-program-banner {
             position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 92px;
             padding: 16px 18px 18px;
             color: #fff;
             background: linear-gradient(135deg, #163b67, #2563a8 62%, #3c8ac7);
@@ -562,6 +567,9 @@
             font-size: 1.08rem;
             line-height: 1.3;
             color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .lms-program-body {
             display: flex;
@@ -709,7 +717,7 @@
                                     <span class="lms-program-pill">{{ $course->category_name }}</span>
                                 @endif
                             </div>
-                            <h3>{{ $course->title }}</h3>
+                            <h3 title="{{ $course->title }}">{{ $course->title }}</h3>
                         </div>
 
                         <div class="lms-program-body">
@@ -848,7 +856,7 @@
                                     <span class="lms-program-pill">{{ $bootcamp->category_name }}</span>
                                 @endif
                             </div>
-                            <h3>{{ $bootcamp->title }}</h3>
+                            <h3 title="{{ $bootcamp->title }}">{{ $bootcamp->title }}</h3>
                         </div>
 
                         <div class="lms-program-body">
