@@ -249,6 +249,20 @@
         .btn-soft-warning:hover { background: #fef3c7; }
         .btn-soft-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-family: inherit; }
         .btn-soft-danger:hover { background: #fee2e2; }
+        .btn-danger-solid {
+            font-family: inherit;
+            background: #dc2626;
+            color: #ffffff;
+            border: none;
+            padding: 9px 18px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            margin: 0;
+            transition: background 0.15s;
+        }
+        .btn-danger-solid:hover { background: #b91c1c; }
 
         /* Tabs */
         .tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #e6eef2; padding-bottom: 14px; margin-bottom: 16px; }
@@ -332,6 +346,71 @@
         .badge-flagged { background: #fef6e4; color: #92400e; }
         .badge-hidden { background: #fee2e2; color: #991b1b; }
         .status-select-sm { font-family: inherit; height: 30px; padding: 0 8px; font-size: 12px; border-radius: 8px; border: 1px solid #dce6ec; color: #122f4b; background: #f9fbfc; cursor: pointer; }
+
+        /* Custom Modal Konfirmasi Hapus */
+        .lb-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(13, 38, 63, 0.48);
+            backdrop-filter: blur(3px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 9999;
+        }
+        .lb-modal-backdrop.is-open {
+            display: flex;
+            animation: lbFadeIn 0.15s ease-out;
+        }
+        .lb-modal-box {
+            background: #ffffff;
+            border: 1px solid #dce6ec;
+            border-radius: 18px;
+            width: 100%;
+            max-width: 400px;
+            padding: 24px 26px;
+            box-shadow: 0 20px 44px rgba(13, 38, 63, 0.22);
+            text-align: center;
+            animation: lbPopIn 0.18s ease-out;
+        }
+        .lb-modal-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+        .lb-modal-title {
+            margin: 0 0 6px;
+            font-size: 18px;
+            font-weight: 800;
+            color: #122f4b;
+        }
+        .lb-modal-desc {
+            margin: 0 0 20px;
+            font-size: 13.5px;
+            color: #5a7184;
+            line-height: 1.5;
+        }
+        .lb-modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        @keyframes lbFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes lbPopIn {
+            from { opacity: 0; transform: scale(0.95) translateY(6px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
 
         @media (max-width: 768px) { .stats-grid, .form-grid, .rec-banner { grid-template-columns: 1fr; } }
     </style>
@@ -528,10 +607,10 @@
                                 @endif
 
                                 @if ($comment->canBeDeletedBy(auth()->user()))
-                                    <form action="{{ route('comments.destroy', $comment->id) }}" method="POST" style="margin:0;" onsubmit="return confirm('Hapus komentar ini?');">
+                                    <form action="{{ route('comments.destroy', $comment->id) }}" method="POST" style="margin:0;">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn-sm btn-soft-danger">Hapus</button>
+                                        <button type="button" class="btn-sm btn-soft-danger" onclick="openDeleteModal(this.closest('form'))">Hapus</button>
                                     </form>
                                 @endif
                             </div>
@@ -590,5 +669,59 @@
             </div>
         </div>
     </div>
+
+    <!-- Custom Modal Konfirmasi Hapus Komentar -->
+    <div class="lb-modal-backdrop" id="lbDeleteModal" role="dialog" aria-modal="true" aria-labelledby="lbDeleteModalTitle">
+        <div class="lb-modal-box">
+            <div class="lb-modal-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <h3 class="lb-modal-title" id="lbDeleteModalTitle">Hapus Komentar Ini?</h3>
+            <p class="lb-modal-desc">Komentar beserta lampiran rekomendasi kursusnya akan dihapus permanen.</p>
+            <div class="lb-modal-actions">
+                <button type="button" class="btn-outline" style="height:38px; padding:0 18px;" onclick="closeDeleteModal()">Batal</button>
+                <button type="button" class="btn-danger-solid" id="lbConfirmDeleteBtn">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let pendingDeleteForm = null;
+
+        function openDeleteModal(form) {
+            pendingDeleteForm = form;
+            document.getElementById('lbDeleteModal').classList.add('is-open');
+        }
+
+        function closeDeleteModal() {
+            pendingDeleteForm = null;
+            document.getElementById('lbDeleteModal').classList.remove('is-open');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const modal = document.getElementById('lbDeleteModal');
+            const confirmBtn = document.getElementById('lbConfirmDeleteBtn');
+
+            confirmBtn.addEventListener('click', () => {
+                if (pendingDeleteForm) {
+                    pendingDeleteForm.submit();
+                }
+            });
+
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    closeDeleteModal();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && modal.classList.contains('is-open')) {
+                    closeDeleteModal();
+                }
+            });
+        });
+    </script>
 </body>
 </html>
