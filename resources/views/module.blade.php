@@ -1749,10 +1749,24 @@
             $canDeleteModule = $isAdmin
                 || in_array($module, ['keterampilan', 'catatan', 'forum', 'komentar', 'ulasan', 'bookmark', 'materi'], true)
                 || ($isInstitution && in_array($module, ['kursus', 'bootcamp', 'kuis', 'soal'], true));
+
+            // PBI 14, 15, 16 - Modul berhalaman khusus hanya tampil baca di sini; jalur tulis generik ditutup (405).
+            $dedicatedModulePage = [
+                'sertifikat' => $isAdmin ? ['/admin/sertifikat', 'Penerbitan Sertifikat'] : ['/sertifikat-saya', 'Sertifikat Saya'],
+                'catatan' => ['/catatan', 'Catatan Belajar'],
+                'bookmark' => ['/bookmark', 'Bookmark Saya'],
+            ][$module] ?? null;
+            if ($dedicatedModulePage) {
+                $canInlineEditModule = false;
+                $canDeleteModule = false;
+            }
         @endphp
 
         <p><a href="/dashboard">← Dashboard</a></p>
         <h1>{{ $config['title'] }}</h1>
+        @if($dedicatedModulePage)
+            <p class="muted">Halaman ini hanya untuk melihat data. Kelola lewat <a href="{{ $dedicatedModulePage[0] }}">{{ $dedicatedModulePage[1] }}</a>.</p>
+        @endif
 
         @if($canCreate)
             <div class="card">

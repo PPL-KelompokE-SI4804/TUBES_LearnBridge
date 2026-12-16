@@ -1,21 +1,22 @@
 @extends('layout',['title'=>'Penerbitan Sertifikat · LearnBridge','theme'=>'cert'])
 @section('content')
-<section class="auth-shell cert-shell" aria-label="Penerbitan sertifikat">
-    <aside class="auth-visual">
-        <div>
-            @include('certificates.partials.brand')
-            <div class="auth-copy">
-                <span class="auth-eyebrow">Penerbitan sertifikat</span>
-                <h2>Rayakan setiap<br><span>pencapaian belajar.</span></h2>
-                <p>Terbitkan sertifikat resmi bagi pelajar yang telah menuntaskan programnya. Kode unik dan QR Code verifikasi dibuat otomatis.</p>
-            </div>
-        </div>
-        @include('certificates.partials.art')
-        <div class="auth-footnote">Setiap sertifikat tercatat dan dapat diverifikasi publik.</div>
-    </aside>
-
-    <div class="auth-panel">
-        @include('certificates.partials.brand', ['mobile' => true])
+{{-- PBI 14 - Penerbitan sertifikat dalam satu kartu (tanpa panel dekoratif dua kolom). --}}
+<style>
+    .cert-issue .cert-back{margin-bottom:14px}
+    .cert-issue .auth-heading h1{font-size:clamp(1.6rem,2.6vw,2.1rem)}
+    .cert-issue .auth-heading p{margin:8px 0 16px}
+    .cert-issue .cert-hint{margin-bottom:16px}
+    .cert-issue .cert-issue-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
+    .cert-issue .cert-issue-row .auth-input-wrap{margin-bottom:0}
+    .cert-issue .cert-issue-row .auth-submit{width:auto;padding:0 26px;white-space:nowrap}
+    .cert-issue .cert-field-note{margin:8px 0 0}
+    .cert-issue .auth-security{justify-content:flex-start;margin-top:14px}
+    @media (max-width:760px){
+        .cert-issue .cert-issue-row{grid-template-columns:1fr}
+        .cert-issue .cert-issue-row .auth-submit{width:100%}
+    }
+</style>
+<section class="cert-board cert-issue" aria-label="Penerbitan sertifikat">
         <a class="cert-back" href="/dashboard">← Kembali ke Dashboard</a>
 
         <div class="auth-heading">
@@ -38,6 +39,7 @@
         <form class="auth-form cert-form" method="post" action="/admin/sertifikat">
             @csrf
             <label for="enrollment_id">Pendaftaran memenuhi syarat ({{ $qualified->count() }})</label>
+            <div class="cert-issue-row">
             <div class="auth-input-wrap">
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7"/><path d="M3 19c.8-3.2 3.1-5 6-5s5.2 1.8 6 5M16 5.5c1.6.4 2.7 1.7 2.7 3.3S17.6 11.7 16 12M18 14.5c1.6.6 2.6 2.2 3 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
                 <select id="enrollment_id" name="enrollment_id" required>
@@ -47,12 +49,12 @@
                     @endforeach
                 </select>
             </div>
-            <p class="cert-field-note">Kode sertifikat (format LB-{{ now()->format('Y') }}-XXXXX) dan QR Code verifikasi dibuat otomatis saat sertifikat diterbitkan.</p>
-
             <button class="auth-submit" type="submit">
                 Terbitkan Sertifikat
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
+            </div>
+            <p class="cert-field-note">Kode sertifikat (format LB-{{ now()->format('Y') }}-XXXXX) dan QR Code verifikasi dibuat otomatis saat sertifikat diterbitkan.</p>
         </form>
         @endif
 
@@ -60,7 +62,6 @@
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 4 5v4.2c0 3.8 2.6 6.7 6 8.3 3.4-1.6 6-4.5 6-8.3V5l-6-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m7.5 10 1.7 1.7 3.4-3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Persyaratan kelulusan diperiksa ulang saat penerbitan
         </p>
-    </div>
 </section>
 
 <section class="cert-board" aria-label="Daftar sertifikat">

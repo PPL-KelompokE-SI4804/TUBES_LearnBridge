@@ -38,6 +38,32 @@
         <div><p class="lear12-kicker">Evaluasi belajar</p><h2>Daftar kuis</h2></div>
         <span class="cert-count">{{ $quizzes->count() }} kuis</span>
     </div>
+    @if(in_array(auth()->user()->role, ['admin', 'institusi'], true))
+        @if($canCreate && $materials->isNotEmpty())
+            <details {{ ($errors->any() || request()->boolean('create')) ? 'open' : '' }} style="margin-bottom:24px;border:1px solid #dce7ec;border-radius:12px;padding:18px;color:#172b42">
+                <summary style="cursor:pointer;color:#087e82;font-weight:700">+ Buat Kuis Baru</summary>
+                <form class="auth-form" method="POST" action="{{ route('kuis.store') }}" style="margin-top:16px;max-width:none">
+                    @csrf
+                    @if(request()->filled('program_type') && request()->filled('program_id'))
+                        <input type="hidden" name="program_type" value="{{ request('program_type') }}">
+                        <input type="hidden" name="program_id" value="{{ request('program_id') }}">
+                    @endif
+                    <label>Program dan materi
+                        <select name="material_id" required>
+                            <option value="">Pilih materi kursus atau bootcamp</option>
+                            @foreach($materials as $material)
+                                <option value="{{ $material->id }}" @selected(old('material_id') == $material->id)>{{ $material->program_type === 'bootcamp' ? 'Bootcamp' : 'Kursus' }} · {{ $material->program_title }} · {{ $material->title }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    @include('kuis.partials.fields', ['editingQuiz' => null])
+                    <button class="btn" style="background:#087e82;color:white" type="submit">Simpan Kuis</button>
+                </form>
+            </details>
+        @else
+            <p class="lear12-empty">{{ !$canCreate ? 'Institusi harus diverifikasi sebelum membuat kuis.' : 'Tambahkan materi pada kursus atau bootcamp terlebih dahulu.' }}</p>
+        @endif
+    @endif
     <div class="lear12-grid">
         @forelse($quizzes as $quiz)
             <article class="lear12-card">

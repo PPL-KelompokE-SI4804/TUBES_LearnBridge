@@ -1506,25 +1506,41 @@
     background: radial-gradient(ellipse at 78% 4%, #2dd4bf18 0, transparent 34%), linear-gradient(145deg, #143b63 0%, #102b4a 48%, #10243e 100%);
     box-shadow: 0 24px 60px #050b1833;
 }
-.verification-admin .va-hero:after { border-color: #ffffff12; }
-.verification-admin .va-eyebrow { color: #b4f3e8; }
+.verification-admin .va-hero:after {
+    border-color: #ffffff12;
+}
+.verification-admin .va-eyebrow {
+    color: #b4f3e8;
+}
 .verification-admin .va-hero h1,
-.verification-admin .va-detail-hero h1 { color: #fff; }
+.verification-admin .va-detail-hero h1 {
+    color: #fff;
+}
 .verification-admin .va-hero-description,
-.verification-admin .va-detail-meta { color: #c2d1e1; }
+.verification-admin .va-detail-meta {
+    color: #c2d1e1;
+}
 .verification-admin .va-hero-meta,
-.verification-admin .va-status-label { color: #b4f3e8; }
+.verification-admin .va-status-label {
+    color: #b4f3e8;
+}
 .verification-admin .va-meta-icon {
     background: linear-gradient(145deg, #56dfc4, #1faeaa);
     color: white;
 }
-.verification-admin .va-detail-hero .va-eyebrow { color: #b4f3e8; }
-.verification-admin .va-detail-hero .va-meta-divider { color: #8ea7bd; }
+.verification-admin .va-detail-hero .va-eyebrow {
+    color: #b4f3e8;
+}
+.verification-admin .va-detail-hero .va-meta-divider {
+    color: #8ea7bd;
+}
 .verification-admin .va-button-primary,
 .verification-admin .va-button-approve {
     background: linear-gradient(100deg, #137f89, #1cac9d);
     box-shadow: 0 10px 22px #109b9140;
 }
 .verification-admin .va-button-primary:hover,
-.verification-admin .va-button-approve:hover { box-shadow: 0 14px 27px #109b914d; }
+.verification-admin .va-button-approve:hover {
+    box-shadow: 0 14px 27px #109b914d;
+}
 </style>

@@ -116,7 +116,9 @@
                     <div class="va-history-list">
                         @foreach($history as $row)
                             <article class="va-history-item">
-                                <span class="va-history-marker va-history-marker-{{ $row->status }}" aria-hidden="true">{{ $row->status === 'approved' ? '✓' : '!' }}</span>
+                                <span
+                                    class="va-history-marker va-history-marker-{{ $row->status }}"
+                                    aria-hidden="true">{{ $row->status === 'approved' ? '✓' : '!' }}</span>
                                 <div class="va-history-content">
                                     <div class="va-history-topline">
                                         <span class="va-status va-status-{{ $row->status }}">
@@ -155,7 +157,12 @@
                     <form method="post" action="/admin/verifikasi-institusi/{{ $institution->id }}/setujui">
                         @csrf
                         <label for="approval-notes">Catatan <span>(opsional)</span></label>
-                        <textarea id="approval-notes" name="notes" rows="4" maxlength="2000" placeholder="Tambahkan konteks untuk riwayat keputusan…">{{ old('notes') }}</textarea>
+                        <textarea
+                            id="approval-notes"
+                            name="notes"
+                            rows="4"
+                            maxlength="2000"
+                            placeholder="Tambahkan konteks untuk riwayat keputusan…">{{ old('notes') }}</textarea>
                         <div class="va-field-hint">Maksimal 2.000 karakter</div>
                         <button class="va-button va-button-approve" type="submit">
                             <span>Setujui institusi</span>
@@ -175,7 +182,12 @@
                 <form method="post" action="/admin/verifikasi-institusi/{{ $institution->id }}/tolak">
                     @csrf
                     <label for="rejection-notes">Alasan penolakan <span class="va-required">Wajib</span></label>
-                    <textarea id="rejection-notes" name="notes" rows="4" maxlength="2000" required placeholder="Jelaskan alasan pengajuan ditolak…">{{ old('notes') }}</textarea>
+                    <textarea
+                        id="rejection-notes"
+                        name="notes"
+                        rows="4"
+                        maxlength="2000" required
+                        placeholder="Jelaskan alasan pengajuan ditolak…">{{ old('notes') }}</textarea>
                     <div class="va-field-hint">Alasan akan tersimpan di riwayat verifikasi</div>
                     <button class="va-button va-button-reject" type="submit">
                         <span>Tolak pengajuan</span>

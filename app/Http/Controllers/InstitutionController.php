@@ -182,4 +182,4 @@ class InstitutionController extends Controller
     {
         return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
-};
+}
