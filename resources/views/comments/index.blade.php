@@ -229,7 +229,17 @@
             transition: background 0.15s, border-color 0.15s;
         }
         .btn-outline:hover { background: #f2f7fa; border-color: #b9ccd7; }
-        .btn-secondary { background: #122f4b; color: #fff; border: none; }
+        .btn-navy {
+            font-family: inherit;
+            background: #122f4b;
+            color: #ffffff;
+            border: none;
+            padding: 6px 13px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
         .btn-sm { padding: 5px 11px; font-size: 12px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
         .btn-soft-mint { background: #e6f8f5; color: #0f5e59; border: 1px solid #a7e8dc; }
         .btn-soft-mint:hover { background: #d5f4ee; }
@@ -275,18 +285,54 @@
         }
         .filter-btn { height: 36px; margin: 0; }
 
-        .stream-list { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
-        .stream-card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px 18px; background: #fff; }
+        /* Stream List & Cards */
+        .stream-list { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+        .stream-card {
+            border: 1px solid #dce6ec;
+            border-radius: 14px;
+            padding: 18px 20px;
+            background: #ffffff;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .stream-card:hover {
+            border-color: #b7d5d2;
+            box-shadow: 0 4px 14px rgba(18, 47, 75, 0.04);
+        }
         .stream-card.is-flagged { border-left: 4px solid #f59e0b; background: #fffdf7; }
         .stream-card.is-hidden { border-left: 4px solid #dc2626; background: #fefafa; }
-        .quote-box { background: #f8fafc; border-left: 3px solid #94a3b8; padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 10px 0; font-size: 12.5px; color: #475569; }
-        .course-pill { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe; font-size: 12.5px; color: #1e3a5f; text-decoration: none; }
-        .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
-        .badge-role { background: #f3f4f6; color: #4b5563; text-transform: capitalize; }
-        .badge-visible { background: #dcfce7; color: #166534; }
-        .badge-flagged { background: #fef3c7; color: #92400e; }
+
+        .quote-box {
+            background: #f4f8fb;
+            border-left: 3px solid #1c9c9a;
+            padding: 9px 13px;
+            border-radius: 0 10px 10px 0;
+            margin: 11px 0;
+            font-size: 12.5px;
+            color: #334b61;
+        }
+        .course-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 11px;
+            padding: 9px 14px;
+            border-radius: 10px;
+            background: #e6f8f5;
+            border: 1px solid #a7e8dc;
+            font-size: 12.5px;
+            color: #0f5e59;
+            text-decoration: none;
+            transition: background 0.15s;
+        }
+        .course-pill:hover { background: #d5f4ee; }
+
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+        .badge-role { background: #f1f5f9; color: #475569; text-transform: capitalize; }
+        .badge-visible { background: #e6f8f5; color: #0f5e59; }
+        .badge-flagged { background: #fef6e4; color: #92400e; }
         .badge-hidden { background: #fee2e2; color: #991b1b; }
-        .status-select-sm { font-family: inherit; height: 28px; padding: 0 8px; font-size: 12px; border-radius: 6px; border: 1px solid #d1d5db; color: #374151; background: #f9fafb; cursor: pointer; }
+        .status-select-sm { font-family: inherit; height: 30px; padding: 0 8px; font-size: 12px; border-radius: 8px; border: 1px solid #dce6ec; color: #122f4b; background: #f9fbfc; cursor: pointer; }
+
         @media (max-width: 768px) { .stats-grid, .form-grid, .rec-banner { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -446,11 +492,11 @@
                     @endphp
                     <div class="stream-card {{ $statusClass }}">
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
-                                <strong style="font-size:14px;">{{ $comment->user->name ?? 'Pengguna' }}</strong>
+                            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:7px;">
+                                <strong style="font-size:14.5px; color:#10263b;">{{ $comment->user->name ?? 'Pengguna' }}</strong>
                                 <span class="badge badge-role">{{ $comment->user->role ?? 'pelajar' }}</span>
                                 <span class="badge badge-{{ $comment->status ?? 'visible' }}">{{ ucfirst($comment->status ?? 'visible') }}</span>
-                                <span style="font-size:12px; color:#6b7280;">
+                                <span style="font-size:12px; color:#5a7184;">
                                     &bull; {{ $comment->created_at?->diffForHumans() }}
                                     @if ($comment->is_edited)
                                         &bull; <em>diedit</em>
@@ -493,28 +539,28 @@
 
                         @if ($comment->thread)
                             <div class="quote-box">
-                                <strong>Topik Diskusi:</strong> {{ $comment->thread->title }}
+                                <strong style="color:#122f4b;">Topik Diskusi:</strong> {{ $comment->thread->title }}
                             </div>
                         @endif
 
-                        <p style="margin:8px 0 0 0; font-size:14px; line-height:1.55; white-space:pre-line;">{{ $comment->body }}</p>
+                        <p style="margin:8px 0 0 0; font-size:14px; line-height:1.6; white-space:pre-line; color:#1e3448;">{{ $comment->body }}</p>
 
                         @if ($comment->recommendedCourse)
                             <a href="{{ url('/kursus/' . $comment->recommendedCourse->id) }}" class="course-pill">
                                 <span><strong>Rekomendasi Kursus:</strong> {{ $comment->recommendedCourse->title }}</span>
-                                <span style="font-weight:700;">Lihat Kursus &rarr;</span>
+                                <span style="font-weight:800;">Lihat Kursus &rarr;</span>
                             </a>
                         @endif
 
                         @if ($comment->moderation_note)
-                            <div style="margin-top:8px; font-size:12px; color:#b45309;">
+                            <div style="margin-top:9px; font-size:12.5px; color:#b45309; background:#fffbeb; padding:7px 11px; border-radius:8px; border:1px solid #fde68a;">
                                 <strong>Catatan Moderasi:</strong> {{ $comment->moderation_note }}
                             </div>
                         @endif
 
                         @if ($comment->canBeEditedBy(auth()->user()))
-                            <details style="margin-top:10px;">
-                                <summary style="cursor:pointer; font-size:12px; color:#2b548a; font-weight:500;">Edit komentar</summary>
+                            <details style="margin-top:11px; border-top:1px solid #edf2f5; padding-top:9px;">
+                                <summary style="cursor:pointer; font-size:12.5px; color:#1c9c9a; font-weight:700;">Edit komentar</summary>
                                 <form action="{{ route('comments.update', $comment->id) }}" method="POST" style="margin-top:8px;">
                                     @csrf
                                     @method('PUT')
@@ -527,13 +573,13 @@
                                         @endforeach
                                     </select>
                                     <textarea name="body" rows="2" required>{{ $comment->body }}</textarea>
-                                    <button type="submit" class="btn-sm btn-secondary" style="margin-top:6px;">Simpan Perubahan</button>
+                                    <button type="submit" class="btn-navy" style="margin-top:8px;">Simpan Perubahan</button>
                                 </form>
                             </details>
                         @endif
                     </div>
                 @empty
-                    <p style="text-align:center; color:#6b7280; padding:24px;">
+                    <p style="text-align:center; color:#5a7184; padding:28px; font-size:14px;">
                         Belum ada komentar pada kategori ini.
                     </p>
                 @endforelse
