@@ -579,8 +579,38 @@ class PortalController extends Controller
         $config = $this->config($module);
         abort_unless(in_array(auth()->user()->role, $config['roles'], true), 403);
         if ($module === 'pendaftaran') {
-            abort_unless(auth()->user()->isAdmin(),403);
-            }
+            $user = auth()->user();
+            $rows = $this->queryFor($config)
+                ->leftJoin('users', 'users.id', '=', 'enrollments.user_id')
+                ->leftJoin('courses', function ($join) {
+                    $join->on('courses.id', '=', 'enrollments.program_id')->where('enrollments.program_type', '=', 'course');
+                })
+                ->leftJoin('bootcamps', function ($join) {
+                    $join->on('bootcamps.id', '=', 'enrollments.program_id')->where('enrollments.program_type', '=', 'bootcamp');
+                })
+                ->leftJoin('institutions as course_institutions', 'course_institutions.id', '=', 'courses.institution_id')
+                ->leftJoin('institutions as bootcamp_institutions', 'bootcamp_institutions.id', '=', 'bootcamps.institution_id')
+                ->select(
+                    'enrollments.*',
+                    'users.name as participant_name',
+                    DB::raw("COALESCE(courses.title, bootcamps.title) as program_title"),
+                    DB::raw("COALESCE(course_institutions.name, bootcamp_institutions.name) as institution_name")
+                )
+                ->latest('enrollments.id')->limit(100)->get();
+            $availableCourses = DB::table('courses')
+                ->join('institutions', 'institutions.id', '=', 'courses.institution_id')
+                ->where('courses.status', 'published')
+                ->orderBy('courses.title')
+                ->get(['courses.id', 'courses.title', 'institutions.name as institution_name']);
+            $availableBootcamps = DB::table('bootcamps')
+                ->join('institutions', 'institutions.id', '=', 'bootcamps.institution_id')
+                ->where('bootcamps.status', 'published')
+                ->orderBy('bootcamps.title')
+                ->get(['bootcamps.id', 'bootcamps.title', 'institutions.name as institution_name']);
+            $activeCount = $rows->where('status', 'active')->count();
+
+            return view('pendaftaran', compact('user', 'rows', 'availableCourses', 'availableBootcamps', 'activeCount'));
+        }
         $reportContentOptions = ['course' => collect(), 'bootcamp' => collect(), 'material' => collect(), 'announcement' => collect()];
         $reportContentTitles = [];
         $reportStats = [];
@@ -1283,15 +1313,15 @@ class PortalController extends Controller
         $query = DB::table($config['table']);
         $user = auth()->user();
         if (in_array($config['table'], ['skills', 'material_notes', 'material_progress', 'bookmarks', 'enrollments', 'reviews', 'reports', 'comments']) && !$user->isAdmin() && !$user->isInstitution()) {
-            $query->where('user_id', $user->id);
+            $query->where($config['table'] . '.user_id', $user->id);
         }
         if ($config['table'] === 'enrollments' && $user->isInstitution()) {
             $institutionId = optional($user->institution)->id ?? 0;
-            $courseIds = DB::table('courses')->where('institution_id', $institutionId)->pluck('id');
-            $bootcampIds = DB::table('bootcamps')->where('institution_id', $institutionId)->pluck('id');
+            $courseIds = DB::table('courses')->where('courses.institution_id', $institutionId)->pluck('id');
+            $bootcampIds = DB::table('bootcamps')->where('bootcamps.institution_id', $institutionId)->pluck('id');
             $query->where(fn ($q) => $q
-                ->where(fn ($a) => $a->where('program_type', 'course')->whereIn('program_id', $courseIds))
-                ->orWhere(fn ($a) => $a->where('program_type', 'bootcamp')->whereIn('program_id', $bootcampIds)));
+                ->where(fn ($a) => $a->where('enrollments.program_type', 'course')->whereIn('enrollments.program_id', $courseIds))
+                ->orWhere(fn ($a) => $a->where('enrollments.program_type', 'bootcamp')->whereIn('enrollments.program_id', $bootcampIds)));
         }
         if ($config['table'] === 'certificates' && !$user->isAdmin()) {
             $query->where('user_id', $user->id);

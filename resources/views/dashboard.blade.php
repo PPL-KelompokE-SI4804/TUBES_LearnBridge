@@ -6,21 +6,9 @@
 
     @if (auth()->user()->role === 'pelajar')
         <div class="card">
-            <h2>Daftar program</h2>
-            <form method="post" action="/pendaftaran">
-                @csrf
-                <label>Jenis program</label>
-                <select name="program_type">
-                    <option value="course">Kursus</option>
-                    <option value="bootcamp">Bootcamp</option>
-                </select>
-
-                <label>ID program</label>
-                <input name="program_id" type="number" min="1" required>
-
-                <button class="btn">Daftar</button>
-            </form>
-            <p class="muted">Buka modul Kursus atau Bootcamp untuk melihat ID program yang tersedia.</p>
+            <h2>Program aktif</h2>
+            <p class="muted">Kamu sedang mengikuti {{ $currentCourses->count() }} kursus dan {{ $currentBootcamps->count() }} bootcamp.</p>
+            <a class="btn" href="/modul/pendaftaran">Kelola &amp; Daftar Program →</a>
         </div>
     @endif
 
