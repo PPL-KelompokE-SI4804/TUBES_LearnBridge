@@ -6,7 +6,8 @@ use Illuminate\Http\Request;
 use App\Models\Quiz;
 use App\Models\Material;
 use Illuminate\Support\Facades\DB;
-use App\Http\Controllers\QuizPageController;
+use App\Http\Controllers\Api\V1\QuizController;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class QuizPageController extends Controller
 {
@@ -26,7 +27,40 @@ class QuizPageController extends Controller
             $quizzes = $quizzes->where('status', 'active');
         }
 
-        return view('kuis.index', compact('quizzes'));
+        $materials = collect();
+        $canCreate = false;
+        if ($user->role === 'institusi') {
+            $canCreate = $user->institution?->verification_status === 'approved';
+            $materials = Material::orderBy('title')->get()->filter(fn ($m) => $m->canBeViewedBy($user));
+            foreach ($materials as $material) {
+                $material->program_title = DB::table($material->program_type === 'bootcamp' ? 'bootcamps' : 'courses')->where('id', $material->program_id)->value('title');
+            }
+        }
+        return view('kuis.index', compact('quizzes', 'materials', 'canCreate'));
+    }
+
+    public function store(Request $request, QuizController $api)
+    {
+        $request->validate(['material_id' => 'required|integer|exists:materials,id']);
+        $api->store($request, (int) $request->input('material_id'));
+        return redirect()->route('kuis.index')->with('success', 'Kuis berhasil dibuat.');
+    }
+
+    public function update(Request $request, int $id, QuizController $api)
+    {
+        $api->updateForInstitution($request, $id);
+        return redirect()->route('kuis.show', $id)->with('success', 'Kuis berhasil diperbarui.');
+    }
+
+    public function destroy(Request $request, int $id, QuizController $api)
+    {
+        try {
+            $api->destroyForInstitution($request, $id);
+        } catch (HttpException $e) {
+            if ($e->getStatusCode() === 409) return back()->withErrors(['delete' => $e->getMessage()]);
+            throw $e;
+        }
+        return redirect()->route('kuis.index')->with('success', 'Kuis berhasil dihapus.');
     }
 
     public function show(Request $request, int $id)

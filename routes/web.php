@@ -104,6 +104,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/modul/kuis', [QuizPageController::class, 'index']);
 });
 
+Route::middleware(['auth', 'role:institusi'])->group(function () {
+    Route::post('/kuis', [QuizPageController::class, 'store'])->name('kuis.store');
+    Route::patch('/kuis/{id}', [QuizPageController::class, 'update'])->whereNumber('id')->name('kuis.update');
+    Route::delete('/kuis/{id}', [QuizPageController::class, 'destroy'])->whereNumber('id')->name('kuis.destroy');
+});
+
 // PBI 13 - Pengelolaan Soal dan Jawaban
 Route::middleware('auth')->group(function () {
 
@@ -224,7 +230,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/catatan/ekspor/{format}', [MaterialNoteController::class, 'export'])->whereIn('format', ['txt', 'pdf']);
     });
 
-    Route::post('/kuis/{quiz}/kumpulkan', [PortalController::class, 'submitQuiz']);
+    Route::middleware('role:pelajar')->group(function () {
+        Route::post('/kuis/{id}/mulai', [\App\Http\Controllers\QuizAttemptController::class, 'start'])->whereNumber('id')->name('kuis.start');
+        Route::get('/kuis/{id}/kerjakan', [\App\Http\Controllers\QuizAttemptController::class, 'work'])->whereNumber('id')->name('kuis.work');
+        Route::post('/kuis/{id}/kumpulkan', [\App\Http\Controllers\QuizAttemptController::class, 'submit'])->whereNumber('id')->name('kuis.submit')->block(10, 10);
+    });
     Route::post('/admin/laporan/{id}/tindak-lanjut', [PortalController::class, 'resolveReport']);
     Route::middleware('role:admin')->prefix('admin/laporan')->group(function () {
         Route::patch('/{id}', [PortalController::class, 'updateReport'])->whereNumber('id');
