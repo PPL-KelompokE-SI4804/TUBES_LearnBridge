@@ -501,7 +501,26 @@ class PortalController extends Controller
             'website' => 'nullable|url|max:255',
             'profile_public' => 'nullable|boolean',
             'certificates_public' => 'nullable|boolean',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'remove_photo' => 'nullable|boolean',
         ]);
+        $user = auth()->user();
+        $oldPhotoPath = $user->profile_photo_path;
+        $photo = $data['photo'] ?? null;
+        unset($data['photo'], $data['remove_photo']);
+
+        if ($photo) {
+            $user->profile_photo_path = $photo->store('profile-photos', 'public');
+            $user->save();
+        } elseif ($request->boolean('remove_photo')) {
+            $user->profile_photo_path = null;
+            $user->save();
+        }
+
+        if ($oldPhotoPath && $oldPhotoPath !== $user->profile_photo_path) {
+            Storage::disk('public')->delete($oldPhotoPath);
+        }
+
         $data['profile_public'] = $request->boolean('profile_public');
         $data['certificates_public'] = $request->boolean('certificates_public');
         $institution = DB::table('institutions')->where('user_id', auth()->id())->first();
@@ -516,7 +535,18 @@ class PortalController extends Controller
         abort_unless($user, 404);
         $skills = DB::table('skills')->where('user_id', $id)->orderBy('name')->get();
         $certificates = $user->certificates_public
-            ? DB::table('certificates')->where('user_id', $id)->whereNull('revoked_at')->orderByDesc('issued_at')->get()
+            ? DB::table('certificates')
+                ->leftJoin('courses', fn ($join) => $join
+                    ->on('courses.id', '=', 'certificates.program_id')
+                    ->where('certificates.program_type', 'course'))
+                ->leftJoin('bootcamps', fn ($join) => $join
+                    ->on('bootcamps.id', '=', 'certificates.program_id')
+                    ->where('certificates.program_type', 'bootcamp'))
+                ->where('certificates.user_id', $id)
+                ->whereNull('certificates.revoked_at')
+                ->orderByDesc('certificates.issued_at')
+                ->select('certificates.*', DB::raw('COALESCE(courses.title, bootcamps.title) as program_title'))
+                ->get()
             : collect();
         return view('public-profile', compact('user', 'skills', 'certificates'));
     }

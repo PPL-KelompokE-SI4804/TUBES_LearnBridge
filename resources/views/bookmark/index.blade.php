@@ -5,6 +5,7 @@
     <span class="auth-eyebrow">Bookmark saya</span>
     <h1>Kursus <span>Tersimpan</span></h1>
     <p>Daftar kursus yang Anda simpan. Daftar ini hanya dapat dilihat oleh Anda.</p>
+    <p style="margin-top:10px"><span class="cert-count" data-bookmark-total>{{ $totalBookmarks }} bookmark tersimpan</span></p>
 </section>
 
 <section class="cert-board" aria-label="Daftar kursus tersimpan">
@@ -71,9 +72,24 @@
     </div>
     @else
     <p style="padding:0 20px">Menampilkan {{ $bookmarks->firstItem() }}-{{ $bookmarks->lastItem() }} dari {{ $bookmarks->total() }} kursus</p>
+    {{-- Hapus massal: checkbox di kartu terhubung ke form ini lewat atribut form, karena kartu sudah berisi form lain. --}}
+    <form id="bm-bulk-form" method="post" action="/bookmark" data-bm-bulk
+        style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:0 20px 16px;padding:12px 16px;border:1px solid #e3eaf0;border-radius:12px;background:#fbfdff">
+        @csrf @method('DELETE')
+        <label style="display:flex;gap:8px;align-items:center;margin:0;cursor:pointer">
+            <input type="checkbox" data-bm-select-all style="width:18px;height:18px;margin:0"> Pilih semua di halaman ini
+        </label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <span class="muted" data-bm-selected-count aria-live="polite">0 dipilih</span>
+            <button class="cert-btn is-danger" type="submit" data-bm-bulk-submit disabled style="background:#fdf0ef">Hapus Terpilih</button>
+        </div>
+    </form>
     <div class="bm-grid">
         @foreach($bookmarks as $row)
         <article class="bm-card">
+            <label style="display:flex;gap:8px;align-items:center;margin:0;padding:10px 16px;border-bottom:1px solid #eef2f6;cursor:pointer;font-weight:600">
+                <input type="checkbox" name="ids[]" value="{{ $row->bookmark_id }}" form="bm-bulk-form" data-bm-select style="width:18px;height:18px;margin:0" aria-label="Pilih bookmark {{ $row->title }}"> Pilih
+            </label>
             <div class="bm-cover">
                 <div class="bm-cover-row"><span class="bm-category">{{ $row->category_name ?? 'Tanpa kategori' }}</span><span class="bm-saved-chip" title="Tersimpan"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.8L6 20V5a1 1 0 0 1 1-1Z" fill="white" stroke="white" stroke-width="1.6" stroke-linejoin="round"/></svg></span></div>
                 <span class="bm-cover-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6.5C4 5.7 4.7 5 5.5 5H10c.8 0 1.5.3 2 .9.5-.6 1.2-.9 2-.9h4.5c.8 0 1.5.7 1.5 1.5V18l-.9.4c-1.2-.4-2.5-.6-3.7-.6-1.1 0-2 .3-2.9.9-.9-.6-1.8-.9-2.9-.9-1.2 0-2.5.2-3.7.6L4 18V6.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6v12" stroke="currentColor" stroke-width="1.6"/></svg></span>
@@ -104,6 +120,32 @@
         @endforeach
     </div>
     <div style="padding:20px">{{ $bookmarks->links() }}</div>
+    <script>
+        (() => {
+            const form = document.querySelector('[data-bm-bulk]');
+            if (!form) return;
+            const items = Array.from(document.querySelectorAll('[data-bm-select]'));
+            const selectAll = form.querySelector('[data-bm-select-all]');
+            const submit = form.querySelector('[data-bm-bulk-submit]');
+            const counter = form.querySelector('[data-bm-selected-count]');
+            const sync = () => {
+                const checked = items.filter(item => item.checked).length;
+                submit.disabled = checked === 0;
+                submit.style.opacity = checked === 0 ? '.55' : '1';
+                submit.style.cursor = checked === 0 ? 'not-allowed' : 'pointer';
+                counter.textContent = checked + ' dipilih';
+                selectAll.checked = checked > 0 && checked === items.length;
+                selectAll.indeterminate = checked > 0 && checked < items.length;
+            };
+            selectAll.addEventListener('change', () => { items.forEach(item => item.checked = selectAll.checked); sync(); });
+            items.forEach(item => item.addEventListener('change', sync));
+            form.addEventListener('submit', event => {
+                const checked = items.filter(item => item.checked).length;
+                if (checked === 0 || !confirm('Hapus ' + checked + ' bookmark terpilih? Kursusnya tidak ikut terhapus.')) event.preventDefault();
+            });
+            sync();
+        })();
+    </script>
     @endif
 </section>
 @endsection

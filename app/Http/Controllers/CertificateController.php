@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Certificate;
+use App\Services\CertificateService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\Output\QROutputInterface;
@@ -11,14 +12,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
-use Throwable;
 
 class CertificateController extends Controller
 {
     // PBI 14 - Penerbitan sertifikat oleh admin, pencabutan, Sertifikat Saya,
     // cetak sertifikat, unduh PDF, dan verifikasi publik.
+
+    public function __construct(private CertificateService $certificates)
+    {
+    }
 
     public function create(Request $request)
     {
@@ -36,10 +38,10 @@ class CertificateController extends Controller
 
         $qualified = collect();
         foreach (DB::table('enrollments')->where('status', 'active')->orderByDesc('id')->get() as $enrollment) {
-            if ($this->qualificationIssue($enrollment) !== null) continue;
+            if ($this->certificates->qualificationIssue($enrollment) !== null) continue;
             $qualified->push($this->enrollmentDetail($enrollment));
         }
-        $certificates = $this->certificateQuery()
+        $certificates = $this->certificates->detailQuery()
             // Cari berdasarkan nama peserta, nama kursus/bootcamp, atau kode sertifikat.
             ->when($search !== '', function ($query) use ($search) {
                 $like = '%'.$search.'%';
@@ -72,45 +74,8 @@ class CertificateController extends Controller
                 'enrollment_id.integer' => 'Pendaftaran yang dipilih tidak valid.',
             ]
         );
-        // Pendaftaran dikunci selama transaksi agar dua permintaan bersamaan tidak
-        // dapat menerbitkan sertifikat aktif ganda untuk pendaftaran yang sama.
-        $code = DB::transaction(function () use ($data) {
-            $enrollment = DB::table('enrollments')
-                ->where('id', $data['enrollment_id'])
-                ->where('status', 'active')
-                ->lockForUpdate()
-                ->first();
-            if (!$enrollment) {
-                throw ValidationException::withMessages(['enrollment_id' => 'Pendaftaran tidak ditemukan atau tidak aktif.']);
-            }
-            // Validasi ulang seluruh persyaratan kelulusan di backend; filter dropdown
-            // tidak dijadikan satu-satunya pengaman.
-            $issue = $this->qualificationIssue($enrollment);
-            if ($issue !== null) {
-                throw ValidationException::withMessages(['enrollment_id' => 'Sertifikat tidak dapat diterbitkan: '.$issue]);
-            }
-
-            $code = $this->uniqueCode();
-            try {
-                // Sertifikat terhubung ke pelajar dan program dari pendaftaran terpilih;
-                // pasangan (user_id, program_type, program_id) unik pada tabel enrollments.
-                Certificate::create([
-                    'user_id' => $enrollment->user_id,
-                    'program_type' => $enrollment->program_type,
-                    'program_id' => $enrollment->program_id,
-                    'verification_code' => $code,
-                    'qr_path' => $this->storeQr($code),
-                    'status' => Certificate::STATUS_ACTIVE,
-                    'issued_by' => auth()->id(),
-                    'issued_at' => now(),
-                ]);
-            } catch (Throwable $e) {
-                // Transaksi dibatalkan: berkas QR yang baru dibuat ikut dibuang.
-                Storage::disk('public')->delete($this->qrPath($code));
-                throw $e;
-            }
-            return $code;
-        });
+        // Persyaratan divalidasi ulang dan dikunci di CertificateService (dipakai juga oleh API).
+        $code = $this->certificates->issue((int) $data['enrollment_id'], auth()->id())->verification_code;
         return back()->with('success', 'Sertifikat dengan kode '.$code.' berhasil diterbitkan.');
     }
 
@@ -121,12 +86,8 @@ class CertificateController extends Controller
             ['reason.required' => 'Alasan pencabutan wajib diisi.', 'reason.max' => 'Alasan pencabutan maksimal 2000 karakter.']
         );
         $certificate = Certificate::findOrFail($id);
-        // Pembaruan bersyarat: hanya sertifikat yang belum dicabut yang diubah, sehingga
-        // alasan pencabutan pertama tidak dapat ditimpa. Data sertifikat tidak dihapus.
-        $updated = Certificate::where('id', $certificate->id)
-            ->whereNull('revoked_at')
-            ->update(['revoked_at' => now(), 'status' => Certificate::STATUS_REVOKED, 'revocation_reason' => $data['reason']]);
-        if ($updated === 0) {
+        // Pencabutan bersyarat (tidak bisa dua kali) ada di CertificateService.
+        if (! $this->certificates->revoke($certificate, $data['reason'])) {
             return back()->withErrors(['reason' => 'Sertifikat '.$certificate->verification_code.' sudah dicabut sebelumnya.']);
         }
         return back()->with('success', 'Sertifikat '.$certificate->verification_code.' telah dicabut.');
@@ -146,7 +107,7 @@ class CertificateController extends Controller
 
     public function myCertificates()
     {
-        $certificates = $this->certificateQuery()
+        $certificates = $this->certificates->detailQuery()
             ->where('certificates.user_id', auth()->id())
             ->orderByDesc('certificates.id')
             ->get();
@@ -158,7 +119,7 @@ class CertificateController extends Controller
 
     public function printCertificate(int $id)
     {
-        $certificate = $this->certificateQuery()->where('certificates.id', $id)->first();
+        $certificate = $this->certificates->detailQuery()->where('certificates.id', $id)->first();
         abort_unless($certificate, 404, 'Sertifikat tidak ditemukan.');
         // Kepemilikan divalidasi di backend; ID dibandingkan sebagai integer karena
         // driver database dapat mengembalikan kolom angka sebagai string.
@@ -170,7 +131,7 @@ class CertificateController extends Controller
         // Sertifikat lama (sebelum fitur QR) atau yang berkas QR-nya hilang
         // dibuatkan QR kembali, lalu path-nya disimpan.
         if ($certificate->qr_path === null || !Storage::disk('public')->exists($certificate->qr_path)) {
-            $certificate->qr_path = $this->storeQr($certificate->verification_code);
+            $certificate->qr_path = $this->certificates->storeQr($certificate->verification_code);
             Certificate::where('id', $certificate->id)->update(['qr_path' => $certificate->qr_path]);
         }
         $certificate->verify_url = Certificate::verifyUrl($certificate->verification_code);
@@ -185,7 +146,7 @@ class CertificateController extends Controller
         // Policy: hanya pemilik atau admin, dan sertifikat yang dicabut tidak dapat diunduh.
         $model = Certificate::findOrFail($id);
         Gate::authorize('download', $model);
-        $certificate = $this->certificateQuery()->where('certificates.id', $model->id)->first();
+        $certificate = $this->certificates->detailQuery()->where('certificates.id', $model->id)->first();
         abort_unless($certificate, 404, 'Sertifikat tidak ditemukan.');
         $certificate->verify_url = Certificate::verifyUrl($certificate->verification_code);
         // QR PNG (ekstensi GD) sebagai data URI: dirender dompdf tanpa imagick
@@ -198,53 +159,13 @@ class CertificateController extends Controller
 
     public function verify(string $code)
     {
-        $certificate = $this->certificateQuery()->where('certificates.verification_code', $code)->first();
+        $certificate = $this->certificates->detailQuery()->where('certificates.verification_code', $code)->first();
         // Collation MySQL umumnya tidak membedakan huruf besar/kecil maupun spasi di akhir;
         // kode harus identik persis dengan data tersimpan agar dianggap terdaftar.
         if ($certificate && !hash_equals($certificate->verification_code, $code)) {
             $certificate = null;
         }
         return view('certificates.verify', ['certificate' => $certificate, 'code' => $code]);
-    }
-
-    // Kriteria kelulusan satu pendaftaran: program tayang dari institusi aktif,
-    // seluruh materi selesai (material_progress), seluruh kuis lulus (jika ada),
-    // dan belum memiliki sertifikat aktif. Mengembalikan null bila memenuhi.
-    private function qualificationIssue(object $enrollment): ?string
-    {
-        $table = $enrollment->program_type === 'bootcamp' ? 'bootcamps' : 'courses';
-        $program = DB::table($table)
-            ->whereIn('institution_id', DB::table('institutions')->where('is_active', true)->select('id'))
-            ->where('id', $enrollment->program_id)
-            ->where('status', 'published')
-            ->first();
-        if (!$program) return 'Program tidak tayang atau institusi tidak aktif.';
-        $materialIds = DB::table('materials')
-            ->where('program_type', $enrollment->program_type)
-            ->where('program_id', $enrollment->program_id)
-            ->pluck('id');
-        // Program tanpa materi tidak memiliki bukti penyelesaian sehingga belum memenuhi syarat.
-        if ($materialIds->isEmpty()) return 'Program belum memiliki materi.';
-        // Setiap materi program harus tercatat selesai oleh pelajar pemilik pendaftaran.
-        $completed = DB::table('material_progress')
-            ->where('user_id', $enrollment->user_id)
-            ->whereIn('material_id', $materialIds)
-            ->where('completed', true)
-            ->distinct()
-            ->count('material_id');
-        if ($completed < $materialIds->count()) return 'Materi program belum diselesaikan seluruhnya.';
-        foreach (DB::table('quizzes')->whereIn('material_id', $materialIds)->get() as $quiz) {
-            $best = (int) DB::table('quiz_attempts')->where('quiz_id', $quiz->id)->where('user_id', $enrollment->user_id)->max('score');
-            if ($best < $quiz->passing_score) return 'Kuis "'.$quiz->title.'" belum lulus.';
-        }
-        $activeCertificate = DB::table('certificates')
-            ->where('user_id', $enrollment->user_id)
-            ->where('program_type', $enrollment->program_type)
-            ->where('program_id', $enrollment->program_id)
-            ->whereNull('revoked_at')
-            ->exists();
-        if ($activeCertificate) return 'Sertifikat aktif untuk pendaftaran ini sudah ada.';
-        return null;
     }
 
     private function enrollmentDetail(object $enrollment): array
@@ -267,64 +188,10 @@ class CertificateController extends Controller
         ];
     }
 
-    private function uniqueCode(): string
-    {
-        // Tahun pada kode mengikuti tahun penerbitan; unik terhadap seluruh
-        // sertifikat, termasuk yang sudah dicabut.
-        do {
-            $code = 'LB-'.now()->format('Y').'-'.Str::upper(Str::random(5));
-        } while (DB::table('certificates')->where('verification_code', $code)->exists());
-        return $code;
-    }
-
-    private function storeQr(string $code): string
-    {
-        // QR mengarah ke URL verifikasi publik /certificates/verify/{certificate_code}
-        // dan disimpan permanen di disk public (storage/app/public/certificates).
-        $svg = (new QRCode(new QROptions(['outputType' => QROutputInterface::MARKUP_SVG, 'outputBase64' => false, 'scale' => 6])))
-            ->render(Certificate::verifyUrl($code));
-        $path = $this->qrPath($code);
-        Storage::disk('public')->put($path, $svg);
-        return $path;
-    }
-
     private function qrPngDataUri(string $code): string
     {
         return (new QRCode(new QROptions(['outputType' => QROutputInterface::GDIMAGE_PNG, 'outputBase64' => true, 'scale' => 8])))
             ->render(Certificate::verifyUrl($code));
     }
 
-    private function qrPath(string $code): string
-    {
-        return 'certificates/'.$code.'.svg';
-    }
-
-    private function certificateQuery()
-    {
-        return DB::table('certificates')
-            ->join('users as learners', 'learners.id', '=', 'certificates.user_id')
-            ->leftJoin('courses', function ($join) {
-                $join->on('courses.id', '=', 'certificates.program_id')->where('certificates.program_type', 'course');
-            })
-            ->leftJoin('bootcamps', function ($join) {
-                $join->on('bootcamps.id', '=', 'certificates.program_id')->where('certificates.program_type', 'bootcamp');
-            })
-            ->leftJoin('institutions', function ($join) {
-                $join->on('institutions.id', '=', 'courses.institution_id')->orOn('institutions.id', '=', 'bootcamps.institution_id');
-            })
-            ->select(
-                'certificates.id',
-                'certificates.user_id',
-                'certificates.verification_code',
-                'certificates.qr_path',
-                'certificates.status',
-                'certificates.program_type',
-                'certificates.issued_at',
-                'certificates.revoked_at',
-                'certificates.revocation_reason',
-                'learners.name as learner_name',
-                'institutions.name as institution_name',
-                DB::raw('COALESCE(courses.title, bootcamps.title) as program_title')
-            );
-    }
 }

@@ -280,4 +280,87 @@ class BookmarkTest extends TestCase
         $this->patch('/bookmark/1/folder', ['folder_id' => null])->assertRedirect('/login');
         $this->put('/bookmark/1/catatan', ['catatan' => 'Tamu'])->assertRedirect('/login');
     }
+
+    private function bookmarkFor(User $user, int $courseId): int
+    {
+        return DB::table('bookmarks')->insertGetId([
+            'user_id' => $user->id, 'program_type' => 'course', 'program_id' => $courseId,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    public function test_hapus_massal_hanya_menghapus_bookmark_milik_sendiri(): void
+    {
+        $pelajar = $this->learner();
+        $lain = $this->learner();
+        $courseA = $this->publishedCourse(['title' => 'Kursus A']);
+        $courseB = $this->publishedCourse(['title' => 'Kursus B']);
+        $courseC = $this->publishedCourse(['title' => 'Kursus C']);
+        $a = $this->bookmarkFor($pelajar, $courseA);
+        $b = $this->bookmarkFor($pelajar, $courseB);
+        $sisa = $this->bookmarkFor($pelajar, $courseC);
+        $milikLain = $this->bookmarkFor($lain, $courseA);
+
+        $this->actingAs($pelajar)->from('/bookmark')->delete('/bookmark', ['ids' => [$a, $b]])
+            ->assertRedirect('/bookmark')
+            ->assertSessionHas('success', '2 bookmark berhasil dihapus.');
+
+        $this->assertDatabaseMissing('bookmarks', ['id' => $a]);
+        $this->assertDatabaseMissing('bookmarks', ['id' => $b]);
+        $this->assertDatabaseHas('bookmarks', ['id' => $sisa]);
+        $this->assertDatabaseHas('bookmarks', ['id' => $milikLain, 'user_id' => $lain->id]);
+        // Kursus tidak ikut terhapus.
+        $this->assertDatabaseHas('courses', ['id' => $courseA]);
+        $this->assertDatabaseHas('courses', ['id' => $courseB]);
+    }
+
+    public function test_hapus_massal_dengan_id_milik_orang_lain_ditolak_dan_tidak_menghapus_apa_pun(): void
+    {
+        $pelajar = $this->learner();
+        $lain = $this->learner();
+        $courseId = $this->publishedCourse();
+        $milikSendiri = $this->bookmarkFor($pelajar, $courseId);
+        $milikLain = $this->bookmarkFor($lain, $courseId);
+
+        $this->actingAs($pelajar)->delete('/bookmark', ['ids' => [$milikSendiri, $milikLain]])->assertForbidden();
+        $this->actingAs($pelajar)->delete('/bookmark', ['ids' => [$milikLain]])->assertForbidden();
+
+        $this->assertDatabaseHas('bookmarks', ['id' => $milikLain, 'user_id' => $lain->id]);
+        $this->assertDatabaseHas('bookmarks', ['id' => $milikSendiri, 'user_id' => $pelajar->id]);
+    }
+
+    public function test_hapus_massal_memvalidasi_input_ids(): void
+    {
+        $pelajar = $this->learner();
+
+        $this->actingAs($pelajar)->from('/bookmark')->delete('/bookmark', [])->assertSessionHasErrors('ids');
+        $this->actingAs($pelajar)->from('/bookmark')->delete('/bookmark', ['ids' => 'bukan-array'])->assertSessionHasErrors('ids');
+        $this->actingAs($pelajar)->from('/bookmark')->delete('/bookmark', ['ids' => [999999]])->assertSessionHasErrors('ids.0');
+    }
+
+    public function test_tamu_dan_non_pelajar_ditolak_dari_hapus_massal(): void
+    {
+        $pelajar = $this->learner();
+        $bookmarkId = $this->bookmarkFor($pelajar, $this->publishedCourse());
+
+        $this->delete('/bookmark', ['ids' => [$bookmarkId]])->assertRedirect('/login');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->delete('/bookmark', ['ids' => [$bookmarkId]])->assertForbidden();
+
+        $this->assertDatabaseHas('bookmarks', ['id' => $bookmarkId]);
+    }
+
+    public function test_jumlah_bookmark_tampil_di_halaman_bookmark_dan_dashboard(): void
+    {
+        $pelajar = $this->learner();
+        $lain = $this->learner();
+        $this->bookmarkFor($pelajar, $this->publishedCourse(['title' => 'Kursus A']));
+        $this->bookmarkFor($pelajar, $this->publishedCourse(['title' => 'Kursus B']));
+        $this->bookmarkFor($lain, $this->publishedCourse(['title' => 'Kursus C']));
+
+        $this->assertSame(2, \App\Models\Bookmark::countForUser($pelajar->id));
+        $this->actingAs($pelajar)->get('/bookmark')->assertOk()->assertSee('2 bookmark tersimpan')->assertSee('Hapus Terpilih');
+        $this->actingAs($pelajar)->get('/dashboard')->assertOk()->assertSee('2 bookmark');
+        $this->actingAs($lain)->get('/dashboard')->assertOk()->assertSee('1 bookmark');
+    }
 }
