@@ -363,4 +363,28 @@ class BookmarkTest extends TestCase
         $this->actingAs($pelajar)->get('/dashboard')->assertOk()->assertSee('2 bookmark');
         $this->actingAs($lain)->get('/dashboard')->assertOk()->assertSee('1 bookmark');
     }
+
+    public function test_dashboard_tidak_menampilkan_kartu_generik_dobel_pbi_14_15_16(): void
+    {
+        $this->actingAs($this->learner())->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Bookmark Saya')
+            ->assertSee('Catatan Belajar')
+            ->assertSee('Sertifikat Saya')
+            ->assertSee('Katalog Kursus')
+            ->assertSee('Buka dan kelola keterampilan LearnBridge.')
+            ->assertDontSee('Buka dan kelola bookmark LearnBridge.')
+            ->assertDontSee('Buka dan kelola catatan belajar LearnBridge.')
+            ->assertDontSee('Buka dan kelola sertifikat LearnBridge.')
+            ->assertDontSee('href="/modul/bookmark"', false)
+            ->assertDontSee('href="/modul/catatan"', false)
+            ->assertDontSee('href="/modul/sertifikat"', false);
+
+        // Admin tetap punya jalan masuk sertifikat lewat kartu Penerbitan Sertifikat.
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Penerbitan Sertifikat')
+            ->assertSee('href="/admin/sertifikat"', false)
+            ->assertDontSee('href="/modul/sertifikat"', false);
+    }
 }

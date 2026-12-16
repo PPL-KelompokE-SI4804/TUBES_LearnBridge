@@ -816,8 +816,9 @@
         })();
     </script>
 
+    {{-- PBI 14, 15, 16: kartu generik sertifikat/bookmark/catatan disembunyikan karena sudah ada kartu khusus (Sertifikat Saya, Penerbitan Sertifikat, Bookmark Saya, Catatan Belajar). Route /modul/... tetap ada. --}}
     <div class="grid" style="margin-top:18px">
-        @foreach ($cards as $key => $card)
+        @foreach ($cards->except(['sertifikat', 'bookmark', 'catatan']) as $key => $card)
             @continue($key === 'materi')
             <a class="card" href="/modul/{{ $key }}" style="text-decoration:none;color:inherit">
                 <span class="pill">Modul</span>
