@@ -3,6 +3,7 @@
     $isProfilePage = request()->is('profil');
     $isCertPage = $isProfilePage || in_array($theme ?? null, ['cert', 'note', 'bookmark', 'course'], true);
     $isBlueModulePage = request()->is(
+        'dashboard',
         'modul/kursus',
         'modul/kursus/*',
         'modul/bootcamp',
