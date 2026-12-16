@@ -30,10 +30,17 @@
         </div>
         <dl class="ia-detail-grid">
             <div class="ia-detail"><dt>Jenis</dt><dd>{{ $institution->type ?: 'Belum diisi' }}</dd></div>
-            <div class="ia-detail"><dt>Pemilik akun</dt><dd>{{ $owner->name ?? 'Belum ditautkan' }}@if($owner)<br><span class="ia-sub">{{ $owner->email }}</span>@endif</dd></div>
+            <div
+                class="ia-detail"><dt>Pemilik akun</dt><dd>{{ $owner->name ?? 'Belum ditautkan' }}@if($owner)<br><span
+                class="ia-sub">{{ $owner->email }}</span>@endif</dd></div>
             <div class="ia-detail"><dt>Alamat</dt><dd>{{ $institution->address ?: 'Belum diisi' }}</dd></div>
             <div class="ia-detail"><dt>Kontak</dt><dd>{{ $institution->contact ?: 'Belum diisi' }}</dd></div>
-            <div class="ia-detail"><dt>Situs web</dt><dd>@if($institution->website)<a href="{{ $institution->website }}" target="_blank" rel="noopener noreferrer">{{ $institution->website }} <span aria-hidden="true">↗</span></a>@else Belum diisi @endif</dd></div>
+            <div
+                class="ia-detail"><dt>Situs web</dt><dd>@if($institution->website)<a
+                href="{{ $institution->website }}"
+                target="_blank"
+                rel="noopener noreferrer">{{ $institution->website }} <span
+                aria-hidden="true">↗</span></a>@else Belum diisi @endif</dd></div>
             <div class="ia-detail"><dt>Program</dt><dd>{{ $courseCount }} kursus · {{ $bootcampCount }} bootcamp</dd></div>
             <div class="ia-detail ia-detail-wide"><dt>Deskripsi</dt><dd>{{ $institution->description ?: 'Belum ada deskripsi.' }}</dd></div>
         </dl>
