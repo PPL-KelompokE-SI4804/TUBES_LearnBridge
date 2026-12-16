@@ -1,4 +1,4 @@
-@extends('layout', ['title' => 'Menu Profil · LearnBridge', 'theme' => auth()->user()->role === 'pelajar' ? 'cert' : null])
+@extends('layout', ['title' => 'Menu Profil · LearnBridge', 'theme' => 'cert'])
 
 @section('content')
 <style>
@@ -26,11 +26,10 @@
     .profile-toggle input{width:17px;height:17px;flex:0 0 17px;margin:2px 0 0;accent-color:#159c92}
     .profile-card-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}
     .profile-card-footer .muted{font-size:.82rem}
-    .student-profile-board .profile-settings{grid-template-columns:minmax(0,1fr)}
-    .student-profile-board .profile-settings .card{border:1px solid #e8eef3;box-shadow:0 12px 30px #17324d0a}
-    .student-profile-board .profile-photo-setting{background:linear-gradient(135deg,#f7fbff,#f1faf8)}
-    .student-profile-board .profile-field input:focus,.student-profile-board .profile-field textarea:focus{border-color:#20b8a6;box-shadow:0 0 0 3px #20b8a61c;outline:0}
-    @media(max-width:600px){.profile-page-head .btn{width:100%;text-align:center}.profile-card-footer .btn{width:100%;text-align:center}.student-profile-board{padding:22px 16px!important}.student-profile-board .profile-photo-setting{align-items:flex-start;flex-wrap:wrap}}
+    .profile-theme-board .profile-settings .card{border:1px solid #e8eef3;box-shadow:0 12px 30px #17324d0a}
+    .profile-theme-board .profile-photo-setting{background:linear-gradient(135deg,#f7fbff,#f1faf8)}
+    .profile-theme-board .profile-field input:focus,.profile-theme-board .profile-field textarea:focus{border-color:#20b8a6;box-shadow:0 0 0 3px #20b8a61c;outline:0}
+    @media(max-width:600px){.profile-page-head .btn{width:100%;text-align:center}.profile-card-footer .btn{width:100%;text-align:center}.profile-theme-board{padding:22px 16px!important}.profile-theme-board .profile-photo-setting{align-items:flex-start;flex-wrap:wrap}}
 </style>
 
 @if(auth()->user()->role === 'pelajar')
@@ -41,7 +40,7 @@
     <p>Perbarui informasi diri, tampilkan keterampilan dan perjalanan belajar, serta atur privasi profil dan sertifikatmu.</p>
 </section>
 
-<section class="cert-board student-profile-board" aria-label="Pengaturan profil pelajar">
+<section class="cert-board profile-theme-board" aria-label="Pengaturan profil pelajar">
     <div class="cert-board-head auth-heading">
         <div>
             <p class="kicker">Pengaturan akun</p>
@@ -51,16 +50,26 @@
         <span class="cert-count">Pelajar</span>
     </div>
 @else
-<div class="profile-page-head">
-    <div>
-        <h1>Menu Profil</h1>
-        <p class="muted">Kelola informasi akun, privasi profil, dan data institusi Anda.</p>
+<section class="cert-intro auth-copy student-profile-intro">
+    <a class="cert-back" href="/dashboard">← Kembali ke Dashboard</a>
+    <span class="auth-eyebrow">Ruang personal {{ auth()->user()->isInstitution() ? 'institusi' : 'admin' }}</span>
+    <h1>Kelola profil,<br><span>atur informasi akun.</span></h1>
+    <p>Perbarui informasi akun dan pengaturan privasi agar data profil tetap sesuai dan terkini.</p>
+</section>
+
+<section class="cert-board profile-theme-board" aria-label="Pengaturan profil {{ auth()->user()->isInstitution() ? 'institusi' : 'admin' }}">
+    <div class="cert-board-head auth-heading">
+        <div>
+            <p class="kicker">Pengaturan akun</p>
+            <h2>{{ auth()->user()->isInstitution() ? 'Profil Institusi' : 'Profil Admin' }}</h2>
+            <p class="muted">Kelola informasi, foto profil, serta visibilitas data akun.</p>
+        </div>
+        <span class="cert-count">{{ auth()->user()->isInstitution() ? 'Institusi' : 'Admin' }}</span>
     </div>
-    <a class="btn secondary" href="/dashboard">← Kembali ke Dashboard</a>
-</div>
 @endif
 
 <div class="profile-settings">
+    @unless(auth()->user()->isInstitution())
     <section class="card" aria-labelledby="account-profile-title">
         <div class="profile-card-title">
             <span class="profile-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 20c.7-3.5 3.2-5.3 7.5-5.3s6.8 1.8 7.5 5.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
@@ -114,6 +123,7 @@
             </div>
         </form>
     </section>
+    @endunless
 
     @if(auth()->user()->isInstitution())
         <section class="card" aria-labelledby="institution-profile-title">
@@ -126,8 +136,25 @@
                 <p class="error">Alasan penolakan: {{ $institution->verification_note ?: 'Tidak ada catatan.' }}</p>
             @endif
 
-            <form method="post" action="/profil/institusi">
+            <form method="post" action="/profil/institusi" enctype="multipart/form-data">
                 @csrf
+                <div class="profile-photo-setting">
+                    <span class="profile-photo-preview">
+                        @if(auth()->user()->profile_photo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists(auth()->user()->profile_photo_path))
+                            <img src="{{ route('profile.photo') }}" alt="Foto profil institusi saat ini">
+                        @else
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12M2 20h20M8 10h2m4 0h2m-8 4h2m4 0h2m-6 6v-3h4v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        @endif
+                    </span>
+                    <div class="profile-photo-fields">
+                        <label for="institution-profile-photo">Foto profil <span class="muted">(opsional)</span></label>
+                        <input id="institution-profile-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+                        <small class="profile-photo-help">Format JPG, PNG, atau WebP. Ukuran maksimum 2 MB.</small>
+                        @if(auth()->user()->profile_photo_path)
+                            <label class="profile-remove-photo"><input type="checkbox" name="remove_photo" value="1"> Hapus foto profil saat ini</label>
+                        @endif
+                    </div>
+                </div>
                 <div class="profile-field">
                     <label for="institution-name">Nama institusi</label>
                     <input id="institution-name" name="name" value="{{ old('name', $institution->name ?? auth()->user()->name) }}" maxlength="160" required>
@@ -162,7 +189,5 @@
         </section>
     @endif
 </div>
-@if(auth()->user()->role === 'pelajar')
 </section>
-@endif
 @endsection
