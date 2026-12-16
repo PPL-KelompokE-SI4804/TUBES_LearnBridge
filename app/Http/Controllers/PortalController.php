@@ -654,6 +654,9 @@ class PortalController extends Controller
         if (in_array($module, ['pendaftaran', 'sertifikat', 'pengumuman'])) {
             $canCreate = auth()->user()->isAdmin() || in_array(auth()->user()->role, ['institusi'], true);
         }
+        if (isset(self::DEDICATED_MODULES[$module])) {
+            $canCreate = false;
+        }
         return view('module', compact('module', 'config', 'rows', 'canCreate', 'quizQuestions', 'categories', 'institutionsList', 'reportContentOptions', 'reportContentTitles', 'reportStats', 'reportFilters'));
     }
 
@@ -679,6 +682,7 @@ class PortalController extends Controller
 
     public function store(Request $request, string $module)
     {
+        $this->abortIfDedicatedModule($module);
         abort_if($module === 'soal', 405);
         $config = $this->config($module);
         abort_if($module === 'akun', 405);
@@ -755,6 +759,7 @@ class PortalController extends Controller
 
     public function destroy(string $module, int $id)
     {
+        $this->abortIfDedicatedModule($module);
         abort_if($module === 'soal', 405);
         $config = $this->config($module); $this->authorizeModule($module);
         if ($module === 'pengumuman') {
@@ -802,6 +807,7 @@ class PortalController extends Controller
 
     public function update(Request $request, string $module, int $id)
     {
+        $this->abortIfDedicatedModule($module);
         abort_if($module === 'soal', 405);
         $config=$this->config($module); $this->authorizeModule($module);
         if ($module === 'pengumuman') return $this->updateAnnouncement($request, $id);
@@ -1181,6 +1187,20 @@ class PortalController extends Controller
         }
 
         return redirect()->back()->with('success', 'Komentar berhasil ditambahkan.');
+    }
+
+    // PBI 14, 15, 16 - Modul yang punya halaman khusus. Jalur tulis generik /modul/{modul}
+    // ditutup agar aturan di CertificateService, MaterialNoteController, dan BookmarkController
+    // (syarat kelulusan, alasan pencabutan, validasi catatan, cegah duplikat) tidak bisa dilewati.
+    private const DEDICATED_MODULES = [
+        'sertifikat' => 'Gunakan halaman Penerbitan Sertifikat (/admin/sertifikat) untuk menerbitkan atau mencabut sertifikat.',
+        'catatan' => 'Gunakan halaman Catatan Belajar (/catatan) atau Ruang Belajar materi untuk mengelola catatan.',
+        'bookmark' => 'Gunakan halaman Bookmark Saya (/bookmark) atau Katalog Kursus untuk mengelola bookmark.',
+    ];
+
+    private function abortIfDedicatedModule(string $module): void
+    {
+        abort_if(isset(self::DEDICATED_MODULES[$module]), 405, self::DEDICATED_MODULES[$module] ?? '');
     }
 
     private function config(string $key): array
