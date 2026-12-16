@@ -64,7 +64,8 @@
         <div class="va-list-header">
             <div>
                 <p class="va-section-kicker">Daftar pengajuan</p>
-                <h2 id="list-title">{{ ['pending' => 'Menunggu verifikasi', 'approved' => 'Institusi disetujui', 'rejected' => 'Institusi ditolak'][$status] }}</h2>
+                <h2
+                    id="list-title">{{ ['pending' => 'Menunggu verifikasi', 'approved' => 'Institusi disetujui', 'rejected' => 'Institusi ditolak'][$status] }}</h2>
                 <p class="va-list-subtitle">Buka detail untuk memeriksa data dan mengambil keputusan.</p>
             </div>
             <span class="va-count"><strong>{{ $institutions->count() }}</strong> institusi</span>
@@ -116,7 +117,11 @@
                                 <td data-label="Status">
                                     <span class="va-status va-status-{{ $institution->verification_status }}">
                                         <span class="va-status-dot"></span>
-                                        {{ ['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$institution->verification_status] ?? ucfirst($institution->verification_status) }}
+                                        {{ [
+                                            'pending' => 'Menunggu',
+                                            'approved' => 'Disetujui',
+                                            'rejected' => 'Ditolak',
+                                        ][$institution->verification_status] ?? ucfirst($institution->verification_status) }}
                                     </span>
                                 </td>
                                 <td class="va-action-cell" data-label="Aksi">

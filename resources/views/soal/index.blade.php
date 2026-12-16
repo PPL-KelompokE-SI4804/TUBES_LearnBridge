@@ -110,7 +110,7 @@
 </style>
 
 @php
-    $isInstitution = auth()->user()->role === 'institusi';
+    $isInstitution = in_array(auth()->user()->role, ['admin', 'institusi'], true);
 @endphp
 
 <section class="cert-intro auth-copy">

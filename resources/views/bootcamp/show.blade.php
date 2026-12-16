@@ -146,7 +146,10 @@
                     <button type="button" class="btn secondary" id="lms-collapse-all">Collapse all</button>
                 </div>
                 @if($canManage)
-                    <button type="button" class="btn" id="lms-add-material-toggle" aria-expanded="false">+ Tambah materi</button>
+                    <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap">
+                        <button type="button" class="btn" id="lms-add-material-toggle" aria-expanded="false">+ Tambah materi</button>
+                        <a class="btn" style="background:#087e82;color:white" href="{{ route('kuis.index', ['program_type' => $programType, 'program_id' => $program->id, 'create' => 1]) }}">+ Tambah kuis</a>
+                    </div>
                 @endif
             </div>
 
