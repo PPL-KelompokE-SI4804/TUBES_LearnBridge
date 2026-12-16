@@ -26,10 +26,23 @@
     .profile-toggle input{width:17px;height:17px;flex:0 0 17px;margin:2px 0 0;accent-color:#159c92}
     .profile-card-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}
     .profile-card-footer .muted{font-size:.82rem}
+    .profile-theme-board .profile-settings{grid-template-columns:minmax(0,1fr)}
     .profile-theme-board .profile-settings .card{border:1px solid #e8eef3;box-shadow:0 12px 30px #17324d0a}
     .profile-theme-board .profile-photo-setting{background:linear-gradient(135deg,#f7fbff,#f1faf8)}
     .profile-theme-board .profile-field input:focus,.profile-theme-board .profile-field textarea:focus{border-color:#20b8a6;box-shadow:0 0 0 3px #20b8a61c;outline:0}
-    @media(max-width:600px){.profile-page-head .btn{width:100%;text-align:center}.profile-card-footer .btn{width:100%;text-align:center}.profile-theme-board{padding:22px 16px!important}.profile-theme-board .profile-photo-setting{align-items:flex-start;flex-wrap:wrap}}
+    .profile-skills-intro{margin:0 0 18px;color:#718096;line-height:1.55}
+    .profile-skills-add{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;margin-bottom:20px}
+    .profile-skills-add label,.profile-skill-edit label{display:block;margin-bottom:7px;color:#33465d;font-weight:650}
+    .profile-skills-add input,.profile-skill-edit input{margin:0;border-color:#dce5ef;border-radius:10px;background:#fbfdff}
+    .profile-skills-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+    .profile-skill-item{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:13px 15px;border:1px solid #e5edf3;border-radius:13px;background:#f9fbfd}
+    .profile-skill-name{color:#18324d;font-weight:700}
+    .profile-skill-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .profile-skill-actions details{position:relative}
+    .profile-skill-actions summary{list-style:none;cursor:pointer}
+    .profile-skill-actions summary::-webkit-details-marker{display:none}
+    .profile-skill-edit{display:grid;grid-template-columns:minmax(180px,1fr) auto;align-items:end;gap:10px;width:min(460px,80vw);margin-top:10px;padding:14px;border:1px solid #e5edf3;border-radius:12px;background:#fff;box-shadow:0 12px 30px #17324d18}
+    @media(max-width:600px){.profile-page-head .btn{width:100%;text-align:center}.profile-card-footer .btn{width:100%;text-align:center}.profile-theme-board{padding:22px 16px!important}.profile-theme-board .profile-photo-setting{align-items:flex-start;flex-wrap:wrap}.profile-skills-add,.profile-skill-edit{grid-template-columns:minmax(0,1fr)}.profile-skills-add .btn,.profile-skill-edit .btn{width:100%}.profile-skill-edit{width:min(80vw,360px)}}
 </style>
 
 @if(auth()->user()->role === 'pelajar')
@@ -108,22 +121,74 @@
                 <textarea id="profile-bio" name="bio" rows="4" maxlength="5000" placeholder="Ceritakan sedikit tentang diri Anda">{{ old('bio', auth()->user()->bio) }}</textarea>
             </div>
 
-            <div class="profile-visibility">
-                <label class="profile-toggle"><input type="checkbox" name="profile_public" value="1" @checked(old('profile_public', auth()->user()->profile_public))><span>Profil profesional dapat dilihat publik</span></label>
-                <label class="profile-toggle"><input type="checkbox" name="certificates_public" value="1" @checked(old('certificates_public', auth()->user()->certificates_public))><span>Sertifikat dapat ditampilkan pada profil publik</span></label>
-            </div>
+            @if(auth()->user()->role === 'pelajar')
+                <div class="profile-visibility">
+                    <label class="profile-toggle"><input type="checkbox" name="profile_public" value="1" @checked(old('profile_public', auth()->user()->profile_public))><span>Profil profesional dapat dilihat publik</span></label>
+                    <label class="profile-toggle"><input type="checkbox" name="certificates_public" value="1" @checked(old('certificates_public', auth()->user()->certificates_public))><span>Sertifikat dapat ditampilkan pada profil publik</span></label>
+                </div>
+            @endif
 
             <div class="profile-card-footer">
-                @if(auth()->user()->profile_public)
-                    <a class="muted" href="{{ url('/profil/publik/'.auth()->id()) }}" target="_blank" rel="noopener">Lihat profil publik ↗</a>
-                @else
-                    <span class="muted">Profil Anda saat ini bersifat privat.</span>
+                @if(auth()->user()->role === 'pelajar')
+                    @if(auth()->user()->profile_public)
+                        <a class="muted" href="{{ url('/profil/publik/'.auth()->id()) }}" target="_blank" rel="noopener">Lihat profil publik ↗</a>
+                    @else
+                        <span class="muted">Profil Anda saat ini bersifat privat.</span>
+                    @endif
                 @endif
                 <button class="btn" type="submit">Simpan Profil</button>
             </div>
         </form>
     </section>
     @endunless
+
+    @if(auth()->user()->role === 'pelajar')
+        <section class="card" aria-labelledby="student-skills-title">
+            <div class="profile-card-title">
+                <span class="profile-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 1.9 5.8L20 11l-6.1 2.1L12 19l-1.9-5.9L4 11l6.1-2.2L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+                <h2 id="student-skills-title">Keterampilan</h2>
+            </div>
+            <p class="profile-skills-intro">Tambahkan kemampuan yang ingin ditampilkan pada profil profesionalmu.</p>
+            <form class="profile-skills-add" method="post" action="/modul/keterampilan">
+                @csrf
+                <div>
+                    <label for="new-skill-name">Nama keterampilan</label>
+                    <input id="new-skill-name" name="name" value="{{ old('name') }}" maxlength="150" placeholder="Contoh: Desain UI/UX" required>
+                </div>
+                <button class="btn" type="submit">+ Tambah keterampilan</button>
+            </form>
+            @if($skills->isEmpty())
+                <p class="muted">Belum ada keterampilan. Tambahkan keterampilan pertama Anda di atas.</p>
+            @else
+                <ul class="profile-skills-list">
+                    @foreach($skills as $skill)
+                        <li class="profile-skill-item">
+                            <span class="profile-skill-name">{{ $skill->name }}</span>
+                            <div class="profile-skill-actions">
+                                <details>
+                                    <summary class="btn secondary">Ubah</summary>
+                                    <form class="profile-skill-edit" method="post" action="/modul/keterampilan/{{ $skill->id }}">
+                                        @csrf
+                                        @method('PUT')
+                                        <div>
+                                            <label for="skill-name-{{ $skill->id }}">Nama keterampilan</label>
+                                            <input id="skill-name-{{ $skill->id }}" name="name" value="{{ $skill->name }}" maxlength="150" required>
+                                        </div>
+                                        <button class="btn" type="submit">Simpan</button>
+                                    </form>
+                                </details>
+                                <form method="post" action="/modul/keterampilan/{{ $skill->id }}" onsubmit="return confirm('Hapus keterampilan ini dari profil?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="btn secondary" type="submit">Hapus</button>
+                                </form>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+    @endif
 
     @if(auth()->user()->isInstitution())
         <section class="card" aria-labelledby="institution-profile-title">
