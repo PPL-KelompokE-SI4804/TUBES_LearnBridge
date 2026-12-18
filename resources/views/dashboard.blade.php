@@ -120,6 +120,8 @@
             min-height: 280px;
             overflow: hidden;
             border-radius: 18px;
+            border: 1px solid #86abc4;
+            box-shadow: 0 6px 18px #07182d30;
             background: linear-gradient(120deg, #0b3c75, #176ca4 55%, #48a8c8);
             isolation: isolate;
         }
@@ -223,18 +225,28 @@
             z-index: 3;
             top: 50%;
             transform: translateY(-50%);
-            display: grid;
-            place-items: center;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             width: 42px;
             height: 42px;
+            aspect-ratio: 1 / 1;
+            padding: 0;
+            flex-shrink: 0;
+            box-sizing: border-box;
             border: 1px solid #ffffff66;
             border-radius: 50%;
             background: #07182d75;
             color: #fff;
-            font-size: 2rem;
             line-height: 1;
             cursor: pointer;
             backdrop-filter: blur(7px);
+        }
+        .announcement-nav svg {
+            display: block;
+            width: 20px;
+            height: 20px;
+            flex: none;
         }
         .announcement-prev {
             left: 14px;
@@ -305,7 +317,10 @@
             .announcement-nav {
                 width: 34px;
                 height: 34px;
-                font-size: 1.6rem;
+            }
+            .announcement-nav svg {
+                width: 18px;
+                height: 18px;
             }
             .announcement-dots {
                 right: 18px;
@@ -372,8 +387,12 @@
                 @endforeach
 
                 @if ($latestAnnouncements->count() > 1)
-                    <button class="announcement-nav announcement-prev" type="button" aria-label="Pengumuman sebelumnya">‹</button>
-                    <button class="announcement-nav announcement-next" type="button" aria-label="Pengumuman berikutnya">›</button>
+                    <button class="announcement-nav announcement-prev" type="button" aria-label="Pengumuman sebelumnya">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button class="announcement-nav announcement-next" type="button" aria-label="Pengumuman berikutnya">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
 
                     <div class="announcement-dots" role="tablist" aria-label="Pilih pengumuman">
                         @foreach ($latestAnnouncements as $announcement)
