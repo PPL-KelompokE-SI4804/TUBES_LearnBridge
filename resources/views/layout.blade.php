@@ -4,6 +4,10 @@
     $isCertPage = $isProfilePage || in_array($theme ?? null, ['cert', 'note', 'bookmark', 'course'], true);
     $isBlueModulePage = request()->is(
         'dashboard',
+        'katalog',
+        'modul/akun',
+        'modul/institusi',
+        'modul/progres',
         'modul/kursus',
         'modul/kursus/*',
         'modul/bootcamp',
