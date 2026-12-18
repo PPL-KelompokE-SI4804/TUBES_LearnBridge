@@ -15,39 +15,57 @@
 @endphp
 <style>
 .wrap{max-width:1280px}
-.lms-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+body.blue-panel-screen .wrap{position:static;z-index:auto}
+.lms-topbar,.lms-shell{position:relative;z-index:1}
+.lms-topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.lms-topbar-left{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.lms-topbar a{color:#8eeedc;font-weight:600;text-decoration:none}
+.lms-topbar a:hover{text-decoration:underline}
+.lms-menu-btn{border:1px solid #dbe4f0;background:#fff;color:#164a7b;border-radius:10px;padding:8px 13px;cursor:pointer;font:inherit;font-weight:700;font-size:.88rem;box-shadow:0 2px 8px #14345b08}
+.lms-menu-btn:hover{background:#f1f7fd}
+.lms-menu-btn[hidden]{display:none}
 .lms-shell{display:grid;grid-template-columns:290px minmax(0,1fr);gap:22px;align-items:start}
 .lms-shell.is-sidebar-collapsed{grid-template-columns:minmax(0,1fr)}
 .lms-shell.is-sidebar-collapsed .lms-sidebar{display:none}
-.lms-sidebar{position:sticky;top:18px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;box-shadow:0 6px 18px #14345b0a;max-height:calc(100vh - 36px);overflow:auto}
+.lms-sidebar{position:sticky;top:18px;background:#fff;color:#1c2841;border:1px solid #ffffff26;border-radius:16px;padding:16px;box-shadow:0 24px 60px #050b1866;max-height:calc(100vh - 36px);overflow:auto}
 .lms-sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
 .lms-sidebar-head h2{margin:0;font-size:1.05rem}
 .lms-icon-btn{border:1px solid #dbe4f0;background:#f8fafc;color:#334155;border-radius:8px;padding:5px 10px;cursor:pointer;font-weight:700;font-size:.85rem}
-.lms-menu-group{border:1px solid #f1d9d9;border-radius:10px;background:#fff9f8;margin-bottom:10px;overflow:hidden}
-.lms-menu-group summary{list-style:none;cursor:pointer;padding:10px 12px;font-weight:700;font-size:.82rem;letter-spacing:.02em;text-transform:uppercase;color:#3b4859;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fdf3f2}
+.lms-nav-primary{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;margin-bottom:12px;border-radius:10px;background:#e9f1fa;color:#164a7b;font-size:.9rem;font-weight:700;text-decoration:none}
+.lms-nav-primary:hover{background:#dce9f8}
+.lms-menu-group{border:1px solid #cfe0f5;border-radius:10px;background:#f4f8ff;margin-bottom:10px;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.lms-menu-group summary{list-style:none;cursor:pointer;padding:10px 12px;font-weight:700;font-size:.82rem;letter-spacing:.02em;text-transform:uppercase;color:#163b67;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#eaf2fe;transition:background .15s,color .15s}
+.lms-menu-group.is-active{border-color:#1d67ad;box-shadow:0 0 0 2px #1d67ad2e}
+.lms-menu-group.is-active summary{background:#1d67ad;color:#fff}
 .lms-menu-group summary::-webkit-details-marker{display:none}
-.lms-menu-items{display:grid;background:#fff;border-top:1px solid #f1e3e2}
-.lms-menu-item{display:flex;align-items:flex-start;gap:9px;padding:9px 12px;text-decoration:none;color:#1e293b;font-size:.87rem;border-top:1px solid #f8fafc}
+.lms-menu-items{display:grid;background:#fff;border-top:1px solid #dbe7f6}
+.lms-menu-item{display:flex;align-items:flex-start;gap:9px;padding:9px 12px;text-decoration:none;color:#1e293b;font-size:.87rem;border-top:1px solid #f8fafc;border-left:3px solid transparent;transition:background .15s,color .15s}
 .lms-menu-item:hover{background:#f1f7fd}
+.lms-menu-item.is-active{background:#e9f1fa;color:#164a7b;font-weight:700;border-left-color:#1d67ad}
 .lms-menu-item.is-locked{color:#94a3b8}
 .lms-status-dot{flex:0 0 18px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:800;margin-top:1px}
 .lms-status-dot.done{background:#dcfce7;color:#15803d;border:1px solid #86efac}
 .lms-status-dot.open{border:1.8px solid #94a3b8;color:#64748b}
 .lms-status-dot.locked{background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1}
-.lms-banner{position:relative;overflow:hidden;border-radius:16px;padding:28px;color:#fff;background:radial-gradient(circle at 86% 18%,#ffffff1a 0 42px,transparent 43px),radial-gradient(circle at 74% 74%,#ffffff12 0 64px,transparent 65px),linear-gradient(135deg,#2a2868,#4b479c 55%,#3b82b8)}
-.lms-banner-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.lms-banner{position:relative;overflow:hidden;border-radius:16px;padding:28px;margin-bottom:18px;color:#fff;background:radial-gradient(circle at 86% 18%,#ffffff1a 0 42px,transparent 43px),radial-gradient(circle at 74% 74%,#ffffff12 0 64px,transparent 65px),linear-gradient(135deg,#2a2868,#4b479c 55%,#3b82b8)}
+.lms-banner-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.lms-banner-pills{display:flex;gap:8px;flex-wrap:wrap}
 .lms-banner-pill{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;background:#ffffff24;border:1px solid #ffffff3d;color:#fff;font-size:.78rem;font-weight:700}
-.lms-banner h1{margin:0 0 8px;font-size:clamp(1.45rem,2.4vw,2rem);line-height:1.2;color:#fff}
+button.lms-banner-pill-btn{font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
+button.lms-banner-pill-btn:hover{background:#ffffff38}
+.lms-banner h1{display:inline-block;margin:0 0 12px;padding:8px 16px;border:1.5px solid #ffffff66;border-radius:12px;background:#ffffff12;font-size:clamp(1.45rem,2.4vw,2rem);line-height:1.2;color:#fff}
 .lms-banner-desc{margin:0 0 16px;color:#e2e8f0;max-width:780px;line-height:1.55}
-.lms-banner-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.lms-banner-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.lms-banner-foot-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lms-banner-stats{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.lms-banner-stat{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:10px;background:#0f172a3d;border:1px solid #ffffff2b;color:#f1f5f9;font-size:.8rem}
+.lms-banner-stat strong{color:#fff}
 .lms-instructor{display:inline-flex;align-items:center;gap:10px}
 .lms-avatar{width:34px;height:34px;border-radius:50%;background:#fff;color:#2a2868;display:grid;place-items:center;font-weight:800;font-size:.82rem}
-.lms-tabs{display:flex;gap:22px;border-bottom:1px solid #dbe4f0;margin:18px 0 16px;padding:0 4px;flex-wrap:wrap}
-.lms-tab{background:none;border:0;border-bottom:2.5px solid transparent;padding:10px 2px;font:inherit;font-weight:600;color:#64748b;cursor:pointer}
-.lms-tab.is-active{color:#991b1b;border-bottom-color:#991b1b}
-.lms-tab-panel[hidden]{display:none}
+.lms-participants-panel{margin-bottom:18px}
+.lms-participants-panel[hidden]{display:none}
 .lms-section-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.lms-section-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;margin-bottom:16px;overflow:hidden;box-shadow:0 4px 14px #14345b08}
+.lms-section-card{background:#fff;color:#1c2841;border:1px solid #ffffff26;border-radius:16px;margin-bottom:16px;overflow:hidden;box-shadow:0 24px 60px #050b1866}
 .lms-section-card summary.lms-section-head{list-style:none;cursor:pointer;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff}
 .lms-section-card summary.lms-section-head::-webkit-details-marker{display:none}
 .lms-section-title{margin:0;font-size:1.15rem;color:#1e293b}
@@ -62,20 +80,50 @@
 .lms-embed-wrap{position:relative;width:min(100%,760px);aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#0f172a}
 .lms-embed-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .lms-pdf-frame{width:100%;height:480px;border:1px solid #dbe4f0;border-radius:10px;margin-top:8px}
-.lms-form-panel{border:1px solid #dbe4f0;border-radius:14px;background:#f8fbff;padding:20px;margin-bottom:18px}
+.lms-form-panel{color:#1c2841;border:1px solid #ffffff26;border-radius:16px;background:#f8fbff;padding:20px;margin-bottom:18px;box-shadow:0 24px 60px #050b1866}
 .lms-form-panel[hidden]{display:none}
 .lms-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .lms-edit-box{margin-top:12px;padding:14px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc}
+.lms-right-backdrop{position:fixed;inset:0;z-index:90;background:#050b1885;backdrop-filter:blur(2px)}
+.lms-right-backdrop[hidden]{display:none}
+.lms-right-drawer{position:fixed;top:0;right:0;z-index:100;width:33.333vw;min-width:340px;max-width:580px;height:100vh;background:#f8fbff;color:#1c2841;border-left:1px solid #dbe4f0;box-shadow:-18px 0 50px #050b1866;display:flex;flex-direction:column}
+.lms-right-drawer[hidden]{display:none}
+.lms-right-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 20px 14px;background:#fff;border-bottom:1px solid #e2e8f0}
+.lms-right-head h2{margin:0;font-size:1.05rem;color:#15243b}
+.lms-right-search-wrap{padding:14px 20px;background:#fff;border-bottom:1px solid #e2e8f0}
+.lms-right-search-wrap input{margin:0}
+.lms-right-body{flex:1;overflow-y:auto;padding:18px 20px 28px;display:grid;gap:22px;align-content:start}
+.lms-right-group-title{margin:0 0 10px;font-size:.95rem;font-weight:800;color:#163b67;display:flex;align-items:center;justify-content:space-between}
+.lms-nav-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lms-program-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid #dbe4f0;border-radius:14px;background:#fff;text-decoration:none;color:inherit;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.lms-program-card:hover{transform:translateY(-2px);border-color:#93b7dc;box-shadow:0 10px 24px #163b6714}
+.lms-program-card.is-current{border-color:#1d67ad;box-shadow:0 0 0 2px #1d67ad33}
+.lms-program-card[hidden]{display:none}
+.lms-program-banner{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:84px;padding:12px 14px 14px;color:#fff;background:linear-gradient(135deg,#163b67,#2563a8 62%,#3c8ac7)}
+.lms-program-banner--bootcamp{background:linear-gradient(135deg,#2d2a6e,#47439c 58%,#3382b8)}
+.lms-program-pills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.lms-program-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#ffffff24;border:1px solid #ffffff3d;color:#fff;font-size:.7rem;font-weight:700}
+.lms-program-banner h3{margin:0;font-size:.96rem;line-height:1.3;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lms-program-body{display:flex;flex-direction:column;gap:6px;padding:12px 14px;flex:1}
+.lms-program-meta{margin:0;color:#64748b;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lms-progress-wrap{display:grid;gap:4px;margin-top:2px}
+.lms-progress-track{height:7px;border-radius:999px;background:#e5edf7;overflow:hidden}
+.lms-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#1d67ad,#1faeaa)}
+.lms-progress-label{display:flex;justify-content:space-between;font-size:.74rem;color:#475569;font-weight:600}
 @media(max-width:900px){.lms-shell{grid-template-columns:1fr}.lms-sidebar{position:static;max-height:none}}
+@media(max-width:760px){.lms-right-drawer{width:100vw;min-width:0;max-width:440px}.lms-nav-card-grid{grid-template-columns:1fr}}
 </style>
 
 <div class="lms-topbar">
-    <div class="actions">
-        <a href="/dashboard">← Kembali ke dashboard</a>
-        <span class="muted">·</span>
-        <a href="{{ $isBootcamp ? '/modul/bootcamp' : '/modul/kursus' }}">Daftar {{ $isBootcamp ? 'Bootcamp' : 'Kursus' }}</a>
+    <div class="lms-topbar-left">
+        <button type="button" class="lms-menu-btn" id="lms-sidebar-toggle" aria-expanded="true" hidden>☰ Menu</button>
+        <div class="actions">
+            <a href="/dashboard">← Kembali ke dashboard</a>
+            <span class="muted">·</span>
+            <a href="{{ $isBootcamp ? '/modul/bootcamp' : '/modul/kursus' }}">Daftar {{ $isBootcamp ? 'Bootcamp' : 'Kursus' }}</a>
+        </div>
     </div>
-    <button type="button" class="lms-icon-btn" id="lms-sidebar-toggle">☰ Toggle Course Menu</button>
+    <button type="button" class="lms-menu-btn" id="lms-right-toggle" aria-controls="lms-right-drawer" aria-expanded="false">Kursus &amp; Bootcamp ☰</button>
 </div>
 
 <div class="lms-shell" id="lms-shell">
@@ -84,11 +132,14 @@
             <h2>Course Menu</h2>
             <button type="button" class="lms-icon-btn" id="lms-sidebar-close" aria-label="Tutup Course Menu">×</button>
         </div>
+        <a class="lms-nav-primary" href="#lms-materi-section">
+            <span>{{ $isBootcamp ? 'Bootcamp' : 'Course' }}</span>
+        </a>
         @if($sections->isEmpty())
             <p class="muted" style="font-size:.88rem">Belum ada minggu atau modul.</p>
         @else
             @foreach($sections as $number => $items)
-                <details class="lms-menu-group" open>
+                <details class="lms-menu-group" open data-lms-menu-section="{{ $number }}">
                     <summary>
                         <span>{{ $number }}. {{ $items->first()->section_title ?: 'Minggu / Modul '.$number }}</span>
                         <span>▾</span>
@@ -110,36 +161,76 @@
 
     <div class="lms-main">
         <header class="lms-banner">
-            <div class="lms-banner-pills">
-                <span class="lms-banner-pill">{{ $isBootcamp ? 'Bootcamp' : 'Kursus' }}</span>
-                <span class="lms-banner-pill">{{ $program->category_name ?? 'Umum' }}</span>
-                <span class="lms-banner-pill">{{ $program->status === 'published' ? 'Sedang berjalan' : ucfirst($program->status) }}</span>
-                @if(auth()->user()->role === 'pelajar')
-                    <span class="lms-banner-pill">{{ $completedCount }}/{{ $totalCount }} selesai ({{ $progressPercent }}%)</span>
+            <div class="lms-banner-top">
+                <div class="lms-banner-pills">
+                    <span class="lms-banner-pill">{{ $isBootcamp ? 'Bootcamp' : 'Kursus' }}</span>
+                    <span class="lms-banner-pill">{{ $program->category_name ?? 'Umum' }}</span>
+                    <span class="lms-banner-pill">{{ $program->status === 'published' ? 'Sedang berjalan' : ucfirst($program->status) }}</span>
+                </div>
+                @if($isOwner)
+                    <button type="button" class="lms-banner-pill lms-banner-pill-btn" id="lms-participants-toggle" aria-expanded="false">
+                        👥 {{ $participantCount }} Peserta ▾
+                    </button>
+                @else
+                    <span class="lms-banner-pill">👥 {{ $participantCount }} Peserta</span>
                 @endif
             </div>
             <h1>{{ $program->title }}</h1>
             <p class="lms-banner-desc">{{ $program->description ?: ($isBootcamp ? 'Materi bootcamp disusun bertahap berdasarkan minggu atau modul.' : 'Materi kursus tersusun rapi berdasarkan modul pembelajaran.') }}</p>
             <div class="lms-banner-foot">
-                <div class="lms-instructor">
-                    <span class="lms-avatar">{{ $initials ?: 'LB' }}</span>
-                    <strong>{{ $program->institution_name }}</strong>
+                <div class="lms-banner-foot-left">
+                    <div class="lms-instructor">
+                        <span class="lms-avatar">{{ $initials ?: 'LB' }}</span>
+                        <strong>{{ $program->institution_name }}</strong>
+                    </div>
+                    @if(auth()->user()->role === 'pelajar' && $nextMaterial)
+                        <a class="btn" style="background:#ffffff29;border:1px solid #ffffff52" href="#materi-{{ $nextMaterial->id }}" data-jump-material="{{ $nextMaterial->id }}">Lanjutkan: {{ Str::limit($nextMaterial->title, 36) }} →</a>
+                    @endif
                 </div>
-                @if(auth()->user()->role === 'pelajar' && $nextMaterial)
-                    <a class="btn" style="background:#ffffff29;border:1px solid #ffffff52" href="#materi-{{ $nextMaterial->id }}" data-jump-material="{{ $nextMaterial->id }}">Lanjutkan: {{ Str::limit($nextMaterial->title, 36) }} →</a>
-                @endif
+                <div class="lms-banner-stats">
+                    <span class="lms-banner-stat">Kategori: <strong>{{ $program->category_name ?? 'Umum' }}</strong></span>
+                    <span class="lms-banner-stat">Nilai lulus: <strong>{{ $program->passing_score ?? 70 }}</strong></span>
+                    <span class="lms-banner-stat"><strong>{{ $sections->count() }}</strong> modul · <strong>{{ $totalCount }}</strong> materi</span>
+                    @if(auth()->user()->role === 'pelajar')
+                        <span class="lms-banner-stat">Progres: <strong>{{ $completedCount }}/{{ $totalCount }} ({{ $progressPercent }}%)</strong></span>
+                    @endif
+                </div>
             </div>
         </header>
 
-        <nav class="lms-tabs" role="tablist">
-            <button type="button" class="lms-tab is-active" data-tab="materi" role="tab" aria-selected="true">{{ $isBootcamp ? 'Bootcamp' : 'Course' }}</button>
-            @if($isOwner)
-                <button type="button" class="lms-tab" data-tab="peserta" role="tab" aria-selected="false">Participants ({{ $participants->count() }})</button>
-            @endif
-            <button type="button" class="lms-tab" data-tab="info" role="tab" aria-selected="false">Grades & Progress</button>
-        </nav>
+        @if($isOwner)
+            <section class="card lms-participants-panel" id="lms-participants-panel" hidden>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+                    <h2 style="margin:0">Peserta Terdaftar ({{ $participantCount }})</h2>
+                    <button type="button" class="btn secondary" id="lms-participants-close">Kembali ke Materi</button>
+                </div>
+                @if($participants->isEmpty())
+                    <p class="muted" style="margin:0">Belum ada pelajar yang terdaftar pada {{ $isBootcamp ? 'bootcamp' : 'kursus' }} ini.</p>
+                @else
+                    <div style="margin-bottom:14px">
+                        <input type="search" id="lms-participants-search" placeholder="Cari nama atau email peserta..." aria-label="Cari peserta" style="margin:0">
+                    </div>
+                    <div style="overflow:auto">
+                        <table>
+                            <thead><tr><th>Nama</th><th>Email</th><th>Terdaftar</th><th>Progres Materi</th></tr></thead>
+                            <tbody>
+                                @foreach($participants as $participant)
+                                    <tr data-participant-row data-search="{{ mb_strtolower($participant->name.' '.$participant->email) }}">
+                                        <td>{{ $participant->name }}</td>
+                                        <td>{{ $participant->email }}</td>
+                                        <td>{{ $participant->enrolled_at ? \Illuminate\Support\Carbon::parse($participant->enrolled_at)->format('d M Y') : '—' }}</td>
+                                        <td>{{ $participant->completed_count }} / {{ $totalCount }} ({{ $participant->progress_percent }}%)</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="muted" id="lms-participants-empty" style="margin:12px 0 0" hidden>Tidak ada peserta yang cocok dengan pencarian.</p>
+                @endif
+            </section>
+        @endif
 
-        <section class="lms-tab-panel" data-tab-panel="materi">
+        <section id="lms-materi-section">
             <div class="lms-section-toolbar">
                 <div class="actions">
                     <button type="button" class="btn secondary" id="lms-expand-all">Expand all</button>
@@ -348,81 +439,209 @@
                 @endforeach
             @endif
         </section>
-
-        @if($isOwner)
-            <section class="lms-tab-panel" data-tab-panel="peserta" hidden>
-                <div class="card">
-                    <h2 style="margin-top:0">Peserta Terdaftar ({{ $participants->count() }})</h2>
-                    @if($participants->isEmpty())
-                        <p class="muted">Belum ada pelajar yang terdaftar pada {{ $isBootcamp ? 'bootcamp' : 'kursus' }} ini.</p>
-                    @else
-                        <div style="overflow:auto">
-                            <table>
-                                <thead><tr><th>Nama</th><th>Email</th><th>Terdaftar</th><th>Progres Materi</th></tr></thead>
-                                <tbody>
-                                    @foreach($participants as $participant)
-                                        <tr>
-                                            <td>{{ $participant->name }}</td>
-                                            <td>{{ $participant->email }}</td>
-                                            <td>{{ $participant->enrolled_at ? \Illuminate\Support\Carbon::parse($participant->enrolled_at)->format('d M Y') : '—' }}</td>
-                                            <td>{{ $participant->completed_count }} / {{ $totalCount }} ({{ $participant->progress_percent }}%)</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @endif
-                </div>
-            </section>
-        @endif
-
-        <section class="lms-tab-panel" data-tab-panel="info" hidden>
-            <div class="card">
-                <h2 style="margin-top:0">Ringkasan {{ $isBootcamp ? 'Bootcamp' : 'Kursus' }}</h2>
-                <p><strong>Penyelenggara:</strong> {{ $program->institution_name }}</p>
-                <p><strong>Kategori:</strong> {{ $program->category_name ?? 'Umum' }}</p>
-                <p><strong>Nilai minimum kelulusan:</strong> {{ $program->passing_score ?? 70 }}</p>
-                <p><strong>Total modul / minggu:</strong> {{ $sections->count() }} · <strong>Total materi:</strong> {{ $totalCount }}</p>
-                @if(auth()->user()->role === 'pelajar')
-                    <p><strong>Progres Anda:</strong> {{ $completedCount }} dari {{ $totalCount }} materi selesai ({{ $progressPercent }}%)</p>
-                @endif
-            </div>
-        </section>
     </div>
 </div>
+
+<div class="lms-right-backdrop" id="lms-right-backdrop" hidden></div>
+<aside class="lms-right-drawer" id="lms-right-drawer" aria-label="Navigasi Kursus dan Bootcamp" hidden>
+    <div class="lms-right-head">
+        <h2>Kursus &amp; Bootcamp</h2>
+        <button type="button" class="lms-icon-btn" id="lms-right-close" aria-label="Tutup navigasi">×</button>
+    </div>
+    <div class="lms-right-search-wrap">
+        <input type="search" id="lms-right-search" placeholder="Cari kursus atau bootcamp..." aria-label="Cari kursus atau bootcamp">
+    </div>
+    <div class="lms-right-body">
+        <section>
+            <h3 class="lms-right-group-title">
+                <span>Kursus</span>
+                <span class="pill">{{ $navCourses->count() }}</span>
+            </h3>
+            @if($navCourses->isEmpty())
+                <p class="muted" style="margin:0;font-size:.88rem">Belum ada kursus yang sedang berjalan.</p>
+            @else
+                <div class="lms-nav-card-grid" data-nav-grid="course">
+                    @foreach($navCourses as $navCourse)
+                        @php($isCurrent = $programType === 'course' && (int) $program->id === (int) $navCourse->id)
+                        <a class="lms-program-card {{ $isCurrent ? 'is-current' : '' }}" href="{{ route('course.show', $navCourse->id) }}" data-nav-card="course" data-search="{{ mb_strtolower($navCourse->title.' '.$navCourse->institution_name.' '.($navCourse->category_name ?? '')) }}">
+                            <div class="lms-program-banner">
+                                <div class="lms-program-pills">
+                                    <span class="lms-program-pill">{{ $isCurrent ? 'Sedang dibuka' : 'Sedang berjalan' }}</span>
+                                    @if(!empty($navCourse->category_name))
+                                        <span class="lms-program-pill">{{ $navCourse->category_name }}</span>
+                                    @endif
+                                </div>
+                                <h3 title="{{ $navCourse->title }}">{{ $navCourse->title }}</h3>
+                            </div>
+                            <div class="lms-program-body">
+                                <p class="lms-program-meta">{{ $navCourse->institution_name }}</p>
+                                <p class="lms-program-meta">{{ $navCourse->section_count }} modul · {{ $navCourse->material_count }} materi</p>
+                                @if(auth()->user()->role === 'pelajar')
+                                    <div class="lms-progress-wrap">
+                                        <div class="lms-progress-track"><div class="lms-progress-fill" style="width:{{ $navCourse->progress_percent }}%"></div></div>
+                                        <div class="lms-progress-label"><span>{{ $navCourse->completed_count }}/{{ $navCourse->material_count }}</span><span>{{ $navCourse->progress_percent }}%</span></div>
+                                    </div>
+                                @endif
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+                <p class="muted" id="lms-right-courses-empty" style="margin:8px 0 0;font-size:.86rem" hidden>Tidak ada kursus yang cocok.</p>
+            @endif
+        </section>
+
+        <section>
+            <h3 class="lms-right-group-title">
+                <span>Bootcamp</span>
+                <span class="pill">{{ $navBootcamps->count() }}</span>
+            </h3>
+            @if($navBootcamps->isEmpty())
+                <p class="muted" style="margin:0;font-size:.88rem">Belum ada bootcamp yang sedang berjalan.</p>
+            @else
+                <div class="lms-nav-card-grid" data-nav-grid="bootcamp">
+                    @foreach($navBootcamps as $navBootcamp)
+                        @php($isCurrent = $programType === 'bootcamp' && (int) $program->id === (int) $navBootcamp->id)
+                        <a class="lms-program-card {{ $isCurrent ? 'is-current' : '' }}" href="{{ route('bootcamp.show', $navBootcamp->id) }}" data-nav-card="bootcamp" data-search="{{ mb_strtolower($navBootcamp->title.' '.$navBootcamp->institution_name.' '.($navBootcamp->category_name ?? '')) }}">
+                            <div class="lms-program-banner lms-program-banner--bootcamp">
+                                <div class="lms-program-pills">
+                                    <span class="lms-program-pill">{{ $isCurrent ? 'Sedang dibuka' : 'Sedang berjalan' }}</span>
+                                    @if(!empty($navBootcamp->category_name))
+                                        <span class="lms-program-pill">{{ $navBootcamp->category_name }}</span>
+                                    @endif
+                                </div>
+                                <h3 title="{{ $navBootcamp->title }}">{{ $navBootcamp->title }}</h3>
+                            </div>
+                            <div class="lms-program-body">
+                                <p class="lms-program-meta">{{ $navBootcamp->institution_name }}</p>
+                                <p class="lms-program-meta">{{ $navBootcamp->section_count }} minggu/modul · {{ $navBootcamp->material_count }} materi</p>
+                                @if(auth()->user()->role === 'pelajar')
+                                    <div class="lms-progress-wrap">
+                                        <div class="lms-progress-track"><div class="lms-progress-fill" style="width:{{ $navBootcamp->progress_percent }}%"></div></div>
+                                        <div class="lms-progress-label"><span>{{ $navBootcamp->completed_count }}/{{ $navBootcamp->material_count }}</span><span>{{ $navBootcamp->progress_percent }}%</span></div>
+                                    </div>
+                                @endif
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+                <p class="muted" id="lms-right-bootcamps-empty" style="margin:8px 0 0;font-size:.86rem" hidden>Tidak ada bootcamp yang cocok.</p>
+            @endif
+        </section>
+    </div>
+</aside>
 
 <script>
 (() => {
     const shell = document.getElementById('lms-shell');
     const toggleBtn = document.getElementById('lms-sidebar-toggle');
     const closeBtn = document.getElementById('lms-sidebar-close');
-    toggleBtn?.addEventListener('click', () => shell?.classList.toggle('is-sidebar-collapsed'));
-    closeBtn?.addEventListener('click', () => shell?.classList.add('is-sidebar-collapsed'));
-
-    const tabs = document.querySelectorAll('[data-tab]');
-    const panels = document.querySelectorAll('[data-tab-panel]');
-    const activateTab = (name) => {
-        tabs.forEach((tab) => {
-            const active = tab.dataset.tab === name;
-            tab.classList.toggle('is-active', active);
-            tab.setAttribute('aria-selected', active ? 'true' : 'false');
-        });
-        panels.forEach((panel) => {
-            panel.hidden = panel.dataset.tabPanel !== name;
-        });
+    const setCollapsed = (collapsed) => {
+        if (!shell) return;
+        shell.classList.toggle('is-sidebar-collapsed', collapsed);
+        if (toggleBtn) {
+            toggleBtn.hidden = !collapsed;
+            toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        }
     };
-    tabs.forEach((tab) => tab.addEventListener('click', () => activateTab(tab.dataset.tab)));
+    setCollapsed(false);
+    toggleBtn?.addEventListener('click', () => setCollapsed(false));
+    closeBtn?.addEventListener('click', () => setCollapsed(true));
+
+    const participantsToggle = document.getElementById('lms-participants-toggle');
+    const participantsPanel = document.getElementById('lms-participants-panel');
+    const participantsClose = document.getElementById('lms-participants-close');
+    const materiSection = document.getElementById('lms-materi-section');
+    const participantsSearch = document.getElementById('lms-participants-search');
+    const participantsEmpty = document.getElementById('lms-participants-empty');
+    const participantRows = document.querySelectorAll('[data-participant-row]');
+
+    const setParticipantsOpen = (open) => {
+        if (!participantsPanel) return;
+        participantsPanel.hidden = !open;
+        if (materiSection) materiSection.hidden = open;
+        participantsToggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) participantsSearch?.focus();
+    };
+
+    participantsToggle?.addEventListener('click', () => {
+        if (!participantsPanel) return;
+        setParticipantsOpen(participantsPanel.hidden);
+    });
+    participantsClose?.addEventListener('click', () => setParticipantsOpen(false));
+    document.querySelector('.lms-nav-primary')?.addEventListener('click', () => setParticipantsOpen(false));
+
+    participantsSearch?.addEventListener('input', () => {
+        const keyword = participantsSearch.value.trim().toLowerCase();
+        let visibleCount = 0;
+        participantRows.forEach((row) => {
+            const matched = !keyword || (row.dataset.search || '').includes(keyword);
+            row.hidden = !matched;
+            if (matched) visibleCount++;
+        });
+        if (participantsEmpty) participantsEmpty.hidden = visibleCount > 0;
+    });
 
     const sections = document.querySelectorAll('[data-lms-section]');
-    document.getElementById('lms-expand-all')?.addEventListener('click', () => sections.forEach((s) => { s.open = true; }));
-    document.getElementById('lms-collapse-all')?.addEventListener('click', () => sections.forEach((s) => { s.open = false; }));
+    const menuGroups = document.querySelectorAll('[data-lms-menu-section]');
+    const menuItems = document.querySelectorAll('[data-jump-material]');
+    const materialItems = document.querySelectorAll('#lms-materi-section [id^="materi-"]');
 
-    document.querySelectorAll('[data-jump-material]').forEach((link) => {
+    const updateActiveMenu = () => {
+        if (materiSection?.hidden || sections.length === 0) return;
+
+        const threshold = 180;
+        let activeSectionNumber = sections[0]?.dataset.lmsSection || null;
+        sections.forEach((sec) => {
+            if (sec.getBoundingClientRect().top <= threshold) {
+                activeSectionNumber = sec.dataset.lmsSection;
+            }
+        });
+
+        let activeMaterialId = null;
+        materialItems.forEach((item) => {
+            const rect = item.getBoundingClientRect();
+            if (rect.height > 0 && rect.top <= threshold + 40) {
+                activeMaterialId = item.id.replace('materi-', '');
+            }
+        });
+
+        menuGroups.forEach((group) => {
+            group.classList.toggle('is-active', group.dataset.lmsMenuSection === activeSectionNumber);
+        });
+        menuItems.forEach((link) => {
+            link.classList.toggle('is-active', activeMaterialId !== null && link.dataset.jumpMaterial === activeMaterialId);
+        });
+    };
+
+    let scrollTicking = false;
+    const scheduleMenuSync = () => {
+        if (scrollTicking) return;
+        scrollTicking = true;
+        window.requestAnimationFrame(() => {
+            updateActiveMenu();
+            scrollTicking = false;
+        });
+    };
+
+    window.addEventListener('scroll', scheduleMenuSync, { passive: true });
+    updateActiveMenu();
+
+    document.getElementById('lms-expand-all')?.addEventListener('click', () => {
+        sections.forEach((s) => { s.open = true; });
+        scheduleMenuSync();
+    });
+    document.getElementById('lms-collapse-all')?.addEventListener('click', () => {
+        sections.forEach((s) => { s.open = false; });
+        scheduleMenuSync();
+    });
+
+    menuItems.forEach((link) => {
         link.addEventListener('click', () => {
-            activateTab('materi');
+            setParticipantsOpen(false);
             const target = document.getElementById('materi-' + link.dataset.jumpMaterial);
             const parentSection = target?.closest('[data-lms-section]');
             if (parentSection) parentSection.open = true;
+            window.setTimeout(updateActiveMenu, 60);
         });
     });
 
@@ -438,6 +657,42 @@
         if (!addPanel) return;
         addPanel.hidden = true;
         addToggle?.setAttribute('aria-expanded', 'false');
+    });
+
+    const rightDrawer = document.getElementById('lms-right-drawer');
+    const rightBackdrop = document.getElementById('lms-right-backdrop');
+    const rightToggle = document.getElementById('lms-right-toggle');
+    const rightClose = document.getElementById('lms-right-close');
+    const rightSearch = document.getElementById('lms-right-search');
+    const navCards = document.querySelectorAll('[data-nav-card]');
+    const emptyCourses = document.getElementById('lms-right-courses-empty');
+    const emptyBootcamps = document.getElementById('lms-right-bootcamps-empty');
+
+    const setRightDrawerOpen = (open) => {
+        if (!rightDrawer) return;
+        rightDrawer.hidden = !open;
+        if (rightBackdrop) rightBackdrop.hidden = !open;
+        rightToggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) rightSearch?.focus();
+    };
+
+    rightToggle?.addEventListener('click', () => setRightDrawerOpen(true));
+    rightClose?.addEventListener('click', () => setRightDrawerOpen(false));
+    rightBackdrop?.addEventListener('click', () => setRightDrawerOpen(false));
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && rightDrawer && !rightDrawer.hidden) setRightDrawerOpen(false);
+    });
+
+    rightSearch?.addEventListener('input', () => {
+        const keyword = rightSearch.value.trim().toLowerCase();
+        const counts = { course: 0, bootcamp: 0 };
+        navCards.forEach((card) => {
+            const matched = !keyword || (card.dataset.search || '').includes(keyword);
+            card.hidden = !matched;
+            if (matched) counts[card.dataset.navCard]++;
+        });
+        if (emptyCourses) emptyCourses.hidden = counts.course > 0;
+        if (emptyBootcamps) emptyBootcamps.hidden = counts.bootcamp > 0;
     });
 })();
 </script>

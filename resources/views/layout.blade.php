@@ -5,6 +5,8 @@
     $isBlueModulePage = request()->is(
         'dashboard',
         'katalog',
+        'course/*',
+        'bootcamp/*',
         'modul/akun',
         'modul/institusi',
         'modul/progres',

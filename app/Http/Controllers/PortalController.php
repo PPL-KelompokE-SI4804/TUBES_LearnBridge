@@ -72,7 +72,7 @@ class PortalController extends Controller
         return view('dashboard', compact('cards', 'latestAnnouncements', 'currentBootcamps', 'currentCourses', 'categories', 'institutionsList', 'canCreateProgram'));
     }
 
-    private function dashboardPrograms(string $type, $user)
+    private function dashboardPrograms(string $type, $user, ?int $limit = 8)
     {
         $table = $type === 'bootcamp' ? 'bootcamps' : 'courses';
         $query = DB::table($table)
@@ -92,7 +92,9 @@ class PortalController extends Controller
             $query->whereIn($table.'.id', $ids);
         }
 
-        $programs = $query->orderByDesc($table.'.updated_at')->limit(8)->get();
+        $programs = $query->orderByDesc($table.'.updated_at')
+            ->when($limit !== null, fn ($q) => $q->limit($limit))
+            ->get();
         if ($programs->isEmpty()) {
             return $programs;
         }
@@ -193,6 +195,14 @@ class PortalController extends Controller
                 })
             : collect();
 
+        $participantCount = $isOwner
+            ? $participants->count()
+            : DB::table('enrollments')
+                ->where('program_type', $type)
+                ->where('program_id', $id)
+                ->where('status', 'active')
+                ->count();
+
         return view('bootcamp.show', [
             'bootcamp' => $program,
             'program' => $program,
@@ -201,10 +211,13 @@ class PortalController extends Controller
             'isOwner' => $isOwner,
             'canManage' => $canManage,
             'participants' => $participants,
+            'participantCount' => $participantCount,
             'totalCount' => $totalCount,
             'completedCount' => $completedCount,
             'progressPercent' => $progressPercent,
             'nextMaterial' => $nextMaterial,
+            'navCourses' => $this->dashboardPrograms('course', $user, 50),
+            'navBootcamps' => $this->dashboardPrograms('bootcamp', $user, 50),
         ]);
     }
 
