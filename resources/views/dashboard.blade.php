@@ -6,13 +6,20 @@
         .dash-shell{display:grid;grid-template-columns:268px minmax(0,1fr);gap:24px;align-items:start}
         .dash-shell.is-collapsed{grid-template-columns:minmax(0,1fr)}
         .dash-shell.is-collapsed .dash-sidebar{display:none}
-        .dash-sidebar{position:sticky;top:20px;background:#fff;color:#1c2841;border:1px solid #ffffff26;border-radius:20px;padding:16px;box-shadow:0 24px 60px #050b1866;max-height:calc(100vh - 40px);overflow-y:auto}
+        .dash-sidebar{position:sticky;top:20px;background:#fff;color:#1c2841;border:1px solid #ffffff26;border-radius:20px;padding:0;box-shadow:0 24px 60px #050b1866;max-height:calc(100vh - 40px);overflow:hidden}
+        .dash-sidebar-scroll{width:calc(100% - 12px);max-height:calc(100vh - 40px);margin-right:12px;padding:16px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#aebfd3 transparent;scroll-behavior:smooth;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
+        .dash-sidebar-scroll::-webkit-scrollbar{width:6px}
+        .dash-sidebar-scroll::-webkit-scrollbar-track{margin:10px 0;background:transparent}
+        .dash-sidebar-scroll::-webkit-scrollbar-thumb{border:1px solid transparent;border-radius:999px;background:#b5c5d8;background-clip:padding-box}
+        .dash-sidebar-scroll::-webkit-scrollbar-thumb:hover{background:#8198b5;background-clip:padding-box}
         .dash-sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 12px;border-bottom:1px solid #eef2f6;margin-bottom:12px}
         .dash-sidebar-title{margin:0;font-size:.98rem;font-weight:800;color:#15243b}
         .dash-sidebar-close{border:1px solid #dbe4f0;background:#f8fafc;color:#334155;border-radius:8px;padding:4px 9px;cursor:pointer;font-weight:700;font-size:.85rem}
-        .dash-nav-group{margin-bottom:14px}
+        .dash-nav-group{margin-bottom:12px;padding:10px;border:1.5px solid #cbd9e9;border-radius:14px;background:linear-gradient(145deg,#f0f6fd,#fff 72%);box-shadow:0 6px 16px #17324d12,inset 0 1px 0 #fff}
+        .dash-nav-group + .dash-nav-group{margin-top:10px}
         .dash-nav-group:last-child{margin-bottom:0}
-        .dash-nav-label{display:block;padding:0 10px 6px;font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+        .dash-nav-label{display:flex;align-items:center;gap:8px;padding:0 2px 9px;font-size:.68rem;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:#60738d}
+        .dash-nav-label:before{content:"";width:4px;height:13px;flex:0 0 4px;border-radius:999px;background:#22a99d}
         .dash-nav-list{display:grid;gap:3px}
         .dash-nav-link{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:10px;text-decoration:none;color:#1e293b;font-size:.9rem;font-weight:600;transition:background .15s,color .15s}
         .dash-nav-link:hover{background:#eff6ff;color:#164a7b}
@@ -25,11 +32,12 @@
         .dash-menu-btn{border:1px solid #dbe4f0;background:#fff;color:#164a7b;border-radius:10px;padding:8px 13px;cursor:pointer;font:inherit;font-weight:700;font-size:.88rem;box-shadow:0 2px 8px #14345b08}
         .dash-menu-btn[hidden]{display:none}
         .dash-menu-btn:hover{background:#f1f7fd}
-        @media(max-width:960px){.dash-shell{grid-template-columns:1fr}.dash-sidebar{position:static;max-height:none}}
+        @media(max-width:960px){.dash-shell{grid-template-columns:1fr}.dash-sidebar{position:static;max-height:none;overflow:visible}.dash-sidebar-scroll{width:100%;max-height:none;margin:0;padding:16px;overflow:visible}}
     </style>
 
     <div class="dash-shell" id="dash-shell">
         <aside class="dash-sidebar" aria-label="Menu Modul LearnBridge">
+            <div class="dash-sidebar-scroll">
             <div class="dash-sidebar-head">
                 <span class="dash-sidebar-title">Menu LearnBridge</span>
                 <button type="button" class="dash-sidebar-close" id="dash-sidebar-close" aria-label="Tutup menu sidebar">×</button>
@@ -80,6 +88,7 @@
                     </nav>
                 </div>
             @endif
+            </div>
         </aside>
 
         <div class="dash-main">

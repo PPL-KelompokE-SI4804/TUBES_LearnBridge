@@ -38,7 +38,7 @@
     $hasAlerts = session('success') || $errors->any();
 @endphp
 <!doctype html>
-<html lang="id">
+<html lang="id" class="{{ $bodyClass }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -53,12 +53,24 @@
             background: #f4f7fb;
         }
 
+        html {
+            min-height: 100%;
+            background: #f4f7fb;
+        }
+
+        html.auth-screen,
+        html.cert-screen,
+        html.blue-panel-screen {
+            background-color: #101d37;
+        }
+
         * {
             box-sizing: border-box;
         }
 
         body {
             margin: 0;
+            min-height: 100vh;
         }
 
         h1 {
@@ -296,6 +308,8 @@
                 radial-gradient(ellipse at 12% 15%, #1c416b 0, transparent 34%),
                 radial-gradient(ellipse at 91% 88%, #163b5b 0, transparent 35%),
                 #101d37;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
         }
 
         .auth-main:before,
@@ -2879,6 +2893,8 @@
                 radial-gradient(ellipse at 12% 15%, #1c416b 0, transparent 34%),
                 radial-gradient(ellipse at 91% 88%, #163b5b 0, transparent 35%),
                 #101d37;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
         }
 
         body.blue-panel-screen:before,
