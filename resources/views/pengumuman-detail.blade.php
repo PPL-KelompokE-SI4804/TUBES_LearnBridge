@@ -14,7 +14,7 @@
 @endphp
 
 <style>
-    .announcement-article-board { max-width: 1040px; margin: 0 auto; }
+    .announcement-article-board { max-width: 1040px; margin: 0 auto; border-color: #cbd5e1; }
     .announcement-article { max-width: 820px; margin: 0 auto; }
     .announcement-article-back { display: inline-flex; margin-bottom: 28px; color: #0d9488; font-weight: 700; text-decoration: none; }
     .announcement-article-back:hover { text-decoration: underline; }
@@ -39,8 +39,8 @@
     .announcement-related { max-width: 1040px; margin: 44px auto 0; }
     .announcement-related h2 { margin: 0 0 18px; color: #fff; font-size: 22px; font-weight: 800; }
     .announcement-related-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    .announcement-related-card { display: block; min-width: 0; padding: 20px; border: 1px solid #e5ecef; border-radius: 16px; background: #fff; color: inherit; text-decoration: none; transition: border-color .18s ease, transform .18s ease; }
-    .announcement-related-card:hover { transform: translateY(-2px); border-color: #91d5ce; }
+    .announcement-related-card { display: block; min-width: 0; padding: 20px; border: 1px solid #cbd5e1; border-radius: 16px; background: #fff; color: inherit; text-decoration: none; box-shadow: 0 6px 16px #142c4a12; transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+    .announcement-related-card:hover, .announcement-related-card:focus-visible { transform: translateY(-2px); border-color: #94a3b8; box-shadow: 0 10px 22px #142c4a1a; }
     .announcement-related-card span { display: block; margin-bottom: 8px; color: #0d9488; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
     .announcement-related-card strong { display: block; color: #10243b; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
     .announcement-related-card small { display: block; margin-top: 10px; color: #718096; line-height: 1.5; }

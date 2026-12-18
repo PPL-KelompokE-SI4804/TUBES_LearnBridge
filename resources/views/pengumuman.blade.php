@@ -4,6 +4,18 @@
 
 @section('content')
 @php($isSingleAnnouncement = $isSingleAnnouncement ?? false)
+<style>
+    .announcement-list-board .cert-card {
+        border-color: #cbd5e1;
+        box-shadow: 0 6px 16px #142c4a12;
+        transition: border-color .18s, transform .18s, box-shadow .18s;
+    }
+    .announcement-list-board .cert-card:hover,
+    .announcement-list-board .cert-card:focus-within {
+        border-color: #94a3b8;
+        box-shadow: 0 10px 22px #142c4a1a;
+    }
+</style>
 <section class="cert-intro auth-copy">
     <a class="cert-back" href="/dashboard">← Kembali ke Dashboard</a>
     <span class="auth-eyebrow">Pengumuman Pembelajaran</span>
@@ -13,7 +25,7 @@
         : ($user->isAdmin() ? 'Terbitkan informasi dari platform dan pantau pengumuman institusi.' : 'Buat dan kelola informasi untuk peserta program dari institusimu.') }}</p>
 </section>
 
-<section class="cert-board" aria-label="Pengumuman pembelajaran">
+<section class="cert-board announcement-list-board" aria-label="Pengumuman pembelajaran">
     @if(session('success') || $errors->any())
         <div class="auth-alerts">
             @if(session('success'))
