@@ -236,7 +236,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/kuis/{id}/kerjakan', [\App\Http\Controllers\QuizAttemptController::class, 'work'])->whereNumber('id')->name('kuis.work');
         Route::post('/kuis/{id}/kumpulkan', [\App\Http\Controllers\QuizAttemptController::class, 'submit'])->whereNumber('id')->name('kuis.submit')->block(10, 10);
     });
-    Route::post('/admin/laporan/{id}/tindak-lanjut', [PortalController::class, 'resolveReport']);
+    Route::post('/admin/laporan/{id}/tindak-lanjut', [PortalController::class, 'resolveReport'])->middleware('role:admin');
     Route::middleware('role:admin')->prefix('admin/laporan')->group(function () {
         Route::patch('/{id}', [PortalController::class, 'updateReport'])->whereNumber('id');
         Route::post('/{id}/resolve', [PortalController::class, 'resolveReport'])->whereNumber('id');

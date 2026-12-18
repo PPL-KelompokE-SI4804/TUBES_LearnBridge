@@ -49,6 +49,9 @@ class PortalController extends Controller
 
         if (! auth()->user()->isAdmin()) {
             $announcementQuery->whereIn('audience', ['all', auth()->user()->role]);
+            if (auth()->user()->role === 'pelajar') {
+                $this->scopeStudentAnnouncementSources($announcementQuery, auth()->id());
+            }
         }
 
         $latestAnnouncements = $announcementQuery
@@ -599,12 +602,121 @@ class PortalController extends Controller
     {
         $config = $this->config($module);
         abort_unless(in_array(auth()->user()->role, $config['roles'], true), 403);
+        if ($module === 'pengumuman') {
+            $user = auth()->user();
+            $rows = $this->announcementQueryForCurrentUser()->latest('announcements.id')->limit(100)->get();
+            $canCreateAnnouncement = $user->isAdmin()
+                || ($user->isInstitution() && optional($user->institution)->verification_status === 'approved');
+            $announcementPrograms = $user->isInstitution() && $user->institution
+                ? $this->announcementProgramsForInstitution($user->institution->id)
+                : collect();
+
+            return view('pengumuman', compact('user', 'rows', 'canCreateAnnouncement', 'announcementPrograms'));
+        }
         if ($module === 'keterampilan') {
             return redirect()->route('profile.edit');
         }
         if ($module === 'pendaftaran') {
-            abort_unless(auth()->user()->isAdmin(),403);
+            $user = auth()->user();
+            $rows = $this->queryFor($config)
+                ->leftJoin('users', 'users.id', '=', 'enrollments.user_id')
+                ->leftJoin('courses', function ($join) {
+                    $join->on('courses.id', '=', 'enrollments.program_id')->where('enrollments.program_type', '=', 'course');
+                })
+                ->leftJoin('bootcamps', function ($join) {
+                    $join->on('bootcamps.id', '=', 'enrollments.program_id')->where('enrollments.program_type', '=', 'bootcamp');
+                })
+                ->leftJoin('institutions as course_institutions', 'course_institutions.id', '=', 'courses.institution_id')
+                ->leftJoin('institutions as bootcamp_institutions', 'bootcamp_institutions.id', '=', 'bootcamps.institution_id')
+                ->select(
+                    'enrollments.*',
+                    'users.name as participant_name',
+                    DB::raw("COALESCE(courses.title, bootcamps.title) as program_title"),
+                    DB::raw("COALESCE(course_institutions.name, bootcamp_institutions.name) as institution_name")
+                )
+                ->latest('enrollments.id')->limit(100)->get();
+            $availableCourses = DB::table('courses')
+                ->join('institutions', 'institutions.id', '=', 'courses.institution_id')
+                ->where('courses.status', 'published')
+                ->orderBy('courses.title')
+                ->get(['courses.id', 'courses.title', 'institutions.name as institution_name']);
+            $availableBootcamps = DB::table('bootcamps')
+                ->join('institutions', 'institutions.id', '=', 'bootcamps.institution_id')
+                ->where('bootcamps.status', 'published')
+                ->orderBy('bootcamps.title')
+                ->get(['bootcamps.id', 'bootcamps.title', 'institutions.name as institution_name']);
+            $activeCount = $rows->where('status', 'active')->count();
+
+            return view('pendaftaran', compact('user', 'rows', 'availableCourses', 'availableBootcamps', 'activeCount'));
+        }
+        if ($module === 'laporan') {
+            $user = auth()->user();
+            $reportQuery = Report::query()->with(['reporter:id,name,email', 'handler:id,name']);
+            if (! $user->isAdmin()) {
+                $reportQuery->where('user_id', $user->id);
             }
+
+            $rows = $reportQuery->latest('created_at')->get();
+            $reportTitleTables = [
+                'course' => 'courses', 'courses' => 'courses',
+                'bootcamp' => 'bootcamps', 'bootcamps' => 'bootcamps',
+                'material' => 'materials', 'materials' => 'materials',
+                'announcement' => 'announcements', 'announcements' => 'announcements',
+                'discussion' => 'discussions', 'discussions' => 'discussions',
+                'comment' => 'comments', 'comments' => 'comments',
+            ];
+            foreach ($rows->groupBy(fn (Report $report) => strtolower($report->content_type)) as $contentType => $reports) {
+                $table = $reportTitleTables[$contentType] ?? null;
+                if (! $table) continue;
+
+                $ids = $reports->pluck('content_id')->unique();
+                $titles = $table === 'comments'
+                    ? DB::table('comments')->whereIn('id', $ids)->pluck('body', 'id')
+                    : DB::table($table)->whereIn('id', $ids)->pluck('title', 'id');
+                foreach ($reports as $report) {
+                    $title = $titles[$report->content_id] ?? 'Konten sudah tidak tersedia';
+                    $report->target_title = $table === 'comments' ? 'Komentar: ' . Str::limit($title, 100) : $title;
+                }
+            }
+
+            $reportTargets = [];
+            if (! $user->isAdmin()) {
+                $reportTargets = [
+                    'course' => ['label' => 'Kursus', 'items' => DB::table('courses')->where('status', 'published')->orderBy('title')->get(['id', 'title'])],
+                    'bootcamp' => ['label' => 'Bootcamp', 'items' => DB::table('bootcamps')->where('status', 'published')->orderBy('title')->get(['id', 'title'])],
+                    'material' => ['label' => 'Materi', 'items' => DB::table('materials')
+                        ->where(fn ($query) => $query
+                            ->where(fn ($course) => $course->where('program_type', 'course')->whereIn('program_id', DB::table('courses')->where('status', 'published')->select('id')))
+                            ->orWhere(fn ($bootcamp) => $bootcamp->where('program_type', 'bootcamp')->whereIn('program_id', DB::table('bootcamps')->where('status', 'published')->select('id'))))
+                        ->orderBy('title')->get(['id', 'title'])],
+                    'announcement' => ['label' => 'Pengumuman', 'items' => DB::table('announcements')->where('status', 'published')->orderBy('title')->get(['id', 'title'])],
+                    'discussion' => ['label' => 'Diskusi forum', 'items' => DB::table('discussions')->where('status', 'visible')->orderBy('title')->get(['id', 'title'])],
+                    'comment' => ['label' => 'Komentar forum', 'items' => DB::table('comments')
+                        ->join('discussions', 'discussions.id', '=', 'comments.discussion_id')
+                        ->where('discussions.status', 'visible')->orderBy('comments.id')
+                        ->get(['comments.id', 'comments.body'])->map(fn ($comment) => (object) ['id' => $comment->id, 'title' => 'Komentar: ' . Str::limit($comment->body, 100)])],
+                ];
+            }
+
+            $prefillTargetType = request()->query('target_type');
+            $requestedTargetId = filter_var(request()->query('target_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $prefillTargetId = null;
+            $prefillTargetTitle = null;
+            if (is_string($prefillTargetType) && isset($reportTargets[$prefillTargetType]) && $requestedTargetId !== false) {
+                $prefillTarget = collect($reportTargets[$prefillTargetType]['items'])
+                    ->first(fn ($target) => (int) $target->id === (int) $requestedTargetId);
+                if ($prefillTarget) {
+                    $prefillTargetId = (int) $prefillTarget->id;
+                    $prefillTargetTitle = $prefillTarget->title;
+                } else {
+                    $prefillTargetType = null;
+                }
+            } else {
+                $prefillTargetType = null;
+            }
+
+            return view('laporan', compact('user', 'rows', 'reportTargets', 'prefillTargetType', 'prefillTargetId', 'prefillTargetTitle'));
+        }
         $reportContentOptions = ['course' => collect(), 'bootcamp' => collect(), 'material' => collect(), 'announcement' => collect()];
         $reportContentTitles = [];
         $reportStats = [];
@@ -692,15 +804,67 @@ class PortalController extends Controller
     public function showAnnouncement(int $id)
     {
         $this->authorizeModule('pengumuman');
-        $announcement = $this->announcementDetailQueryForCurrentUser()->where('id', $id)->firstOrFail();
+        $user = auth()->user();
+        $announcement = $this->announcementDetailQueryForCurrentUser()->where('announcements.id', $id)->firstOrFail();
+        $relatedAnnouncements = $this->announcementDetailQueryForCurrentUser()
+            ->where('announcements.id', '<>', $announcement->id)
+            ->orderByDesc('announcements.published_at')
+            ->limit(3)
+            ->get();
 
-        return view('module', [
-            'module' => 'pengumuman',
-            'config' => $this->config('pengumuman'),
-            'rows' => collect([$announcement]),
-            'canCreate' => false,
-            'quizQuestions' => collect(),
-            'isSingleAnnouncement' => true,
+        $ctaUrl = null;
+        $ctaLabel = null;
+        $ctaProgramType = null;
+        $ctaProgramId = null;
+        $ctaIsLearning = false;
+        $hasProgramLink = ! empty($announcement->program_id)
+            && in_array($announcement->program_type, ['course', 'bootcamp'], true);
+        $announcementText = $announcement->title . ' ' . $announcement->body;
+        $mentionsLearning = preg_match(
+            '/\b(kursus|bootcamp|kelas|materi|pendaftaran|open\s+registration)\b/iu',
+            $announcementText
+        ) === 1;
+        $hasInstitutionSource = ! empty($announcement->institution_id) || $announcement->type === 'institution';
+        $showRegistrationCta = $user->role === 'pelajar' && ($hasProgramLink || $hasInstitutionSource || $mentionsLearning);
+        $isLearningActivity = preg_match('/\b(kelas|materi|selamat\s+datang\s+di\s+kelas)\b/iu', $announcementText) === 1;
+
+        if ($showRegistrationCta) {
+            if ($hasProgramLink) {
+                $ctaProgramType = $announcement->program_type;
+                $ctaProgramId = (int) $announcement->program_id;
+                $ctaUrl = '/pendaftaran';
+                $ctaLabel = $ctaProgramType === 'bootcamp' ? 'Daftar Bootcamp Ini →' : 'Daftar Kursus Ini →';
+                $isAlreadyEnrolled = DB::table('enrollments')
+                    ->where('user_id', $user->id)
+                    ->where('program_type', $ctaProgramType)
+                    ->where('program_id', $ctaProgramId)
+                    ->where('status', 'active')
+                    ->exists();
+
+                if ($isAlreadyEnrolled) {
+                    $ctaUrl = $ctaProgramType === 'bootcamp' ? "/bootcamp/{$ctaProgramId}" : "/course/{$ctaProgramId}";
+                    $ctaLabel = $isLearningActivity ? 'Mulai Belajar / Lihat Kursus →' : 'Lanjut Belajar →';
+                    $ctaIsLearning = true;
+                    $ctaProgramType = null;
+                    $ctaProgramId = null;
+                }
+            } else {
+                $ctaUrl = '/modul/pendaftaran';
+                $ctaIsLearning = $isLearningActivity;
+                $ctaLabel = $ctaIsLearning ? 'Mulai Belajar / Lihat Kursus →' : 'Daftar Kursus / Bootcamp →';
+            }
+        }
+
+        return view('pengumuman-detail', [
+            'user' => $user,
+            'announcement' => $announcement,
+            'relatedAnnouncements' => $relatedAnnouncements,
+            'ctaUrl' => $ctaUrl,
+            'ctaLabel' => $ctaLabel,
+            'ctaProgramType' => $ctaProgramType,
+            'ctaProgramId' => $ctaProgramId,
+            'ctaIsLearning' => $ctaIsLearning,
+            'showRegistrationCta' => $showRegistrationCta,
         ]);
     }
 
@@ -995,8 +1159,12 @@ class PortalController extends Controller
     private function storeReport(Request $request)
     {
         abort_unless(in_array(auth()->user()->role, ['pelajar', 'institusi'], true), 403);
+        $request->merge([
+            'content_type' => $request->input('target_type', $request->input('content_type')),
+            'content_id' => $request->input('target_id', $request->input('content_id')),
+        ]);
         $data = $request->validate([
-            'content_type' => ['required', 'in:course,bootcamp,material,announcement'],
+            'content_type' => ['required', 'in:course,bootcamp,material,announcement,discussion,comment'],
             'content_id' => ['required', 'integer', 'min:1'],
             'category' => ['required', 'in:inappropriate,spam,plagiarism,misleading,other'],
             'description' => ['required', 'string', 'max:5000'],
@@ -1057,13 +1225,19 @@ class PortalController extends Controller
             abort_unless($institution && $institution->verification_status === 'approved', 403, 'Institusi harus diverifikasi admin.');
         }
 
+        $programTarget = $request->input('program_target');
+        [$programType, $programId] = $this->parseAnnouncementProgramTarget($programTarget);
+        $request->merge(['program_type' => $programType, 'program_id' => $programId]);
         $data = $request->validate([
             'title' => 'required|string|max:180',
             'body' => 'required|string',
             'audience' => 'required|in:all,pelajar,institusi',
             'status' => 'required|in:draft,published',
+            'program_type' => 'nullable|required_with:program_id|in:course,bootcamp',
+            'program_id' => 'nullable|required_with:program_type|integer',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
+        $this->authorizeAnnouncementProgramTarget($user, $data['program_type'] ?? null, $data['program_id'] ?? null);
         $publishedAt = $data['status'] === 'published' ? now() : null;
         $imagePath = isset($data['image']) ? $data['image']->store('announcements', 'public') : null;
 
@@ -1071,6 +1245,8 @@ class PortalController extends Controller
             'user_id' => $user->id,
             'institution_id' => $institution?->id,
             'type' => $isInstitution ? 'institution' : 'platform',
+            'program_type' => $data['program_type'] ?? null,
+            'program_id' => $data['program_id'] ?? null,
             'title' => $data['title'],
             'body' => $data['body'],
             'image_path' => $imagePath,
@@ -1087,13 +1263,26 @@ class PortalController extends Controller
     public function updateAnnouncement(Request $request, int $id)
     {
         $announcement = $this->announcementManageQuery()->where('id', $id)->firstOrFail();
+        $programTargetProvided = $request->exists('program_target') || $request->exists('program_type') || $request->exists('program_id');
+        if ($request->exists('program_target')) {
+            [$programType, $programId] = $this->parseAnnouncementProgramTarget($request->input('program_target'));
+            $request->merge(['program_type' => $programType, 'program_id' => $programId]);
+        }
         $data = $request->validate([
             'title' => 'required|string|max:180',
             'body' => 'required|string',
             'audience' => 'required|in:all,pelajar,institusi',
+            'status' => 'sometimes|in:draft,published',
+            'program_type' => 'nullable|required_with:program_id|in:course,bootcamp',
+            'program_id' => 'nullable|required_with:program_type|integer',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'remove_image' => 'nullable|boolean',
         ]);
+        if ($programTargetProvided) {
+            $this->authorizeAnnouncementProgramTarget(auth()->user(), $data['program_type'] ?? null, $data['program_id'] ?? null);
+            $data['program_type'] = $data['program_type'] ?? null;
+            $data['program_id'] = $data['program_id'] ?? null;
+        }
 
         $oldImagePath = $announcement->image_path;
         if (isset($data['image'])) {
@@ -1102,6 +1291,12 @@ class PortalController extends Controller
             $data['image_path'] = null;
         }
         unset($data['image'], $data['remove_image']);
+
+        if (array_key_exists('status', $data)) {
+            $data['published_at'] = $data['status'] === 'published'
+                ? ($announcement->status === 'published' && $announcement->published_at ? $announcement->published_at : now())
+                : null;
+        }
 
         DB::table('announcements')->where('id', $announcement->id)->update($data + ['updated_at' => now()]);
         if ($oldImagePath && array_key_exists('image_path', $data) && $oldImagePath !== $data['image_path']) {
@@ -1133,45 +1328,161 @@ class PortalController extends Controller
     private function announcementQueryForCurrentUser()
     {
         $user = auth()->user();
-        $query = DB::table('announcements');
+        $query = $this->announcementQueryWithMetadata();
 
         if ($user->isAdmin()) return $query;
         if ($user->isInstitution()) {
             $institutionId = optional($user->institution)->id;
             return $institutionId
-                ? $query->where('type', 'institution')->where('institution_id', $institutionId)->where('user_id', $user->id)
+                ? $query->where('announcements.type', 'institution')->where('announcements.institution_id', $institutionId)->where('announcements.user_id', $user->id)
                 : $query->whereRaw('1 = 0');
         }
 
-        return $query->where('status', 'published')->whereIn('audience', ['all', 'pelajar']);
+        $query->where('announcements.status', 'published')
+            ->whereNotNull('announcements.published_at')
+            ->where('announcements.published_at', '<=', now())
+            ->whereIn('announcements.audience', ['all', 'pelajar']);
+
+        return $this->scopeStudentAnnouncementSources($query, $user->id);
+    }
+
+    private function studentAnnouncementInstitutionIds(int $userId)
+    {
+        $courseInstitutions = DB::table('courses')
+            ->join('enrollments as course_enrollments', function ($join) {
+                $join->on('course_enrollments.program_id', '=', 'courses.id')
+                    ->where('course_enrollments.program_type', '=', 'course');
+            })
+            ->where('course_enrollments.user_id', $userId)
+            ->where('course_enrollments.status', 'active')
+            ->select('courses.institution_id');
+
+        $bootcampInstitutions = DB::table('bootcamps')
+            ->join('enrollments as bootcamp_enrollments', function ($join) {
+                $join->on('bootcamp_enrollments.program_id', '=', 'bootcamps.id')
+                    ->where('bootcamp_enrollments.program_type', '=', 'bootcamp');
+            })
+            ->where('bootcamp_enrollments.user_id', $userId)
+            ->where('bootcamp_enrollments.status', 'active')
+            ->select('bootcamps.institution_id');
+
+        return $courseInstitutions->union($bootcampInstitutions);
+    }
+
+    private function scopeStudentAnnouncementSources($query, int $userId)
+    {
+        $institutionIds = $this->studentAnnouncementInstitutionIds($userId);
+
+        return $query->where(function ($source) use ($institutionIds, $userId) {
+            $source->where('announcements.type', 'platform')
+                ->orWhere(function ($institution) use ($institutionIds, $userId) {
+                    $institution->where('announcements.type', 'institution')
+                        ->where(function ($scope) use ($institutionIds, $userId) {
+                            $scope->where(fn ($wide) => $wide
+                                ->whereNull('announcements.program_id')
+                                ->whereIn('announcements.institution_id', $institutionIds))
+                                ->orWhere(fn ($program) => $program
+                                    ->whereNotNull('announcements.program_id')
+                                    ->whereExists(fn ($enrollments) => $enrollments->selectRaw('1')
+                                        ->from('enrollments')
+                                        ->where('enrollments.user_id', $userId)
+                                        ->where('enrollments.status', 'active')
+                                        ->whereColumn('enrollments.program_type', 'announcements.program_type')
+                                        ->whereColumn('enrollments.program_id', 'announcements.program_id')));
+                        });
+                });
+        });
+    }
+
+    private function parseAnnouncementProgramTarget($programTarget): array
+    {
+        if (! $programTarget) {
+            return [null, null];
+        }
+
+        abort_unless(is_string($programTarget), 422, 'Pilih kursus atau bootcamp yang valid.');
+        $parts = explode(':', $programTarget, 2);
+        abort_unless(count($parts) === 2 && in_array($parts[0], ['course', 'bootcamp'], true) && ctype_digit($parts[1]), 422, 'Pilih kursus atau bootcamp yang valid.');
+
+        return [$parts[0], (int) $parts[1]];
+    }
+
+    private function authorizeAnnouncementProgramTarget($user, ?string $programType, ?int $programId): void
+    {
+        if ($programId === null) {
+            return;
+        }
+
+        abort_unless($user->isInstitution() && $programType, 403, 'Pengumuman platform tidak dapat ditautkan ke program institusi.');
+        $table = $programType === 'bootcamp' ? 'bootcamps' : 'courses';
+        abort_unless(DB::table($table)
+            ->where('id', $programId)
+            ->where('institution_id', optional($user->institution)->id ?? 0)
+            ->where('status', 'published')
+            ->exists(), 403, 'Program harus aktif dan dimiliki institusi Anda.');
+    }
+
+    private function announcementQueryWithMetadata()
+    {
+        return DB::table('announcements')
+            ->leftJoin('users as announcement_authors', 'announcement_authors.id', '=', 'announcements.user_id')
+            ->leftJoin('institutions as announcement_institutions', 'announcement_institutions.id', '=', 'announcements.institution_id')
+            ->leftJoin('courses as announcement_courses', function ($join) {
+                $join->on('announcement_courses.id', '=', 'announcements.program_id')->where('announcements.program_type', '=', 'course');
+            })
+            ->leftJoin('bootcamps as announcement_bootcamps', function ($join) {
+                $join->on('announcement_bootcamps.id', '=', 'announcements.program_id')->where('announcements.program_type', '=', 'bootcamp');
+            })
+            ->select(
+                'announcements.*',
+                'announcement_authors.name as author_name',
+                'announcement_institutions.name as institution_name',
+                DB::raw('COALESCE(announcement_courses.title, announcement_bootcamps.title) as program_title')
+            );
+    }
+
+    private function announcementProgramsForInstitution(int $institutionId)
+    {
+        $courses = DB::table('courses')->where('institution_id', $institutionId)->where('status', 'published')
+            ->get(['id', 'title'])->map(fn ($program) => (object) ['id' => $program->id, 'title' => $program->title, 'program_type' => 'course']);
+        $bootcamps = DB::table('bootcamps')->where('institution_id', $institutionId)->where('status', 'published')
+            ->get(['id', 'title'])->map(fn ($program) => (object) ['id' => $program->id, 'title' => $program->title, 'program_type' => 'bootcamp']);
+
+        return $courses->concat($bootcamps)->sortBy('title')->values();
     }
 
     private function announcementDetailQueryForCurrentUser()
     {
         $user = auth()->user();
-        $query = DB::table('announcements');
+        $query = $this->announcementQueryWithMetadata();
 
         if ($user->isAdmin()) return $query;
 
-        $publishedForUser = fn ($builder) => $builder
-            ->where('status', 'published')
-            ->whereNotNull('published_at')
-            ->where('published_at', '<=', now())
-            ->whereIn('audience', ['all', $user->role]);
+        $publishedForUser = function ($builder) use ($user) {
+            $builder->where('announcements.status', 'published')
+                ->whereNotNull('announcements.published_at')
+                ->where('announcements.published_at', '<=', now())
+                ->whereIn('announcements.audience', ['all', $user->role]);
+            if ($user->role === 'pelajar') {
+                $this->scopeStudentAnnouncementSources($builder, $user->id);
+            }
+        };
 
         if ($user->isInstitution()) {
             $institutionId = optional($user->institution)->id;
             return $query->where(function ($builder) use ($publishedForUser, $institutionId, $user) {
                 $builder->where($publishedForUser);
                 if ($institutionId) {
-                    $builder->orWhere(fn ($own) => $own->where('type', 'institution')
-                        ->where('institution_id', $institutionId)
-                        ->where('user_id', $user->id));
+                    $builder->orWhere(fn ($own) => $own->where('announcements.type', 'institution')
+                        ->where('announcements.institution_id', $institutionId)
+                        ->where('announcements.user_id', $user->id));
                 }
             });
         }
 
-        return $publishedForUser($query);
+        $publishedForUser($query);
+
+        return $query;
     }
 
     private function announcementManageQuery()
@@ -1327,15 +1638,15 @@ class PortalController extends Controller
         $query = DB::table($config['table']);
         $user = auth()->user();
         if (in_array($config['table'], ['skills', 'material_notes', 'material_progress', 'bookmarks', 'enrollments', 'reviews', 'reports', 'comments']) && !$user->isAdmin() && !$user->isInstitution()) {
-            $query->where('user_id', $user->id);
+            $query->where($config['table'] . '.user_id', $user->id);
         }
         if ($config['table'] === 'enrollments' && $user->isInstitution()) {
             $institutionId = optional($user->institution)->id ?? 0;
-            $courseIds = DB::table('courses')->where('institution_id', $institutionId)->pluck('id');
-            $bootcampIds = DB::table('bootcamps')->where('institution_id', $institutionId)->pluck('id');
+            $courseIds = DB::table('courses')->where('courses.institution_id', $institutionId)->pluck('id');
+            $bootcampIds = DB::table('bootcamps')->where('bootcamps.institution_id', $institutionId)->pluck('id');
             $query->where(fn ($q) => $q
-                ->where(fn ($a) => $a->where('program_type', 'course')->whereIn('program_id', $courseIds))
-                ->orWhere(fn ($a) => $a->where('program_type', 'bootcamp')->whereIn('program_id', $bootcampIds)));
+                ->where(fn ($a) => $a->where('enrollments.program_type', 'course')->whereIn('enrollments.program_id', $courseIds))
+                ->orWhere(fn ($a) => $a->where('enrollments.program_type', 'bootcamp')->whereIn('enrollments.program_id', $bootcampIds)));
         }
         if ($config['table'] === 'certificates' && !$user->isAdmin()) {
             $query->where('user_id', $user->id);

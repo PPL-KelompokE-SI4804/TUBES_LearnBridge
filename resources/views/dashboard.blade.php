@@ -1,26 +1,110 @@
 @extends('layout', ['title' => 'Dashboard · LearnBridge'])
 
 @section('content')
-    <h1>Dashboard</h1>
-    <p class="muted">Selamat datang di ruang belajar LearnBridge. Pilih modul untuk melanjutkan.</p>
+    <style>
+        .wrap{max-width:1280px}
+        .dash-shell{display:grid;grid-template-columns:268px minmax(0,1fr);gap:24px;align-items:start}
+        .dash-shell.is-collapsed{grid-template-columns:minmax(0,1fr)}
+        .dash-shell.is-collapsed .dash-sidebar{display:none}
+        .dash-sidebar{position:sticky;top:20px;background:#fff;color:#1c2841;border:1px solid #ffffff26;border-radius:20px;padding:0;box-shadow:0 24px 60px #050b1866;max-height:calc(100vh - 40px);overflow:hidden}
+        .dash-sidebar-scroll{width:calc(100% - 12px);max-height:calc(100vh - 40px);margin-right:12px;padding:16px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#aebfd3 transparent;scroll-behavior:smooth;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
+        .dash-sidebar-scroll::-webkit-scrollbar{width:6px}
+        .dash-sidebar-scroll::-webkit-scrollbar-track{margin:10px 0;background:transparent}
+        .dash-sidebar-scroll::-webkit-scrollbar-thumb{border:1px solid transparent;border-radius:999px;background:#b5c5d8;background-clip:padding-box}
+        .dash-sidebar-scroll::-webkit-scrollbar-thumb:hover{background:#8198b5;background-clip:padding-box}
+        .dash-sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 12px;border-bottom:1px solid #eef2f6;margin-bottom:12px}
+        .dash-sidebar-title{margin:0;font-size:.98rem;font-weight:800;color:#15243b}
+        .dash-sidebar-close{border:1px solid #dbe4f0;background:#f8fafc;color:#334155;border-radius:8px;padding:4px 9px;cursor:pointer;font-weight:700;font-size:.85rem}
+        .dash-nav-group{margin-bottom:12px;padding:10px;border:1.5px solid #cbd9e9;border-radius:14px;background:linear-gradient(145deg,#f0f6fd,#fff 72%);box-shadow:0 6px 16px #17324d12,inset 0 1px 0 #fff}
+        .dash-nav-group + .dash-nav-group{margin-top:10px}
+        .dash-nav-group:last-child{margin-bottom:0}
+        .dash-nav-label{display:flex;align-items:center;gap:8px;padding:0 2px 9px;font-size:.68rem;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:#60738d}
+        .dash-nav-label:before{content:"";width:4px;height:13px;flex:0 0 4px;border-radius:999px;background:#22a99d}
+        .dash-nav-list{display:grid;gap:3px}
+        .dash-nav-link{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:10px;text-decoration:none;color:#1e293b;font-size:.9rem;font-weight:600;transition:background .15s,color .15s}
+        .dash-nav-link:hover{background:#eff6ff;color:#164a7b}
+        .dash-nav-link.is-active{background:#e9f1fa;color:#164a7b;font-weight:700}
+        .dash-nav-badge{padding:2px 8px;border-radius:999px;background:#e9f1fa;color:#164a7b;font-size:.75rem;font-weight:700}
+        .dash-topbar{display:flex;align-items:flex-start;justify-content:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+        .dash-topbar h1{margin:0 0 4px;color:#ffffff}
+        .dash-topbar p{margin:0;color:#bfd0e4}
+        .announcement-section-head h2{color:#ffffff}
+        .dash-menu-btn{border:1px solid #dbe4f0;background:#fff;color:#164a7b;border-radius:10px;padding:8px 13px;cursor:pointer;font:inherit;font-weight:700;font-size:.88rem;box-shadow:0 2px 8px #14345b08}
+        .dash-menu-btn[hidden]{display:none}
+        .dash-menu-btn:hover{background:#f1f7fd}
+        @media(max-width:960px){.dash-shell{grid-template-columns:1fr}.dash-sidebar{position:static;max-height:none;overflow:visible}.dash-sidebar-scroll{width:100%;max-height:none;margin:0;padding:16px;overflow:visible}}
+    </style>
+
+    <div class="dash-shell" id="dash-shell">
+        <aside class="dash-sidebar" aria-label="Menu Modul LearnBridge">
+            <div class="dash-sidebar-scroll">
+            <div class="dash-sidebar-head">
+                <span class="dash-sidebar-title">Menu LearnBridge</span>
+                <button type="button" class="dash-sidebar-close" id="dash-sidebar-close" aria-label="Tutup menu sidebar">×</button>
+            </div>
+
+            <div class="dash-nav-group">
+                <span class="dash-nav-label">Utama</span>
+                <nav class="dash-nav-list">
+                    <a class="dash-nav-link is-active" href="/dashboard"><span>Dashboard</span></a>
+                </nav>
+            </div>
+
+            <div class="dash-nav-group">
+                <span class="dash-nav-label">Modul</span>
+                <nav class="dash-nav-list">
+                    @foreach ($cards->except(['sertifikat', 'bookmark', 'catatan']) as $key => $card)
+                        @continue($key === 'materi')
+                        <a class="dash-nav-link" href="/modul/{{ $key }}">
+                            <span>{{ $card['title'] }}</span>
+                        </a>
+                    @endforeach
+                </nav>
+            </div>
+
+            @if (auth()->user()->role === 'pelajar')
+                <div class="dash-nav-group">
+                    <span class="dash-nav-label">Belajar Saya</span>
+                    <nav class="dash-nav-list">
+                        <a class="dash-nav-link" href="/katalog"><span>Katalog Kursus</span></a>
+                        <a class="dash-nav-link" href="/bookmark">
+                            <span>Bookmark Saya</span>
+                            <span class="dash-nav-badge" data-bookmark-count>{{ \App\Models\Bookmark::countForUser(auth()->id()) }}</span>
+                        </a>
+                        <a class="dash-nav-link" href="/catatan"><span>Catatan Belajar</span></a>
+                        <a class="dash-nav-link" href="/sertifikat-saya"><span>Sertifikat Saya</span></a>
+                    </nav>
+                </div>
+            @endif
+
+            @if (auth()->user()->isAdmin())
+                <div class="dash-nav-group">
+                    <span class="dash-nav-label">Administrasi</span>
+                    <nav class="dash-nav-list">
+                        <a class="dash-nav-link" href="/admin/sertifikat"><span>Penerbitan Sertifikat</span></a>
+                        <a class="dash-nav-link" href="/admin/verifikasi-institusi"><span>Verifikasi institusi</span></a>
+                        <a class="dash-nav-link" href="/admin/kategori"><span>Kategori</span></a>
+                        <a class="dash-nav-link" href="/admin/institusi"><span>Kelola institusi</span></a>
+                    </nav>
+                </div>
+            @endif
+            </div>
+        </aside>
+
+        <div class="dash-main">
+            <div class="dash-topbar">
+                <button type="button" class="dash-menu-btn" id="dash-sidebar-toggle" aria-expanded="true" hidden>☰ Menu</button>
+                <div>
+                    <h1>Dashboard</h1>
+                    <p class="muted">Selamat datang di ruang belajar LearnBridge. Pilih modul dari menu sidebar untuk melanjutkan.</p>
+                </div>
+            </div>
 
     @if (auth()->user()->role === 'pelajar')
         <div class="card">
-            <h2>Daftar program</h2>
-            <form method="post" action="/pendaftaran">
-                @csrf
-                <label>Jenis program</label>
-                <select name="program_type">
-                    <option value="course">Kursus</option>
-                    <option value="bootcamp">Bootcamp</option>
-                </select>
-
-                <label>ID program</label>
-                <input name="program_id" type="number" min="1" required>
-
-                <button class="btn">Daftar</button>
-            </form>
-            <p class="muted">Buka modul Kursus atau Bootcamp untuk melihat ID program yang tersedia.</p>
+            <h2>Program aktif</h2>
+            <p class="muted">Kamu sedang mengikuti {{ $currentCourses->count() }} kursus dan {{ $currentBootcamps->count() }} bootcamp.</p>
+            <a class="btn" href="/modul/pendaftaran">Kelola &amp; Daftar Program →</a>
         </div>
     @endif
 
@@ -45,6 +129,8 @@
             min-height: 280px;
             overflow: hidden;
             border-radius: 18px;
+            border: 1px solid #86abc4;
+            box-shadow: 0 6px 18px #07182d30;
             background: linear-gradient(120deg, #0b3c75, #176ca4 55%, #48a8c8);
             isolation: isolate;
         }
@@ -148,18 +234,28 @@
             z-index: 3;
             top: 50%;
             transform: translateY(-50%);
-            display: grid;
-            place-items: center;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             width: 42px;
             height: 42px;
+            aspect-ratio: 1 / 1;
+            padding: 0;
+            flex-shrink: 0;
+            box-sizing: border-box;
             border: 1px solid #ffffff66;
             border-radius: 50%;
             background: #07182d75;
             color: #fff;
-            font-size: 2rem;
             line-height: 1;
             cursor: pointer;
             backdrop-filter: blur(7px);
+        }
+        .announcement-nav svg {
+            display: block;
+            width: 20px;
+            height: 20px;
+            flex: none;
         }
         .announcement-prev {
             left: 14px;
@@ -230,7 +326,10 @@
             .announcement-nav {
                 width: 34px;
                 height: 34px;
-                font-size: 1.6rem;
+            }
+            .announcement-nav svg {
+                width: 18px;
+                height: 18px;
             }
             .announcement-dots {
                 right: 18px;
@@ -297,8 +396,12 @@
                 @endforeach
 
                 @if ($latestAnnouncements->count() > 1)
-                    <button class="announcement-nav announcement-prev" type="button" aria-label="Pengumuman sebelumnya">‹</button>
-                    <button class="announcement-nav announcement-next" type="button" aria-label="Pengumuman berikutnya">›</button>
+                    <button class="announcement-nav announcement-prev" type="button" aria-label="Pengumuman sebelumnya">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button class="announcement-nav announcement-next" type="button" aria-label="Pengumuman berikutnya">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
 
                     <div class="announcement-dots" role="tablist" aria-label="Pilih pengumuman">
                         @foreach ($latestAnnouncements as $announcement)
@@ -431,6 +534,7 @@
         .lms-program-card {
             display: flex;
             flex-direction: column;
+            min-width: 0;
             overflow: hidden;
             border: 1px solid #dbe4f0;
             border-radius: 14px;
@@ -446,6 +550,10 @@
         }
         .lms-program-banner {
             position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 92px;
             padding: 16px 18px 18px;
             color: #fff;
             background: linear-gradient(135deg, #163b67, #2563a8 62%, #3c8ac7);
@@ -475,6 +583,9 @@
             font-size: 1.08rem;
             line-height: 1.3;
             color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .lms-program-body {
             display: flex;
@@ -622,7 +733,7 @@
                                     <span class="lms-program-pill">{{ $course->category_name }}</span>
                                 @endif
                             </div>
-                            <h3>{{ $course->title }}</h3>
+                            <h3 title="{{ $course->title }}">{{ $course->title }}</h3>
                         </div>
 
                         <div class="lms-program-body">
@@ -761,7 +872,7 @@
                                     <span class="lms-program-pill">{{ $bootcamp->category_name }}</span>
                                 @endif
                             </div>
-                            <h3>{{ $bootcamp->title }}</h3>
+                            <h3 title="{{ $bootcamp->title }}">{{ $bootcamp->title }}</h3>
                         </div>
 
                         <div class="lms-program-body">
@@ -814,79 +925,24 @@
                 });
             });
         })();
+
+        (() => {
+            const shell = document.getElementById('dash-shell');
+            const toggle = document.getElementById('dash-sidebar-toggle');
+            const closeBtn = document.getElementById('dash-sidebar-close');
+            const setCollapsed = (collapsed) => {
+                if (!shell) return;
+                shell.classList.toggle('is-collapsed', collapsed);
+                if (toggle) {
+                    toggle.hidden = !collapsed;
+                    toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                }
+            };
+            setCollapsed(false);
+            toggle?.addEventListener('click', () => setCollapsed(false));
+            closeBtn?.addEventListener('click', () => setCollapsed(true));
+        })();
     </script>
-
-    {{-- PBI 14, 15, 16: kartu generik sertifikat/bookmark/catatan disembunyikan karena sudah ada kartu khusus (Sertifikat Saya, Penerbitan Sertifikat, Bookmark Saya, Catatan Belajar). Route /modul/... tetap ada. --}}
-    <div class="grid" style="margin-top:18px">
-        @foreach ($cards->except(['sertifikat', 'bookmark', 'catatan']) as $key => $card)
-            @continue($key === 'materi')
-            <a class="card" href="/modul/{{ $key }}" style="text-decoration:none;color:inherit">
-                <span class="pill">Modul</span>
-                <h2>{{ $card['title'] }}</h2>
-                <p class="muted">Buka dan kelola {{ strtolower($card['title']) }} LearnBridge.</p>
-                <span class="btn secondary">Buka modul →</span>
-            </a>
-        @endforeach
-
-        @if (auth()->user()->role === 'pelajar')
-            <a class="card" href="/katalog" style="text-decoration:none;color:inherit">
-                <span class="pill">Modul</span>
-                <h2>Katalog Kursus</h2>
-                <p class="muted">Jelajahi kursus dan simpan yang diminati ke bookmark.</p>
-                <span class="btn secondary">Buka katalog →</span>
-            </a>
-
-            <a class="card" href="/bookmark" style="text-decoration:none;color:inherit">
-                <span class="pill">Modul</span>
-                <span class="pill" data-bookmark-count>{{ \App\Models\Bookmark::countForUser(auth()->id()) }} bookmark</span>
-                <h2>Bookmark Saya</h2>
-                <p class="muted">Kelola daftar kursus yang Anda simpan.</p>
-                <span class="btn secondary">Buka bookmark →</span>
-            </a>
-
-            <a class="card" href="/catatan" style="text-decoration:none;color:inherit">
-                <span class="pill">Modul</span>
-                <h2>Catatan Belajar</h2>
-                <p class="muted">Kelola catatan belajar pribadi Anda dari Ruang Belajar.</p>
-                <span class="btn secondary">Buka catatan →</span>
-            </a>
-
-            <a class="card" href="/sertifikat-saya" style="text-decoration:none;color:inherit">
-                <span class="pill">Modul</span>
-                <h2>Sertifikat Saya</h2>
-                <p class="muted">Lihat, cetak, dan verifikasi sertifikat milik Anda.</p>
-                <span class="btn secondary">Buka sertifikat →</span>
-            </a>
-        @endif
-
-        @if (auth()->user()->isAdmin())
-            <a class="card" href="/admin/sertifikat" style="text-decoration:none;color:inherit">
-                <span class="pill">Modul</span>
-                <h2>Penerbitan Sertifikat</h2>
-                <p class="muted">Terbitkan sertifikat dari pendaftaran yang memenuhi syarat dan kelola pencabutan.</p>
-                <span class="btn secondary">Buka modul →</span>
-            </a>
-
-            <a class="card" href="/admin/verifikasi-institusi" style="text-decoration:none;color:inherit">
-                <span class="pill">Modul</span>
-                <h2>Verifikasi institusi</h2>
-                <p class="muted">Tinjau institusi yang menunggu persetujuan.</p>
-                <span class="btn secondary">Buka modul →</span>
-            </a>
-
-            <a class="card" href="/admin/kategori" style="text-decoration:none;color:inherit">
-                <span class="pill">Modul</span>
-                <h2>Kategori</h2>
-                <p class="muted">Buka dan kelola kategori LearnBridge.</p>
-                <span class="btn secondary">Buka modul →</span>
-            </a>
-
-            <a class="card" href="/admin/institusi" style="text-decoration:none;color:inherit">
-                <span class="pill">Modul</span>
-                <h2>Kelola institusi</h2>
-                <p class="muted">Kelola data profil institusi, termasuk pencarian dan status keaktifan.</p>
-                <span class="btn secondary">Buka modul →</span>
-            </a>
-        @endif
+        </div>
     </div>
 @endsection
