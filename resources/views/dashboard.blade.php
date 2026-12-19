@@ -69,7 +69,7 @@
                         <a class="dash-nav-link" href="/katalog"><span>Katalog Kursus</span></a>
                         <a class="dash-nav-link" href="/bookmark">
                             <span>Bookmark Saya</span>
-                            <span class="dash-nav-badge" data-bookmark-count>{{ \App\Models\Bookmark::countForUser(auth()->id()) }}</span>
+                            <span class="dash-nav-badge" data-bookmark-count>{{ \App\Models\Bookmark::countForUser(auth()->id()) }} bookmark</span>
                         </a>
                         <a class="dash-nav-link" href="/catatan"><span>Catatan Belajar</span></a>
                         <a class="dash-nav-link" href="/sertifikat-saya"><span>Sertifikat Saya</span></a>
