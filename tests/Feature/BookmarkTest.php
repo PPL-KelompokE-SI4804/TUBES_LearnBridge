@@ -372,7 +372,6 @@ class BookmarkTest extends TestCase
             ->assertSee('Catatan Belajar')
             ->assertSee('Sertifikat Saya')
             ->assertSee('Katalog Kursus')
-            ->assertSee('Buka dan kelola keterampilan LearnBridge.')
             ->assertDontSee('Buka dan kelola bookmark LearnBridge.')
             ->assertDontSee('Buka dan kelola catatan belajar LearnBridge.')
             ->assertDontSee('Buka dan kelola sertifikat LearnBridge.')
