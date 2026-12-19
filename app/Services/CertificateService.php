@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Throwable;
 
 // PBI 14 - Aturan penerbitan & pencabutan sertifikat yang dipakai bersama
@@ -150,7 +151,11 @@ class CertificateService
         $svg = (new QRCode(new QROptions(['outputType' => QROutputInterface::MARKUP_SVG, 'outputBase64' => false, 'scale' => 6])))
             ->render(Certificate::verifyUrl($code));
         $path = $this->qrPath($code);
-        Storage::disk('public')->put($path, $svg);
+        // put() mengembalikan false (tanpa exception) bila disk gagal ditulis; jangan sampai
+        // qr_path tersimpan padahal berkasnya tidak ada.
+        if (! Storage::disk('public')->put($path, $svg)) {
+            throw new RuntimeException('Berkas QR Code sertifikat '.$code.' gagal disimpan.');
+        }
         return $path;
     }
 

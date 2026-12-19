@@ -23,7 +23,20 @@
             <p>Halaman ini memeriksa keaslian dan status sertifikat LearnBridge berdasarkan Certificate Code.</p>
         </div>
 
-        @if(!$certificate)
+        @if(!empty($formatError))
+        <div class="cert-result is-invalid" role="alert">
+            <div class="cert-result-head">
+                <span class="cert-result-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 7.5v5.5M12 16.5v.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+                <div>
+                    <span class="cert-badge is-revoked">Kode Tidak Valid</span>
+                    <h2>Kode sertifikat tidak dapat diperiksa</h2>
+                    <p>{{ $formatError }}</p>
+                </div>
+            </div>
+        </div>
+        @elseif($code === null)
+        {{-- Belum ada kode yang diperiksa: hanya tampilkan form di bawah. --}}
+        @elseif(!$certificate)
         <div class="cert-result is-invalid" role="status">
             <div class="cert-result-head">
                 <span class="cert-result-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
@@ -76,13 +89,14 @@
         </div>
         @endif
 
-        <h2 class="cert-section-title">Periksa kode lain</h2>
-        <form class="auth-form" onsubmit="event.preventDefault(); var c=this.code.value.trim(); if(c) location.href='/certificates/verify/'+encodeURIComponent(c);">
+        <h2 class="cert-section-title">{{ $code === null ? 'Masukkan kode sertifikat' : 'Periksa kode lain' }}</h2>
+        <form class="auth-form" method="get" action="/certificates/verify">
             <label for="code">Certificate Code</label>
             <div class="auth-input-wrap">
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M7 10h4M7 14h7M16.5 10v.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-                <input id="code" name="code" type="text" placeholder="Contoh: LB-{{ now()->format('Y') }}-AB12C" autocomplete="off" required>
+                <input id="code" name="code" type="text" placeholder="Contoh: LB-{{ now()->format('Y') }}-AB12C" autocomplete="off" required maxlength="{{ \App\Models\Certificate::CODE_MAX_LENGTH }}" pattern="\s*[A-Za-z0-9\-]+\s*" title="Kode hanya berisi huruf, angka, dan tanda hubung." @if(!empty($formatError)) value="{{ $code }}" aria-invalid="true" aria-describedby="code-error" @endif>
             </div>
+            @if(!empty($formatError))<p id="code-error" role="alert" style="margin:6px 0 0;color:#c2413a;font-weight:600">{{ $formatError }}</p>@endif
             <button class="auth-submit" type="submit">
                 Periksa Keaslian
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>

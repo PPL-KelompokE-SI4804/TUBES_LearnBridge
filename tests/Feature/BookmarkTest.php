@@ -386,4 +386,144 @@ class BookmarkTest extends TestCase
             ->assertSee('href="/admin/sertifikat"', false)
             ->assertDontSee('href="/modul/sertifikat"', false);
     }
+
+    // ===== PBI 16: error handling & pesan validasi =====
+
+    public function test_kursus_belum_tayang_atau_tidak_ada_tidak_dapat_disimpan(): void
+    {
+        $pelajar = $this->learner();
+        $draft = $this->publishedCourse(['status' => 'draft']);
+
+        $this->actingAs($pelajar)->post('/bookmark', ['course_id' => $draft])
+            ->assertNotFound()->assertSee('Kursus tidak ditemukan atau belum tayang, sehingga tidak dapat disimpan ke bookmark.');
+        $this->actingAs($pelajar)->post('/bookmark', ['course_id' => 999999])->assertNotFound();
+        $this->actingAs($pelajar)->from('/katalog')->post('/bookmark', [])
+            ->assertSessionHasErrors(['course_id' => 'Kursus yang akan disimpan tidak terdeteksi.']);
+        $this->assertDatabaseCount('bookmarks', 0);
+    }
+
+    public function test_simpan_bookmark_dua_kali_tidak_error_dan_tidak_dobel(): void
+    {
+        $pelajar = $this->learner();
+        $courseId = $this->publishedCourse();
+
+        $this->actingAs($pelajar)->post('/bookmark', ['course_id' => $courseId])->assertRedirect();
+        $this->actingAs($pelajar)->post('/bookmark', ['course_id' => $courseId])
+            ->assertRedirect()->assertSessionHas('success', 'Kursus sudah ada di daftar bookmark Anda.');
+        $this->assertSame(1, DB::table('bookmarks')->where('user_id', $pelajar->id)->count());
+    }
+
+    public function test_validasi_folder_berbahasa_indonesia_dengan_isian_lama(): void
+    {
+        $pelajar = $this->learner();
+        $this->bookmarkFor($pelajar, $this->publishedCourse());
+        $this->actingAs($pelajar)->post('/bookmark/folder', ['nama' => 'Belajar']);
+
+        $this->actingAs($pelajar)->from('/bookmark')->post('/bookmark/folder', ['form_key' => 'folder-baru', 'nama' => ''])
+            ->assertSessionHasErrors(['nama' => 'Nama folder wajib diisi.']);
+        $this->actingAs($pelajar)->from('/bookmark')->post('/bookmark/folder', ['form_key' => 'folder-baru', 'nama' => 'Belajar'])
+            ->assertSessionHasErrors(['nama' => 'Folder dengan nama tersebut sudah ada. Gunakan nama lain.']);
+        $longName = str_repeat('f', 51);
+        $this->actingAs($pelajar)->from('/bookmark')->followingRedirects()
+            ->post('/bookmark/folder', ['form_key' => 'folder-baru', 'nama' => $longName])
+            ->assertOk()
+            ->assertSee('id="folder-baru-error"', false)
+            ->assertSee('Nama folder maksimal 50 karakter.')
+            ->assertSee('value="'.$longName.'"', false);
+        $this->assertSame(1, DB::table('bookmark_folders')->where('user_id', $pelajar->id)->count());
+    }
+
+    public function test_nama_folder_bentrok_bersamaan_tidak_menjadi_error_500(): void
+    {
+        $pelajar = $this->learner();
+        \Illuminate\Support\Facades\Exceptions::fake();
+        // Simulasi permintaan lain yang menyimpan nama sama tepat setelah validasi unique lolos.
+        \App\Models\BookmarkFolder::creating(function ($folder) {
+            DB::table('bookmark_folders')->insert([
+                'user_id' => $folder->user_id, 'nama' => $folder->nama, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        });
+
+        $this->actingAs($pelajar)->from('/bookmark')->post('/bookmark/folder', ['nama' => 'Kembar'])
+            ->assertRedirect('/bookmark')
+            ->assertSessionHasErrors(['nama' => 'Folder dengan nama tersebut sudah ada. Gunakan nama lain.']);
+        \Illuminate\Support\Facades\Exceptions::assertReported(\Illuminate\Database\UniqueConstraintViolationException::class);
+        $this->assertSame(1, DB::table('bookmark_folders')->where('user_id', $pelajar->id)->where('nama', 'Kembar')->count());
+    }
+
+    public function test_folder_dan_bookmark_tidak_ada_atau_milik_orang_lain(): void
+    {
+        $pelajar = $this->learner();
+        $lain = $this->learner();
+        $bookmarkId = $this->bookmarkFor($pelajar, $this->publishedCourse());
+        $folderLain = DB::table('bookmark_folders')->insertGetId(['user_id' => $lain->id, 'nama' => 'Milik Lain', 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->actingAs($pelajar)->put("/bookmark/folder/{$folderLain}", ['nama' => 'Ambil'])
+            ->assertForbidden()->assertSee('Anda hanya dapat menggunakan folder milik Anda.');
+        $this->actingAs($pelajar)->delete("/bookmark/folder/{$folderLain}")
+            ->assertForbidden()->assertSee('Anda hanya dapat menggunakan folder milik Anda.');
+        $this->actingAs($pelajar)->delete('/bookmark/folder/999999')
+            ->assertNotFound()->assertSee('Folder tidak ditemukan. Mungkin sudah dihapus sebelumnya.');
+        $this->actingAs($pelajar)->patch("/bookmark/{$bookmarkId}/folder", ['folder_id' => 999999])
+            ->assertNotFound()->assertSee('Folder tujuan tidak ditemukan. Mungkin folder sudah dihapus.');
+        $this->actingAs($pelajar)->patch("/bookmark/{$bookmarkId}/folder", ['folder_id' => $folderLain])->assertForbidden();
+        $this->actingAs($pelajar)->from('/bookmark')->patch("/bookmark/{$bookmarkId}/folder", ['folder_id' => 'abc'])
+            ->assertSessionHasErrors(['folder_id' => 'Folder tujuan tidak valid.']);
+        $this->actingAs($lain)->put("/bookmark/{$bookmarkId}/catatan", ['catatan' => 'x'])
+            ->assertForbidden()->assertSee('Anda hanya dapat mengubah bookmark milik Anda.');
+        $this->actingAs($pelajar)->delete('/bookmark/999999')
+            ->assertNotFound()->assertSee('Bookmark tidak ditemukan atau bukan milik Anda.');
+        $this->assertDatabaseHas('bookmark_folders', ['id' => $folderLain, 'nama' => 'Milik Lain']);
+        $this->assertDatabaseHas('bookmarks', ['id' => $bookmarkId, 'folder_id' => null]);
+    }
+
+    public function test_hapus_massal_tanpa_pilihan_dobel_dan_milik_orang_lain(): void
+    {
+        $pelajar = $this->learner();
+        $lain = $this->learner();
+        $milikSendiri = $this->bookmarkFor($pelajar, $this->publishedCourse(['title' => 'A']));
+        $milikLain = $this->bookmarkFor($lain, $this->publishedCourse(['title' => 'B']));
+
+        $this->actingAs($pelajar)->from('/bookmark')->delete('/bookmark', ['ids' => []])
+            ->assertSessionHasErrors(['ids' => 'Pilih minimal satu bookmark untuk dihapus.']);
+        $this->actingAs($pelajar)->from('/bookmark')->delete('/bookmark', ['ids' => [$milikSendiri, $milikSendiri]])
+            ->assertSessionHasErrors(['ids.0' => 'Bookmark yang sama terpilih lebih dari sekali.']);
+        $this->actingAs($pelajar)->delete('/bookmark', ['ids' => [$milikSendiri, $milikLain]])
+            ->assertForbidden()->assertSee('Anda hanya dapat menghapus bookmark milik Anda. Tidak ada bookmark yang dihapus.');
+        $this->assertDatabaseHas('bookmarks', ['id' => $milikSendiri]);
+        $this->assertDatabaseHas('bookmarks', ['id' => $milikLain]);
+    }
+
+    public function test_catatan_bookmark_terlalu_panjang_pesan_di_kartu_yang_sama(): void
+    {
+        $pelajar = $this->learner();
+        $bookmarkId = $this->bookmarkFor($pelajar, $this->publishedCourse(['title' => 'A']));
+        $bookmarkLain = $this->bookmarkFor($pelajar, $this->publishedCourse(['title' => 'B']));
+        $tooLong = str_repeat('c', 501);
+
+        $this->actingAs($pelajar)->from('/bookmark')->followingRedirects()
+            ->put("/bookmark/{$bookmarkId}/catatan", ['form_key' => 'catatan-'.$bookmarkId, 'catatan' => $tooLong])
+            ->assertOk()
+            ->assertSee('id="catatan-'.$bookmarkId.'-error"', false)
+            ->assertDontSee('id="catatan-'.$bookmarkLain.'-error"', false)
+            ->assertSee('Catatan bookmark maksimal 500 karakter.')
+            ->assertSee($tooLong);
+        $this->assertNull(DB::table('bookmarks')->where('id', $bookmarkId)->value('catatan'));
+    }
+
+    public function test_filter_bookmark_tidak_valid_dan_form_cegah_kirim_ganda(): void
+    {
+        $pelajar = $this->learner();
+        $this->bookmarkFor($pelajar, $this->publishedCourse());
+
+        $this->actingAs($pelajar)->from('/bookmark')->get('/bookmark?sort=acak')
+            ->assertRedirect('/bookmark')->assertSessionHasErrors(['sort' => 'Pilihan urutan bookmark tidak valid.']);
+        $this->actingAs($pelajar)->from('/bookmark')->get('/bookmark?q='.str_repeat('q', 101))
+            ->assertSessionHasErrors(['q' => 'Kata kunci pencarian maksimal 100 karakter.']);
+        $this->actingAs($pelajar)->get('/bookmark')
+            ->assertOk()
+            ->assertSee('data-submit-once', false)
+            ->assertSee('maxlength="50" required', false)
+            ->assertSee('maxlength="500"', false);
+    }
 }

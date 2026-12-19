@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
             'api.basic' => \App\Http\Middleware\AuthenticateApiBasic::class,
         ]);
+        // PBI 14, 15, 16 - FeatureApiErrors harus membungkus throttle agar 429 ikut berformat { message, errors }.
+        $middleware->prependToPriorityList(\Illuminate\Routing\Middleware\ThrottleRequests::class, \App\Http\Middleware\FeatureApiErrors::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

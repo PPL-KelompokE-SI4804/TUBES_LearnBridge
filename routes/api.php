@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\MaterialProgressController;
 use App\Http\Controllers\Api\V1\QuestionController;
 use App\Http\Controllers\Api\V1\QuizController;
 use App\Http\Controllers\Api\V1\ReportApiController;
+use App\Http\Middleware\FeatureApiErrors;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware('api.basic')->group(function () {
@@ -138,7 +139,8 @@ Route::prefix('v1')->middleware('api.basic')->group(function () {
 
 // PBI 14 - Sertifikat. Tidak ada update/delete: koreksi lewat pencabutan lalu penerbitan ulang.
 // PBI 15 - Catatan pribadi pada materi. PBI 16 - Bookmark kursus (tanpa update).
-Route::prefix('v1')->middleware('api.basic')->group(function () {
+// FeatureApiErrors dipasang paling luar agar 401/403/404/422/429 berformat { message, errors }.
+Route::prefix('v1')->middleware([FeatureApiErrors::class, 'api.basic'])->group(function () {
     Route::middleware('role:admin')->prefix('admin/certificates')->group(function () {
         Route::post('/', [CertificateApiController::class, 'store']);
         Route::get('/', [CertificateApiController::class, 'indexForAdmin']);
@@ -164,6 +166,7 @@ Route::prefix('v1')->middleware('api.basic')->group(function () {
 });
 
 // PBI 14 - Verifikasi keaslian sertifikat bersifat publik (tanpa api.basic), dibatasi laju permintaannya.
-Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
+Route::prefix('v1')->middleware([FeatureApiErrors::class, 'throttle:60,1'])->group(function () {
+    Route::get('/certificates/verify', [CertificateApiController::class, 'verifyWithoutCode']);
     Route::get('/certificates/verify/{verificationCode}', [CertificateApiController::class, 'verify']);
 });

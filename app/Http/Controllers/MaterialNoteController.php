@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\FeatureErrorPages;
 use App\Models\Material;
 use App\Models\MaterialNote;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -9,10 +10,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class MaterialNoteController extends Controller
 {
     // PBI 15 - Catatan belajar pribadi pelajar.
+    use FeatureErrorPages;
 
     private $filterOptions = null;
 
@@ -37,9 +40,10 @@ class MaterialNoteController extends Controller
             'pinned.required' => 'Status pin catatan wajib dikirim.',
             'pinned.boolean' => 'Status pin catatan tidak valid.',
         ]);
-        $note = MaterialNote::findOrFail($id);
+        $note = MaterialNote::find($id);
+        $this->failUnless($note, 404, 'Catatan yang akan di-pin tidak ditemukan. Mungkin catatan sudah dihapus.');
         // Hanya pemilik (user_id dari sesi login) yang dapat mengubah status pin.
-        abort_unless((int) $note->user_id === (int) auth()->id(), 403, 'Anda hanya dapat menyematkan catatan milik Anda.');
+        $this->failUnless((int) $note->user_id === (int) auth()->id(), 403, 'Anda hanya dapat menyematkan catatan milik Anda.');
         $pinned = (bool) $data['pinned'];
         // updated_at tidak diubah: pin bukan perubahan isi catatan.
         $note->timestamps = false;
@@ -52,13 +56,27 @@ class MaterialNoteController extends Controller
         // Ekspor memakai filter & pencarian yang sama dengan halaman Catatan Belajar,
         // dan hanya mencakup catatan milik pengguna yang login (lihat noteQuery).
         [$notes, , , , $search] = $this->filteredNotes($request);
+        // Kembali ke halaman Catatan Belajar dengan filter yang sama (bukan back(), agar tidak
+        // berputar ke URL ekspor bila halaman ekspor dibuka langsung).
+        $notesPage = '/catatan'.($request->getQueryString() ? '?'.$request->getQueryString() : '');
+        if ($notes->isEmpty()) {
+            $filtered = $request->filled('q') || $request->filled('kursus') || $request->filled('materi');
+            return redirect($notesPage)->withErrors(['ekspor' => $filtered
+                ? 'Tidak ada catatan yang cocok dengan pencarian atau filter untuk diekspor. Ubah filter lalu coba lagi.'
+                : 'Belum ada catatan untuk diekspor. Tulis catatan di halaman materi terlebih dahulu.']);
+        }
         $fileName = 'catatan-belajar-'.now()->format('Ymd-His');
         $owner = auth()->user()->name;
 
         if ($format === 'pdf') {
-            return Pdf::loadView('catatan.pdf', compact('notes', 'search', 'owner'))
-                ->setPaper('a4', 'portrait')
-                ->download($fileName.'.pdf');
+            try {
+                return Pdf::loadView('catatan.pdf', compact('notes', 'search', 'owner'))
+                    ->setPaper('a4', 'portrait')
+                    ->download($fileName.'.pdf');
+            } catch (Throwable $e) {
+                report($e);
+                return redirect($notesPage)->withErrors(['ekspor' => 'Ekspor PDF gagal dibuat karena kendala sistem. Silakan coba lagi atau gunakan ekspor TXT.']);
+            }
         }
 
         $lines = ['CATATAN BELAJAR - LearnBridge', 'Pemilik     : '.$owner, 'Diekspor    : '.now()->format('d M Y, H:i')];
@@ -94,8 +112,9 @@ class MaterialNoteController extends Controller
     {
         // material_id diambil dari materi yang sedang dibuka pada URL, bukan
         // dari isian manual pengguna.
-        $material = Material::findOrFail($materialId);
-        abort_unless($material->canBeViewedBy(auth()->user()), 403, 'Daftar program terlebih dahulu untuk membuat catatan.');
+        $material = Material::find($materialId);
+        $this->failUnless($material, 404, 'Materi tidak ditemukan. Catatan hanya dapat dibuat pada materi yang tersedia.');
+        $this->failUnless($material->canBeViewedBy(auth()->user()), 403, 'Daftar program terlebih dahulu untuk membuat catatan pada materi ini.');
         // Pesan validasi kustom agar tidak bergantung pada terjemahan bawaan framework.
         $data = $this->validateBody($request);
         MaterialNote::create(['user_id' => auth()->id(), 'material_id' => $material->id, 'body' => $data['body']]);
@@ -105,7 +124,7 @@ class MaterialNoteController extends Controller
     public function update(Request $request, int $id)
     {
         // Kepemilikan divalidasi dari user_id sesi login, bukan dari input.
-        $note = MaterialNote::where('id', $id)->where('user_id', auth()->id())->firstOrFail();
+        $note = $this->ownedNote($id);
         $data = $this->validateBody($request);
         $note->update(['body' => $data['body']]);
         return back()->with('success', 'Catatan berhasil diperbarui.');
@@ -113,9 +132,17 @@ class MaterialNoteController extends Controller
 
     public function destroy(int $id)
     {
-        $note = MaterialNote::where('id', $id)->where('user_id', auth()->id())->firstOrFail();
+        $note = $this->ownedNote($id);
         $note->delete();
         return back()->with('success', 'Catatan berhasil dihapus.');
+    }
+
+    // Catatan orang lain dijawab 404 yang sama dengan catatan yang tidak ada (keberadaannya tidak dibocorkan).
+    private function ownedNote(int $id): MaterialNote
+    {
+        $note = MaterialNote::where('id', $id)->where('user_id', auth()->id())->first();
+        $this->failUnless($note, 404, 'Catatan tidak ditemukan atau bukan milik Anda.');
+        return $note;
     }
 
     // Aturan isi catatan untuk tulis & ubah. Batasnya sama dengan penghitung karakter di form.

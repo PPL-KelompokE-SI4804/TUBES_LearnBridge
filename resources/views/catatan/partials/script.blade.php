@@ -56,7 +56,8 @@
                 window.localStorage.removeItem(probe);
                 return window.localStorage;
             } catch (error) {
-                return null; // Mode privat / storage diblokir: autosave dinonaktifkan tanpa error.
+                console.warn('Autosave draft catatan dinonaktifkan: localStorage tidak tersedia.', error);
+                return null; // Mode privat / storage diblokir: autosave dinonaktifkan.
             }
         })();
 
@@ -66,7 +67,7 @@
             const pending = window.sessionStorage.getItem(pendingKey);
             if (pending && storage && lastSaveSucceeded) storage.removeItem(pending);
             window.sessionStorage.removeItem(pendingKey);
-        } catch (error) { /* sessionStorage tidak tersedia */ }
+        } catch (error) { console.warn('sessionStorage tidak tersedia untuk draft catatan.', error); }
 
         const setDraftUi = (form, text) => {
             const status = form.querySelector('[data-draft-status]');
@@ -88,7 +89,7 @@
                 let timer = null;
 
                 let saved = null;
-                try { saved = JSON.parse(storage.getItem(key) || 'null'); } catch (error) { storage.removeItem(key); }
+                try { saved = JSON.parse(storage.getItem(key) || 'null'); } catch (error) { console.warn('Draft catatan rusak dan dibuang.', error); storage.removeItem(key); }
                 if (saved && typeof saved.body === 'string' && saved.body !== input.value) {
                     input.value = saved.body;
                     updateCount(input);
@@ -115,7 +116,7 @@
                 form.addEventListener('submit', () => {
                     clearTimeout(timer);
                     if (input.value.trim() !== '') storage.setItem(key, JSON.stringify({ body: input.value, savedAt: Date.now() }));
-                    try { window.sessionStorage.setItem(pendingKey, key); } catch (error) { /* abaikan */ }
+                    try { window.sessionStorage.setItem(pendingKey, key); } catch (error) { console.warn('sessionStorage tidak tersedia untuk draft catatan.', error); }
                 });
 
                 form.querySelector('[data-draft-discard]')?.addEventListener('click', () => {
@@ -138,7 +139,7 @@
                                 updateCount(input);
                                 setDraftUi(form, 'Draft dipulihkan');
                             }
-                        } catch (error) { /* abaikan */ }
+                        } catch (error) { console.warn('sessionStorage tidak tersedia untuk draft catatan.', error); }
                     });
                 });
             });

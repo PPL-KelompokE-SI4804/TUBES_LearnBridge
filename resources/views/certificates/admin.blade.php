@@ -36,7 +36,7 @@
             <p><strong>Belum ada pendaftaran yang memenuhi syarat kelulusan.</strong>Pendaftaran akan muncul di sini setelah pelajar menuntaskan programnya.</p>
         </div>
         @else
-        <form class="auth-form cert-form" method="post" action="/admin/sertifikat">
+        <form class="auth-form cert-form" method="post" action="/admin/sertifikat" data-submit-once>
             @csrf
             <label for="enrollment_id">Pendaftaran memenuhi syarat ({{ $qualified->count() }})</label>
             <div class="cert-issue-row">
@@ -54,6 +54,7 @@
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             </div>
+            @error('enrollment_id')<p class="cert-field-error" role="alert" style="margin:8px 0 0;color:#c2413a;font-weight:600">{{ $message }}</p>@enderror
             <p class="cert-field-note">Kode sertifikat (format LB-{{ now()->format('Y') }}-XXXXX) dan QR Code verifikasi dibuat otomatis saat sertifikat diterbitkan.</p>
         </form>
         @endif
@@ -142,13 +143,18 @@
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     PDF
                 </a>
-                <details class="cert-revoke">
+                @php($revokeFailed = (string) old('certificate_id') === (string) $certificate->id)
+                <details class="cert-revoke" @if($revokeFailed && $errors->has('reason')) open @endif>
                     <summary class="cert-btn is-danger">Cabut Sertifikat</summary>
-                    <form class="cert-revoke-panel auth-form cert-form" method="post" action="/admin/sertifikat/{{ $certificate->id }}/cabut" onsubmit="return confirm(@js('Cabut sertifikat '.$certificate->verification_code.' milik '.$certificate->learner_name.'? Tindakan ini tidak dapat dibatalkan.'))">
+                    <form class="cert-revoke-panel auth-form cert-form" method="post" action="/admin/sertifikat/{{ $certificate->id }}/cabut" onsubmit="return confirm(@js('Cabut sertifikat '.$certificate->verification_code.' milik '.$certificate->learner_name.'? Tindakan ini tidak dapat dibatalkan.'))" data-submit-once>
                         @csrf
+                        <input type="hidden" name="certificate_id" value="{{ $certificate->id }}">
                         <p>Sertifikat <strong>{{ $certificate->verification_code }}</strong> akan berstatus Dicabut dan tidak lagi valid. Data sertifikat tetap tersimpan.</p>
                         <label for="reason-{{ $certificate->id }}">Alasan pencabutan (wajib)</label>
-                        <textarea id="reason-{{ $certificate->id }}" name="reason" rows="3" maxlength="2000" required placeholder="Tuliskan alasan pencabutan..."></textarea>
+                        <textarea id="reason-{{ $certificate->id }}" name="reason" rows="3" maxlength="2000" required placeholder="Tuliskan alasan pencabutan..." @if($revokeFailed && $errors->has('reason')) aria-invalid="true" aria-describedby="reason-error-{{ $certificate->id }}" @endif>{{ $revokeFailed ? old('reason') : '' }}</textarea>
+                        @if($revokeFailed)
+                        @error('reason')<p id="reason-error-{{ $certificate->id }}" role="alert" style="margin:0;color:#c2413a;font-weight:600">{{ $message }}</p>@enderror
+                        @endif
                         <button class="cert-danger-submit" type="submit">Konfirmasi Pencabutan</button>
                     </form>
                 </details>
@@ -161,4 +167,5 @@
     {{ $certificates->links('certificates.partials.pagination') }}
     @endif
 </section>
+@include('partials.submit-once')
 @endsection

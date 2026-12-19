@@ -26,6 +26,8 @@ Route::middleware('guest')->group(function () {
 });
 
 // PBI 14 - Verifikasi publik sertifikat, dapat diakses tanpa login.
+// Form verifikasi tanpa JavaScript (?code=...), termasuk pesan khusus untuk kode kosong/salah format.
+Route::get('/certificates/verify', [CertificateController::class, 'verifyForm']);
 Route::get('/certificates/verify/{code}', [CertificateController::class, 'verify']);
 Route::get('/sertifikat/verifikasi/{code}', [CertificateController::class, 'verify'])->name('certificate.verify');
 Route::get('/profil/publik/{id}', [PortalController::class, 'publicProfile']);
