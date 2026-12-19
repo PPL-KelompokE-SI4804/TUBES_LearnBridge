@@ -692,8 +692,12 @@ class CertificateTest extends TestCase
             throw new \RuntimeException('Simulasi kegagalan penyimpanan sertifikat.');
         });
 
-        $this->actingAs($this->admin())->post('/admin/sertifikat', ['enrollment_id' => $enrollmentId])
-            ->assertStatus(500);
+        // Kegagalan sistem tidak lagi berupa error 500: admin kembali ke form dengan pesan yang jelas.
+        \Illuminate\Support\Facades\Exceptions::fake();
+        $this->actingAs($this->admin())->from('/admin/sertifikat')->post('/admin/sertifikat', ['enrollment_id' => $enrollmentId])
+            ->assertRedirect('/admin/sertifikat')
+            ->assertSessionHasErrors(['enrollment_id' => 'Sertifikat gagal diterbitkan karena kendala sistem (pembuatan QR Code atau penyimpanan data). Tidak ada sertifikat yang dibuat. Silakan coba lagi.']);
+        \Illuminate\Support\Facades\Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'Simulasi kegagalan penyimpanan sertifikat.');
 
         $this->assertNotNull($qrPathDuringFailure, 'Penerbitan harus sempat membuat QR sebelum gagal.');
         Storage::disk('public')->assertMissing($qrPathDuringFailure);
@@ -747,5 +751,142 @@ class CertificateTest extends TestCase
         $this->assertSame(1, DB::table('certificates')->where('user_id', $learner->id)->count());
         // Penerbitan yang ditolak tidak meninggalkan berkas QR tambahan.
         $this->assertCount(1, Storage::disk('public')->files('certificates'));
+    }
+
+    // ===== PBI 14: error handling & pesan validasi =====
+
+    public function test_pdf_gagal_dibuat_kembali_dengan_pesan_tanpa_error_500(): void
+    {
+        $owner = User::factory()->create(['role' => 'pelajar']);
+        $certificateId = $this->issueCertificate($owner, 'course', 999, 'LB-TEST-ERR01');
+        \Illuminate\Support\Facades\Exceptions::fake();
+        \Barryvdh\DomPDF\Facade\Pdf::shouldReceive('loadView')->andThrow(new \RuntimeException('dompdf gagal'));
+
+        $this->actingAs($owner)->get("/sertifikat/{$certificateId}/pdf")
+            ->assertRedirect('/sertifikat-saya')
+            ->assertSessionHasErrors(['sertifikat' => 'Sertifikat PDF LB-TEST-ERR01 gagal dibuat. Silakan coba lagi beberapa saat lagi atau gunakan menu Cetak.']);
+        \Illuminate\Support\Facades\Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'dompdf gagal');
+        $this->actingAs($owner)->followingRedirects()->get("/sertifikat/{$certificateId}/pdf")
+            ->assertOk()->assertSee('Sertifikat PDF LB-TEST-ERR01 gagal dibuat.');
+    }
+
+    public function test_cetak_sertifikat_gagal_membuat_qr_kembali_dengan_pesan(): void
+    {
+        $owner = User::factory()->create(['role' => 'pelajar']);
+        // Berkas QR belum ada di disk, sehingga halaman cetak mencoba membuatnya ulang.
+        $certificateId = $this->issueCertificate($owner, 'course', 999, 'LB-TEST-ERR02');
+        \Illuminate\Support\Facades\Exceptions::fake();
+        $this->partialMock(\App\Services\CertificateService::class, fn ($mock) => $mock
+            ->shouldReceive('storeQr')->andThrow(new \RuntimeException('disk penuh')));
+
+        $this->actingAs($owner)->get("/sertifikat/{$certificateId}/cetak")
+            ->assertRedirect('/sertifikat-saya')
+            ->assertSessionHasErrors(['sertifikat' => 'Halaman cetak sertifikat LB-TEST-ERR02 gagal disiapkan karena QR Code tidak dapat dibuat. Silakan coba lagi.']);
+        \Illuminate\Support\Facades\Exceptions::assertReported(\RuntimeException::class);
+    }
+
+    public function test_qr_yang_gagal_ditulis_ke_disk_tidak_diam_diam_dan_penerbitan_dibatalkan(): void
+    {
+        [, $enrollmentId] = $this->qualifiedLearner();
+        $disk = \Mockery::mock(Storage::disk('public'))->makePartial();
+        $disk->shouldReceive('put')->andReturn(false);
+        Storage::set('public', $disk);
+        \Illuminate\Support\Facades\Exceptions::fake();
+
+        $this->actingAs($this->admin())->from('/admin/sertifikat')->post('/admin/sertifikat', ['enrollment_id' => $enrollmentId])
+            ->assertRedirect('/admin/sertifikat')
+            ->assertSessionHasErrors('enrollment_id');
+        \Illuminate\Support\Facades\Exceptions::assertReported(fn (\RuntimeException $e) => str_contains($e->getMessage(), 'gagal disimpan'));
+        $this->assertDatabaseCount('certificates', 0);
+    }
+
+    public function test_pesan_validasi_penerbitan_tampil_di_bawah_field(): void
+    {
+        [, $enrollmentId] = $this->qualifiedLearner();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->from('/admin/sertifikat')->post('/admin/sertifikat', [])
+            ->assertRedirect('/admin/sertifikat')
+            ->assertSessionHasErrors(['enrollment_id' => 'Pilih pendaftaran yang akan diterbitkan sertifikatnya.']);
+        $this->actingAs($admin)->from('/admin/sertifikat')->post('/admin/sertifikat', ['enrollment_id' => 'abc'])
+            ->assertSessionHasErrors(['enrollment_id' => 'Pendaftaran yang dipilih tidak valid.']);
+        $this->actingAs($admin)->from('/admin/sertifikat')->post('/admin/sertifikat', ['enrollment_id' => 999999])
+            ->assertSessionHasErrors(['enrollment_id' => 'Pendaftaran tidak ditemukan atau tidak aktif.']);
+
+        $this->actingAs($admin)->from('/admin/sertifikat')->followingRedirects()->post('/admin/sertifikat', ['enrollment_id' => 999999])
+            ->assertOk()
+            ->assertSee('class="cert-field-error"', false)
+            ->assertSee('Pendaftaran tidak ditemukan atau tidak aktif.')
+            ->assertSee('data-submit-once', false)
+            ->assertSee('name="enrollment_id" required', false);
+        $this->assertNotNull($enrollmentId);
+    }
+
+    public function test_pencabutan_sertifikat_tidak_ada_dan_alasan_tidak_valid(): void
+    {
+        $owner = User::factory()->create(['role' => 'pelajar']);
+        $certificateId = $this->issueCertificate($owner, 'course', 999, 'LB-TEST-ERR03');
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post('/admin/sertifikat/999999/cabut', ['reason' => 'Uji'])
+            ->assertNotFound()
+            ->assertSee('Sertifikat yang akan dicabut tidak ditemukan.');
+
+        $this->actingAs($admin)->from('/admin/sertifikat')->post("/admin/sertifikat/{$certificateId}/cabut", ['certificate_id' => $certificateId])
+            ->assertSessionHasErrors(['reason' => 'Alasan pencabutan wajib diisi.']);
+
+        // Isian terakhir dipertahankan dan pesan tampil di bawah textarea sertifikat yang sama.
+        $tooLong = str_repeat('a', 2001);
+        $this->actingAs($admin)->from('/admin/sertifikat')
+            ->post("/admin/sertifikat/{$certificateId}/cabut", ['certificate_id' => $certificateId, 'reason' => $tooLong])
+            ->assertRedirect('/admin/sertifikat')
+            ->assertSessionHasErrors(['reason' => 'Alasan pencabutan maksimal 2000 karakter.']);
+        $this->actingAs($admin)->from('/admin/sertifikat')->followingRedirects()
+            ->post("/admin/sertifikat/{$certificateId}/cabut", ['certificate_id' => $certificateId, 'reason' => $tooLong])
+            ->assertOk()
+            ->assertSee('id="reason-error-'.$certificateId.'"', false)
+            ->assertSee('Alasan pencabutan maksimal 2000 karakter.')
+            ->assertSee($tooLong);
+        $this->assertNull(DB::table('certificates')->where('id', $certificateId)->value('revoked_at'));
+    }
+
+    public function test_unduh_dan_cetak_sertifikat_tidak_ada_atau_milik_orang_lain(): void
+    {
+        $owner = User::factory()->create(['role' => 'pelajar']);
+        $other = User::factory()->create(['role' => 'pelajar']);
+        $certificateId = $this->issueCertificate($owner, 'course', 999, 'LB-TEST-ERR04');
+
+        $this->actingAs($owner)->get('/sertifikat/999999/pdf')->assertNotFound()->assertSee('Sertifikat tidak ditemukan.');
+        $this->actingAs($owner)->get('/sertifikat/999999/cetak')->assertNotFound()->assertSee('Sertifikat tidak ditemukan.');
+        $this->actingAs($other)->get("/sertifikat/{$certificateId}/pdf")
+            ->assertForbidden()->assertSee('Anda hanya dapat mengunduh sertifikat milik Anda.');
+        $this->actingAs($other)->get("/sertifikat/{$certificateId}/cetak")
+            ->assertForbidden()->assertSee('Anda hanya dapat mencetak sertifikat milik Anda.');
+        $this->actingAs($other)->getJson('/sertifikat/999999/pdf')
+            ->assertNotFound()->assertExactJson(['message' => 'Sertifikat tidak ditemukan.', 'errors' => []]);
+    }
+
+    public function test_verifikasi_kode_kosong_dan_salah_format_mendapat_pesan_khusus(): void
+    {
+        $this->get('/certificates/verify')->assertOk()->assertSee('Masukkan kode sertifikat')->assertDontSee('tidak ditemukan');
+        $this->get('/certificates/verify?code=')->assertStatus(422)->assertSee('Kode sertifikat wajib diisi.');
+        $this->get('/certificates/verify?code='.urlencode('   '))->assertStatus(422)->assertSee('Kode sertifikat wajib diisi.');
+        $this->get('/certificates/verify?code='.urlencode('LB 2026'))->assertStatus(422)->assertSee('Format kode sertifikat tidak valid.');
+        $this->get('/certificates/verify/'.rawurlencode('LB-<b>'))->assertStatus(422)
+            ->assertSee('Format kode sertifikat tidak valid.')->assertDontSee('LB-<b>', false);
+        $this->get('/certificates/verify/'.str_repeat('A', 65))->assertStatus(422)->assertSee('Kode sertifikat maksimal 64 karakter.');
+
+        // Kode yang formatnya benar diteruskan ke halaman hasil, spasi di tepi diabaikan.
+        $this->get('/certificates/verify?code='.urlencode(' LB-2026-ABCDE '))->assertRedirect('/certificates/verify/LB-2026-ABCDE');
+        $this->get('/certificates/verify/LB-2026-ABCDE')->assertOk()->assertSee('tidak ditemukan');
+        $this->get('/certificates/verify')->assertSee('maxlength="64"', false)->assertSee('action="/certificates/verify"', false);
+    }
+
+    public function test_visibilitas_sertifikat_tidak_valid_mendapat_pesan_indonesia(): void
+    {
+        $learner = User::factory()->create(['role' => 'pelajar']);
+        $this->actingAs($learner)->from('/sertifikat-saya')->post('/sertifikat-saya/visibilitas', ['certificates_public' => 'mungkin'])
+            ->assertRedirect('/sertifikat-saya')
+            ->assertSessionHasErrors(['certificates_public' => 'Pilihan tampilan sertifikat di profil publik tidak valid.']);
     }
 }

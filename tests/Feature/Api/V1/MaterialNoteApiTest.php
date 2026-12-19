@@ -117,4 +117,28 @@ class MaterialNoteApiTest extends TestCase
         $this->withHeaders($this->basicAuth($admin))->postJson("/api/v1/materials/{$materialId}/notes", ['body' => 'x'])->assertForbidden();
         $this->assertDatabaseCount('material_notes', 0);
     }
+
+    // ===== PBI 15: format error API v1 { message, errors } =====
+
+    public function test_error_api_catatan_berformat_message_dan_errors(): void
+    {
+        [$learner, $materialId] = $this->context();
+        $outsider = User::factory()->create(['role' => 'pelajar']);
+
+        $this->withHeaders($this->basicAuth($learner))->postJson('/api/v1/materials/999999/notes', ['body' => 'Isi'])
+            ->assertNotFound()->assertExactJson(['message' => 'Materi tidak ditemukan.', 'errors' => []]);
+        $this->withHeaders($this->basicAuth($outsider))->postJson("/api/v1/materials/{$materialId}/notes", ['body' => 'Isi'])
+            ->assertForbidden()->assertExactJson(['message' => 'Daftar program terlebih dahulu untuk membuat catatan pada materi ini.', 'errors' => []]);
+        $this->withHeaders($this->basicAuth($learner))->getJson('/api/v1/users/me/material-notes/999999')
+            ->assertNotFound()->assertExactJson(['message' => 'Catatan tidak ditemukan.', 'errors' => []]);
+        $this->withHeaders($this->basicAuth($learner))->postJson("/api/v1/materials/{$materialId}/notes", ['body' => str_repeat('a', 5001)])
+            ->assertUnprocessable()
+            ->assertExactJson(['message' => 'Isi catatan maksimal 5000 karakter.', 'errors' => ['body' => ['Isi catatan maksimal 5000 karakter.']]]);
+        $this->withHeaders($this->basicAuth($learner))->postJson("/api/v1/materials/{$materialId}/notes", [])
+            ->assertUnprocessable()->assertJsonPath('message', 'Isi catatan wajib diisi.');
+        $this->withHeaders(['Authorization' => 'Basic '.base64_encode($learner->email.':salah'), 'Accept' => 'application/json'])
+            ->getJson('/api/v1/users/me/material-notes')
+            ->assertUnauthorized()->assertExactJson(['message' => 'Kredensial API tidak valid.', 'errors' => []]);
+        $this->assertDatabaseCount('material_notes', 0);
+    }
 }

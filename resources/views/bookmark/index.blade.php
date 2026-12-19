@@ -40,18 +40,23 @@
 
         <div style="border-top:1px solid #e3eaf0;padding-top:16px">
             <h3 style="margin:0 0 12px">Kelola folder</h3>
-            <form method="post" action="/bookmark/folder" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-                @csrf <input name="nama" maxlength="50" required placeholder="Nama folder baru" aria-label="Nama folder baru">
+            <form method="post" action="/bookmark/folder" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px" data-submit-once>
+                @csrf <input type="hidden" name="form_key" value="folder-baru">
+                <input name="nama" maxlength="50" required placeholder="Nama folder baru" aria-label="Nama folder baru" value="{{ old('form_key') === 'folder-baru' ? old('nama') : '' }}" @if(old('form_key') === 'folder-baru' && $errors->has('nama')) aria-invalid="true" aria-describedby="folder-baru-error" @endif>
                 <button class="cert-btn is-primary" type="submit">Buat Folder</button>
+                @if(old('form_key') === 'folder-baru')@error('nama')<p id="folder-baru-error" role="alert" style="flex-basis:100%;margin:4px 0 0;color:#c2413a;font-weight:600">{{ $message }}</p>@enderror @endif
             </form>
             @foreach($folders as $folder)
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0">
                 <strong>{{ $folder->nama }}</strong>
-                <form method="post" action="/bookmark/folder/{{ $folder->id }}" style="display:flex;gap:6px;flex-wrap:wrap">
-                    @csrf @method('PUT') <input name="nama" maxlength="50" required value="{{ $folder->nama }}" aria-label="Nama baru folder {{ $folder->nama }}">
+                @php($folderKey = 'folder-'.$folder->id)
+                <form method="post" action="/bookmark/folder/{{ $folder->id }}" style="display:flex;gap:6px;flex-wrap:wrap" data-submit-once>
+                    @csrf @method('PUT') <input type="hidden" name="form_key" value="{{ $folderKey }}">
+                    <input name="nama" maxlength="50" required value="{{ old('form_key') === $folderKey ? old('nama') : $folder->nama }}" aria-label="Nama baru folder {{ $folder->nama }}" @if(old('form_key') === $folderKey && $errors->has('nama')) aria-invalid="true" aria-describedby="{{ $folderKey }}-error" @endif>
                     <button class="cert-btn" type="submit">Ganti Nama</button>
+                    @if(old('form_key') === $folderKey)@error('nama')<p id="{{ $folderKey }}-error" role="alert" style="flex-basis:100%;margin:4px 0 0;color:#c2413a;font-weight:600">{{ $message }}</p>@enderror @endif
                 </form>
-                <form method="post" action="/bookmark/folder/{{ $folder->id }}" onsubmit="return confirm('Hapus folder ini? Bookmark tetap tersimpan tanpa folder.')">
+                <form method="post" action="/bookmark/folder/{{ $folder->id }}" onsubmit="return confirm('Hapus folder ini? Bookmark tetap tersimpan tanpa folder.')" data-submit-once>
                     @csrf @method('DELETE') <button class="cert-btn is-danger" type="submit">Hapus Folder</button>
                 </form>
             </div>
@@ -73,7 +78,7 @@
     @else
     <p style="padding:0 20px">Menampilkan {{ $bookmarks->firstItem() }}-{{ $bookmarks->lastItem() }} dari {{ $bookmarks->total() }} kursus</p>
     {{-- Hapus massal: checkbox di kartu terhubung ke form ini lewat atribut form, karena kartu sudah berisi form lain. --}}
-    <form id="bm-bulk-form" method="post" action="/bookmark" data-bm-bulk
+    <form id="bm-bulk-form" method="post" action="/bookmark" data-bm-bulk data-submit-once
         style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:0 20px 16px;padding:12px 16px;border:1px solid #e3eaf0;border-radius:12px;background:#fbfdff">
         @csrf @method('DELETE')
         <label style="display:flex;gap:8px;align-items:center;margin:0;cursor:pointer">
@@ -106,15 +111,19 @@
                         <select name="folder_id" onchange="this.form.submit()"><option value="">Tanpa Folder</option>@foreach($folders as $folder)<option value="{{ $folder->id }}" @selected((int) $row->folder_id === $folder->id)>{{ $folder->nama }}</option>@endforeach</select>
                     </label>
                 </form>
-                <form method="post" action="/bookmark/{{ $row->bookmark_id }}/catatan" style="display:grid;gap:8px;margin-top:12px">
-                    @csrf @method('PUT') <label>Catatan pribadi
-                        <textarea name="catatan" maxlength="500" rows="3" placeholder="Tulis catatan singkat (maksimal 500 karakter)">{{ $row->catatan }}</textarea>
-                    </label><button class="cert-btn" type="submit">Simpan Catatan</button>
+                @php($noteKey = 'catatan-'.$row->bookmark_id)
+                <form method="post" action="/bookmark/{{ $row->bookmark_id }}/catatan" style="display:grid;gap:8px;margin-top:12px" data-submit-once>
+                    @csrf @method('PUT') <input type="hidden" name="form_key" value="{{ $noteKey }}">
+                    <label>Catatan pribadi
+                        <textarea name="catatan" maxlength="500" rows="3" placeholder="Tulis catatan singkat (maksimal 500 karakter)" @if(old('form_key') === $noteKey && $errors->has('catatan')) aria-invalid="true" aria-describedby="{{ $noteKey }}-error" @endif>{{ old('form_key') === $noteKey ? old('catatan') : $row->catatan }}</textarea>
+                    </label>
+                    @if(old('form_key') === $noteKey)@error('catatan')<p id="{{ $noteKey }}-error" role="alert" style="flex-basis:100%;margin:4px 0 0;color:#c2413a;font-weight:600">{{ $message }}</p>@enderror @endif
+                    <button class="cert-btn" type="submit">Simpan Catatan</button>
                 </form>
             </div>
             <div class="bm-card-foot">
                 <a class="cert-btn is-primary" href="/kursus/{{ $row->course_id }}">Lihat Detail →</a>
-                <form method="post" action="/bookmark/{{ $row->bookmark_id }}">@csrf @method('DELETE')<button class="cert-btn is-danger" type="submit">Hapus Bookmark</button></form>
+                <form method="post" action="/bookmark/{{ $row->bookmark_id }}" data-submit-once>@csrf @method('DELETE')<button class="cert-btn is-danger" type="submit">Hapus Bookmark</button></form>
             </div>
         </article>
         @endforeach
@@ -148,4 +157,5 @@
     </script>
     @endif
 </section>
+@include('partials.submit-once')
 @endsection

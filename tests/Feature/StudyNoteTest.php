@@ -506,4 +506,120 @@ class StudyNoteTest extends TestCase
             ->post("/materi/{$materialId}/catatan", ['body' => str_repeat('a', $max)])
             ->assertSessionHasNoErrors();
     }
+
+    // ===== PBI 15: error handling & pesan validasi =====
+
+    public function test_ekspor_tanpa_catatan_kembali_dengan_pesan_khusus(): void
+    {
+        [$pelajar] = $this->learningContext();
+
+        foreach (['txt', 'pdf'] as $format) {
+            $this->actingAs($pelajar)->get("/catatan/ekspor/{$format}")
+                ->assertRedirect('/catatan')
+                ->assertSessionHasErrors(['ekspor' => 'Belum ada catatan untuk diekspor. Tulis catatan di halaman materi terlebih dahulu.']);
+        }
+        $this->actingAs($pelajar)->followingRedirects()->get('/catatan/ekspor/txt')
+            ->assertOk()->assertSee('Belum ada catatan untuk diekspor.');
+    }
+
+    public function test_ekspor_dengan_filter_tanpa_hasil_mendapat_pesan_filter(): void
+    {
+        [$pelajar, $materialId] = $this->learningContext();
+        $this->actingAs($pelajar)->post("/materi/{$materialId}/catatan", ['body' => 'Catatan tentang turunan']);
+
+        $this->actingAs($pelajar)->get('/catatan/ekspor/txt?q=tidakada')
+            ->assertRedirect('/catatan?q=tidakada')
+            ->assertSessionHasErrors(['ekspor' => 'Tidak ada catatan yang cocok dengan pencarian atau filter untuk diekspor. Ubah filter lalu coba lagi.']);
+    }
+
+    public function test_ekspor_pdf_gagal_dibuat_kembali_dengan_pesan_dan_dicatat(): void
+    {
+        [$pelajar, $materialId] = $this->learningContext();
+        $this->actingAs($pelajar)->post("/materi/{$materialId}/catatan", ['body' => 'Catatan untuk PDF']);
+        \Illuminate\Support\Facades\Exceptions::fake();
+        \Barryvdh\DomPDF\Facade\Pdf::shouldReceive('loadView')->andThrow(new \RuntimeException('dompdf gagal'));
+
+        $this->actingAs($pelajar)->get('/catatan/ekspor/pdf')
+            ->assertRedirect('/catatan')
+            ->assertSessionHasErrors(['ekspor' => 'Ekspor PDF gagal dibuat karena kendala sistem. Silakan coba lagi atau gunakan ekspor TXT.']);
+        \Illuminate\Support\Facades\Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'dompdf gagal');
+        // Ekspor TXT tetap berjalan.
+        $this->actingAs($pelajar)->get('/catatan/ekspor/txt')->assertOk();
+    }
+
+    public function test_materi_tidak_ada_atau_belum_terdaftar_mendapat_pesan_jelas(): void
+    {
+        [, $materialId] = $this->learningContext();
+        $bukanPeserta = User::factory()->create(['role' => 'pelajar']);
+
+        $this->actingAs($bukanPeserta)->post('/materi/999999/catatan', ['body' => 'Isi'])
+            ->assertNotFound()->assertSee('Materi tidak ditemukan. Catatan hanya dapat dibuat pada materi yang tersedia.');
+        $this->actingAs($bukanPeserta)->post("/materi/{$materialId}/catatan", ['body' => 'Isi'])
+            ->assertForbidden()->assertSee('Daftar program terlebih dahulu untuk membuat catatan pada materi ini.');
+        $this->assertDatabaseCount('material_notes', 0);
+    }
+
+    public function test_catatan_tidak_ada_atau_milik_orang_lain_dijawab_404_dengan_pesan(): void
+    {
+        [$pelajar, $materialId, $courseId] = $this->learningContext();
+        $this->actingAs($pelajar)->post("/materi/{$materialId}/catatan", ['body' => 'Milik pelajar pertama']);
+        $noteId = (int) DB::table('material_notes')->value('id');
+        $lain = User::factory()->create(['role' => 'pelajar']);
+        DB::table('enrollments')->insert([
+            'user_id' => $lain->id, 'program_type' => 'course', 'program_id' => $courseId,
+            'status' => 'active', 'enrolled_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->actingAs($lain)->put("/catatan/{$noteId}", ['body' => 'Ubah'])
+            ->assertNotFound()->assertSee('Catatan tidak ditemukan atau bukan milik Anda.');
+        $this->actingAs($lain)->delete("/catatan/{$noteId}")
+            ->assertNotFound()->assertSee('Catatan tidak ditemukan atau bukan milik Anda.');
+        $this->actingAs($lain)->patch("/catatan/{$noteId}/pin", ['pinned' => 1])
+            ->assertForbidden()->assertSee('Anda hanya dapat menyematkan catatan milik Anda.');
+        $this->actingAs($pelajar)->patch('/catatan/999999/pin', ['pinned' => 1])
+            ->assertNotFound()->assertSee('Catatan yang akan di-pin tidak ditemukan.');
+        $this->actingAs($pelajar)->from('/catatan')->patch("/catatan/{$noteId}/pin", [])
+            ->assertSessionHasErrors(['pinned' => 'Status pin catatan wajib dikirim.']);
+        $this->assertDatabaseHas('material_notes', ['id' => $noteId, 'body' => 'Milik pelajar pertama']);
+    }
+
+    public function test_edit_gagal_validasi_mempertahankan_isian_dan_pesan_di_form_yang_sama(): void
+    {
+        [$pelajar, $materialId] = $this->learningContext();
+        $this->actingAs($pelajar)->post("/materi/{$materialId}/catatan", ['body' => 'Isi awal catatan']);
+        $noteId = (int) DB::table('material_notes')->value('id');
+        $tooLong = str_repeat('b', 5001);
+
+        $this->actingAs($pelajar)->from("/materi/{$materialId}")
+            ->put("/catatan/{$noteId}", ['form_key' => 'n'.$noteId, 'body' => $tooLong])
+            ->assertRedirect("/materi/{$materialId}")
+            ->assertSessionHasErrors(['body' => 'Isi catatan maksimal 5000 karakter.']);
+
+        $page = $this->actingAs($pelajar)->from("/materi/{$materialId}")->followingRedirects()
+            ->put("/catatan/{$noteId}", ['form_key' => 'n'.$noteId, 'body' => $tooLong])
+            ->assertOk()
+            ->assertSee('id="note-edit-'.$noteId.'-error"', false)
+            ->assertSee('Isi catatan maksimal 5000 karakter.')
+            ->assertSee($tooLong)
+            ->assertDontSee('id="note-new-error"', false);
+        $this->assertSame(1, substr_count($page->getContent(), $tooLong), 'Isian lama hanya muncul di form edit yang dikirim, bukan di form catatan baru.');
+        $this->assertDatabaseHas('material_notes', ['id' => $noteId, 'body' => 'Isi awal catatan']);
+
+        // Form tulis: isi kosong ditolak dan pesannya tampil di bawah form tulis.
+        $this->actingAs($pelajar)->from("/materi/{$materialId}")->followingRedirects()
+            ->post("/materi/{$materialId}/catatan", ['form_key' => 'baru', 'body' => ''])
+            ->assertOk()
+            ->assertSee('id="note-new-error"', false)
+            ->assertSee('Isi catatan wajib diisi.');
+    }
+
+    public function test_form_catatan_punya_validasi_browser_dan_cegah_kirim_ganda(): void
+    {
+        [$pelajar, $materialId] = $this->learningContext();
+        $this->actingAs($pelajar)->get("/materi/{$materialId}")
+            ->assertOk()
+            ->assertSee('maxlength="5000" required', false)
+            ->assertSee('name="form_key" value="baru"', false)
+            ->assertSee('data-submit-once', false);
+    }
 }

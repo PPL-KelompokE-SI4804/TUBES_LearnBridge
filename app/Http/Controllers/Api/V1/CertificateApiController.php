@@ -9,6 +9,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 // PBI 14 - API penerbitan, daftar, pencabutan, dan verifikasi sertifikat.
 // Tidak ada update/delete: koreksi dilakukan lewat pencabutan lalu penerbitan ulang.
@@ -30,7 +32,18 @@ class CertificateApiController extends Controller
         }
 
         // Syarat kelulusan & pencegahan sertifikat ganda divalidasi ulang di service (422 bila gagal).
-        $certificate = $this->certificates->issue((int) $data['enrollment_id'], $request->user()->id);
+        try {
+            $certificate = $this->certificates->issue((int) $data['enrollment_id'], $request->user()->id);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            // Gagal membuat QR / menyimpan berkas / menulis database: transaksi sudah dibatalkan.
+            report($e);
+            return response()->json([
+                'message' => 'Sertifikat gagal diterbitkan karena kendala sistem. Tidak ada sertifikat yang dibuat. Silakan coba lagi.',
+                'errors' => (object) [],
+            ], 503);
+        }
 
         return response()->json([
             'message' => 'Sertifikat berhasil diterbitkan.',
@@ -102,9 +115,18 @@ class CertificateApiController extends Controller
         ]);
     }
 
+    // GET /certificates/verify (tanpa kode)
+    public function verifyWithoutCode(): JsonResponse
+    {
+        return $this->invalidCode('');
+    }
+
     // GET /certificates/verify/{verificationCode} (publik, tanpa autentikasi)
     public function verify(string $verificationCode): JsonResponse
     {
+        if (Certificate::codeFormatIssue($verificationCode) !== null) {
+            return $this->invalidCode($verificationCode);
+        }
         $certificate = $this->certificates->detailQuery()
             ->where('certificates.verification_code', $verificationCode)
             ->first();
@@ -132,6 +154,12 @@ class CertificateApiController extends Controller
                 'revocation_reason' => $revoked ? $certificate->revocation_reason : null,
             ],
         ]);
+    }
+
+    private function invalidCode(string $code): JsonResponse
+    {
+        $message = Certificate::codeFormatIssue($code);
+        return response()->json(['message' => $message, 'errors' => ['verification_code' => [$message]]], 422);
     }
 
     private function find(int $id): ?object

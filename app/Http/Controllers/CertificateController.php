@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\FeatureErrorPages;
 use App\Models\Certificate;
 use App\Services\CertificateService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -12,11 +13,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class CertificateController extends Controller
 {
     // PBI 14 - Penerbitan sertifikat oleh admin, pencabutan, Sertifikat Saya,
     // cetak sertifikat, unduh PDF, dan verifikasi publik.
+    use FeatureErrorPages;
 
     public function __construct(private CertificateService $certificates)
     {
@@ -75,7 +79,17 @@ class CertificateController extends Controller
             ]
         );
         // Persyaratan divalidasi ulang dan dikunci di CertificateService (dipakai juga oleh API).
-        $code = $this->certificates->issue((int) $data['enrollment_id'], auth()->id())->verification_code;
+        try {
+            $code = $this->certificates->issue((int) $data['enrollment_id'], auth()->id())->verification_code;
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            // Gagal membuat QR / menyimpan berkas / menulis database: transaksi sudah dibatalkan.
+            report($e);
+            return back()->withInput()->withErrors([
+                'enrollment_id' => 'Sertifikat gagal diterbitkan karena kendala sistem (pembuatan QR Code atau penyimpanan data). Tidak ada sertifikat yang dibuat. Silakan coba lagi.',
+            ]);
+        }
         return back()->with('success', 'Sertifikat dengan kode '.$code.' berhasil diterbitkan.');
     }
 
@@ -83,12 +97,17 @@ class CertificateController extends Controller
     {
         $data = $request->validate(
             ['reason' => 'required|string|max:2000'],
-            ['reason.required' => 'Alasan pencabutan wajib diisi.', 'reason.max' => 'Alasan pencabutan maksimal 2000 karakter.']
+            [
+                'reason.required' => 'Alasan pencabutan wajib diisi.',
+                'reason.string' => 'Alasan pencabutan harus berupa teks.',
+                'reason.max' => 'Alasan pencabutan maksimal 2000 karakter.',
+            ]
         );
-        $certificate = Certificate::findOrFail($id);
+        $certificate = Certificate::find($id);
+        $this->failUnless($certificate, 404, 'Sertifikat yang akan dicabut tidak ditemukan. Mungkin data sudah tidak tersedia.');
         // Pencabutan bersyarat (tidak bisa dua kali) ada di CertificateService.
         if (! $this->certificates->revoke($certificate, $data['reason'])) {
-            return back()->withErrors(['reason' => 'Sertifikat '.$certificate->verification_code.' sudah dicabut sebelumnya.']);
+            return back()->withInput()->withErrors(['reason' => 'Sertifikat '.$certificate->verification_code.' sudah dicabut sebelumnya.']);
         }
         return back()->with('success', 'Sertifikat '.$certificate->verification_code.' telah dicabut.');
     }
@@ -97,7 +116,9 @@ class CertificateController extends Controller
     {
         // Hanya mengatur tampilan sertifikat di profil publik; tidak memengaruhi
         // daftar Sertifikat Saya maupun hasil verifikasi publik.
-        $request->validate(['certificates_public' => 'nullable|boolean']);
+        $request->validate(['certificates_public' => 'nullable|boolean'], [
+            'certificates_public.boolean' => 'Pilihan tampilan sertifikat di profil publik tidak valid.',
+        ]);
         $visible = $request->boolean('certificates_public');
         auth()->user()->update(['certificates_public' => $visible]);
         return back()->with('success', $visible
@@ -120,52 +141,96 @@ class CertificateController extends Controller
     public function printCertificate(int $id)
     {
         $certificate = $this->certificates->detailQuery()->where('certificates.id', $id)->first();
-        abort_unless($certificate, 404, 'Sertifikat tidak ditemukan.');
+        $this->failUnless($certificate, 404, 'Sertifikat tidak ditemukan.');
         // Kepemilikan divalidasi di backend; ID dibandingkan sebagai integer karena
         // driver database dapat mengembalikan kolom angka sebagai string.
-        abort_unless(
+        $this->failUnless(
             auth()->user()->isAdmin() || (int) $certificate->user_id === (int) auth()->id(),
             403,
             'Anda hanya dapat mencetak sertifikat milik Anda.'
         );
-        // Sertifikat lama (sebelum fitur QR) atau yang berkas QR-nya hilang
-        // dibuatkan QR kembali, lalu path-nya disimpan.
-        if ($certificate->qr_path === null || !Storage::disk('public')->exists($certificate->qr_path)) {
-            $certificate->qr_path = $this->certificates->storeQr($certificate->verification_code);
-            Certificate::where('id', $certificate->id)->update(['qr_path' => $certificate->qr_path]);
+        try {
+            // Sertifikat lama (sebelum fitur QR) atau yang berkas QR-nya hilang
+            // dibuatkan QR kembali, lalu path-nya disimpan.
+            if ($certificate->qr_path === null || !Storage::disk('public')->exists($certificate->qr_path)) {
+                $certificate->qr_path = $this->certificates->storeQr($certificate->verification_code);
+                Certificate::where('id', $certificate->id)->update(['qr_path' => $certificate->qr_path]);
+            }
+            // QR disisipkan sebagai data URI agar selalu ikut tercetak / tersimpan ke PDF,
+            // tanpa bergantung pada symlink public/storage.
+            $svg = Storage::disk('public')->get($certificate->qr_path);
+            if ($svg === null) {
+                throw new \RuntimeException('Berkas QR Code '.$certificate->qr_path.' tidak dapat dibaca.');
+            }
+        } catch (Throwable $e) {
+            report($e);
+            return redirect($this->certificateHome())->withErrors([
+                'sertifikat' => 'Halaman cetak sertifikat '.$certificate->verification_code.' gagal disiapkan karena QR Code tidak dapat dibuat. Silakan coba lagi.',
+            ]);
         }
         $certificate->verify_url = Certificate::verifyUrl($certificate->verification_code);
-        // QR disisipkan sebagai data URI agar selalu ikut tercetak / tersimpan ke PDF,
-        // tanpa bergantung pada symlink public/storage.
-        $certificate->qr_data_uri = 'data:image/svg+xml;base64,'.base64_encode(Storage::disk('public')->get($certificate->qr_path));
+        $certificate->qr_data_uri = 'data:image/svg+xml;base64,'.base64_encode($svg);
         return view('certificates.print', compact('certificate'));
     }
 
     public function downloadPdf(int $id)
     {
         // Policy: hanya pemilik atau admin, dan sertifikat yang dicabut tidak dapat diunduh.
-        $model = Certificate::findOrFail($id);
-        Gate::authorize('download', $model);
+        $model = Certificate::find($id);
+        $this->failUnless($model, 404, 'Sertifikat tidak ditemukan.');
+        $decision = Gate::inspect('download', $model);
+        $this->failUnless($decision->allowed(), 403, $decision->message() ?: 'Anda tidak dapat mengunduh sertifikat ini.');
         $certificate = $this->certificates->detailQuery()->where('certificates.id', $model->id)->first();
-        abort_unless($certificate, 404, 'Sertifikat tidak ditemukan.');
+        $this->failUnless($certificate, 404, 'Data sertifikat tidak lengkap sehingga tidak dapat diunduh.');
         $certificate->verify_url = Certificate::verifyUrl($certificate->verification_code);
-        // QR PNG (ekstensi GD) sebagai data URI: dirender dompdf tanpa imagick
-        // dan tanpa mengakses berkas atau URL luar.
-        $certificate->qr_png = $this->qrPngDataUri($certificate->verification_code);
-        return Pdf::loadView('certificates.pdf', compact('certificate'))
-            ->setPaper('a4', 'landscape')
-            ->download('Sertifikat-'.$certificate->verification_code.'.pdf');
+        try {
+            // QR PNG (ekstensi GD) sebagai data URI: dirender dompdf tanpa imagick
+            // dan tanpa mengakses berkas atau URL luar.
+            $certificate->qr_png = $this->qrPngDataUri($certificate->verification_code);
+            return Pdf::loadView('certificates.pdf', compact('certificate'))
+                ->setPaper('a4', 'landscape')
+                ->download('Sertifikat-'.$certificate->verification_code.'.pdf');
+        } catch (Throwable $e) {
+            report($e);
+            return redirect($this->certificateHome())->withErrors([
+                'sertifikat' => 'Sertifikat PDF '.$certificate->verification_code.' gagal dibuat. Silakan coba lagi beberapa saat lagi atau gunakan menu Cetak.',
+            ]);
+        }
+    }
+
+    // GET /certificates/verify?code=...: form verifikasi tanpa JavaScript, juga untuk kode kosong.
+    public function verifyForm(Request $request)
+    {
+        if (! $request->has('code')) {
+            return view('certificates.verify', ['certificate' => null, 'code' => null, 'formatError' => null]);
+        }
+        $code = trim((string) $request->query('code'));
+        if (($issue = Certificate::codeFormatIssue($code)) !== null) {
+            return response()->view('certificates.verify', ['certificate' => null, 'code' => $code, 'formatError' => $issue], 422);
+        }
+        return redirect('/certificates/verify/'.rawurlencode($code));
     }
 
     public function verify(string $code)
     {
+        // Kode kosong/terlalu panjang/berkarakter tidak sah dijawab pesan khusus tanpa query database.
+        if (($issue = Certificate::codeFormatIssue($code)) !== null) {
+            return response()->view('certificates.verify', ['certificate' => null, 'code' => $code, 'formatError' => $issue], 422);
+        }
         $certificate = $this->certificates->detailQuery()->where('certificates.verification_code', $code)->first();
         // Collation MySQL umumnya tidak membedakan huruf besar/kecil maupun spasi di akhir;
         // kode harus identik persis dengan data tersimpan agar dianggap terdaftar.
         if ($certificate && !hash_equals($certificate->verification_code, $code)) {
             $certificate = null;
         }
-        return view('certificates.verify', ['certificate' => $certificate, 'code' => $code]);
+        return view('certificates.verify', ['certificate' => $certificate, 'code' => $code, 'formatError' => null]);
+    }
+
+    // Halaman tujuan bila berkas sertifikat gagal dibuat; tidak memakai back() agar tidak berputar
+    // kembali ke URL unduhan yang sama.
+    private function certificateHome(): string
+    {
+        return auth()->user()->isAdmin() ? '/admin/sertifikat' : '/sertifikat-saya';
     }
 
     private function enrollmentDetail(object $enrollment): array

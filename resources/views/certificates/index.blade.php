@@ -27,7 +27,7 @@
                 <p>Pengaturan ini tidak memengaruhi halaman Sertifikat Saya maupun hasil verifikasi publik sertifikat.</p>
             </div>
         </div>
-        <form method="post" action="/sertifikat-saya/visibilitas">
+        <form method="post" action="/sertifikat-saya/visibilitas" data-submit-once>
             @csrf
             <input type="hidden" name="certificates_public" value="{{ $publicVisibility ? 0 : 1 }}">
             <button class="cert-btn {{ $publicVisibility ? '' : 'is-primary' }}" type="submit">{{ $publicVisibility ? 'Sembunyikan dari profil publik' : 'Tampilkan di profil publik' }}</button>
@@ -43,12 +43,12 @@
     </div>
 
     {{-- Periksa kode sertifikat lain (dipindah dari dashboard). Membuka halaman verifikasi publik kode tersebut. --}}
-    <form class="auth-form cert-verify-inline" onsubmit="event.preventDefault(); var c=this.code.value.trim(); if(c) location.href='/certificates/verify/'+encodeURIComponent(c);">
+    <form class="auth-form cert-verify-inline" method="get" action="/certificates/verify">
         <label for="verify-code">Punya kode sertifikat lain? Periksa keasliannya</label>
         <div class="cert-verify-row">
             <div class="auth-input-wrap">
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M7 10h4M7 14h7M16.5 10v.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-                <input id="verify-code" name="code" type="text" placeholder="Contoh: LB-{{ now()->format('Y') }}-AB12C" autocomplete="off" required>
+                <input id="verify-code" name="code" type="text" placeholder="Contoh: LB-{{ now()->format('Y') }}-AB12C" autocomplete="off" required maxlength="{{ \App\Models\Certificate::CODE_MAX_LENGTH }}" pattern="\s*[A-Za-z0-9\-]+\s*" title="Kode hanya berisi huruf, angka, dan tanda hubung.">
             </div>
             <button class="cert-btn is-primary" type="submit">Periksa Keaslian →</button>
         </div>
@@ -110,4 +110,5 @@
     </div>
     @endif
 </section>
+@include('partials.submit-once')
 @endsection

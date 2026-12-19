@@ -34,8 +34,9 @@
                 'action' => '/materi/'.$material->id.'/catatan',
                 'id' => 'note-new',
                 'label' => 'Tambah catatan',
-                'value' => old('body'),
+                'value' => '',
                 'original' => '',
+                'formKey' => 'baru',
                 'submit' => 'Simpan Catatan',
                 // Draft autosave per pengguna & per materi (catatan baru).
                 'draftKey' => 'm'.$material->id.':baru',

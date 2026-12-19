@@ -101,4 +101,29 @@ class BookmarkApiTest extends TestCase
         $this->withHeaders($this->basicAuth($learner))->putJson("/api/v1/users/me/bookmarks/{$courseId}", [])->assertMethodNotAllowed();
         $this->withHeaders($this->basicAuth($learner))->patchJson("/api/v1/users/me/bookmarks/{$courseId}", [])->assertMethodNotAllowed();
     }
+
+    // ===== PBI 16: format error API v1 { message, errors } =====
+
+    public function test_error_api_bookmark_berformat_message_dan_errors(): void
+    {
+        $learner = User::factory()->create(['role' => 'pelajar']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $draft = $this->course('draft');
+
+        $this->postJson('/api/v1/users/me/bookmarks', ['courseId' => 1])
+            ->assertUnauthorized()->assertHeader('WWW-Authenticate')
+            ->assertExactJson(['message' => 'Kredensial API tidak valid.', 'errors' => []]);
+        $this->withHeaders($this->basicAuth($admin))->getJson('/api/v1/users/me/bookmarks')
+            ->assertForbidden()->assertExactJson(['message' => 'Anda tidak memiliki hak akses.', 'errors' => []]);
+        $this->withHeaders($this->basicAuth($learner))->postJson('/api/v1/users/me/bookmarks', ['courseId' => $draft])
+            ->assertNotFound()->assertExactJson(['message' => 'Kursus tidak ditemukan.', 'errors' => []]);
+        $this->withHeaders($this->basicAuth($learner))->getJson('/api/v1/users/me/bookmarks/999999')
+            ->assertNotFound()->assertExactJson(['message' => 'Kursus tidak ada di bookmark Anda.', 'errors' => [], 'bookmarked' => false]);
+        $this->withHeaders($this->basicAuth($learner))->postJson('/api/v1/users/me/bookmarks', ['courseId' => 'satu'])
+            ->assertUnprocessable()
+            ->assertExactJson(['message' => 'courseId harus berupa angka.', 'errors' => ['courseId' => ['courseId harus berupa angka.']]]);
+        $this->withHeaders($this->basicAuth($learner))->postJson('/api/v1/users/me/bookmarks', [])
+            ->assertUnprocessable()->assertJsonPath('message', 'courseId wajib diisi.');
+        $this->assertDatabaseCount('bookmarks', 0);
+    }
 }
