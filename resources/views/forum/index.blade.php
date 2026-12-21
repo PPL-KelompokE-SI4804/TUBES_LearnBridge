@@ -266,6 +266,70 @@
         box-sizing: border-box !important;
     }
 
+    /* Pagination Custom (Mencegah SVG panah raksasa bawaan Laravel) */
+    .fm-pagination nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .fm-pagination nav > div:first-child {
+        display: none;
+    }
+    .fm-pagination nav > div:last-child {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .fm-pagination p {
+        margin: 0;
+        font-size: 13px;
+        color: #5a7184;
+    }
+    .fm-pagination svg {
+        width: 16px !important;
+        height: 16px !important;
+        display: inline-block;
+        vertical-align: middle;
+    }
+    .fm-pagination span[aria-current="page"] > span,
+    .fm-pagination a,
+    .fm-pagination span[aria-disabled="true"] > span {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 34px;
+        height: 34px;
+        padding: 0 10px;
+        margin: 0 2px;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        border: 1px solid #d5e0e8;
+        background: #ffffff;
+        color: #122f4b;
+        box-sizing: border-box;
+    }
+    .fm-pagination span[aria-current="page"] > span {
+        background: #122f4b;
+        border-color: #122f4b;
+        color: #ffffff;
+    }
+    .fm-pagination a:hover {
+        background: #eef6f7;
+        border-color: #1c9c9a;
+        color: #0f5e59;
+    }
+    .fm-pagination span[aria-disabled="true"] > span {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+
     /* Custom Modal Konfirmasi Hapus */
     .lb-modal-backdrop {
         position: fixed;
@@ -508,7 +572,7 @@
             </table>
         </div>
 
-        <div style="padding:20px 24px;">
+        <div class="fm-pagination" style="padding:20px 24px;">
             {{ $threads->links() }}
         </div>
     @endif
