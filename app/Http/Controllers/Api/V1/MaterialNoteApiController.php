@@ -13,6 +13,8 @@ use Illuminate\Http\Request;
 // sehingga catatan orang lain dijawab 404 (keberadaannya tidak dibocorkan).
 class MaterialNoteApiController extends Controller
 {
+    private const NOTE_NOT_FOUND = 'Catatan tidak ditemukan.';
+
     // POST /materials/{materialId}/notes
     public function storeForMaterial(Request $request, int $materialId): JsonResponse
     {
@@ -64,7 +66,7 @@ class MaterialNoteApiController extends Controller
     {
         $note = $this->mine($request)->find($id);
         if (! $note) {
-            return response()->json(['message' => 'Catatan tidak ditemukan.'], 404);
+            return response()->json(['message' => self::NOTE_NOT_FOUND], 404);
         }
 
         return response()->json(['data' => $this->serialize($note)]);
@@ -75,7 +77,7 @@ class MaterialNoteApiController extends Controller
     {
         $note = $this->mine($request)->find($id);
         if (! $note) {
-            return response()->json(['message' => 'Catatan tidak ditemukan.'], 404);
+            return response()->json(['message' => self::NOTE_NOT_FOUND], 404);
         }
         $data = $request->validate(MaterialNote::bodyRules(), MaterialNote::bodyMessages());
         $note->update(['body' => $data['body']]);
@@ -91,7 +93,7 @@ class MaterialNoteApiController extends Controller
     {
         $note = $this->mine($request)->find($id);
         if (! $note) {
-            return response()->json(['message' => 'Catatan tidak ditemukan.'], 404);
+            return response()->json(['message' => self::NOTE_NOT_FOUND], 404);
         }
         $note->delete();
 

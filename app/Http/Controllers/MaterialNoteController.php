@@ -17,6 +17,8 @@ class MaterialNoteController extends Controller
     // PBI 15 - Catatan belajar pribadi pelajar.
     use FeatureErrorPages;
 
+    private const DATE_TIME_FORMAT = 'd M Y, H:i';
+
     private $filterOptions = null;
 
     public function index(Request $request)
@@ -79,7 +81,7 @@ class MaterialNoteController extends Controller
             }
         }
 
-        $lines = ['CATATAN BELAJAR - LearnBridge', 'Pemilik     : '.$owner, 'Diekspor    : '.now()->format('d M Y, H:i')];
+        $lines = ['CATATAN BELAJAR - LearnBridge', 'Pemilik     : '.$owner, 'Diekspor    : '.now()->format(self::DATE_TIME_FORMAT)];
         if ($search !== '') $lines[] = 'Pencarian   : '.$search;
         $lines[] = 'Jumlah      : '.$notes->count().' catatan';
         $lines[] = str_repeat('=', 60);
@@ -93,8 +95,8 @@ class MaterialNoteController extends Controller
             $lines[] = '';
             $lines[] = ($index + 1).'. '.$note->material_title.($note->is_pinned ? ' [PIN]' : '');
             $lines[] = '   Program : '.($note->program_type === 'bootcamp' ? 'Bootcamp' : 'Kursus').' - '.($note->program_title ?? '-');
-            $lines[] = '   Dibuat  : '.$created->format('d M Y, H:i');
-            if ($updated && $updated->gt($created)) $lines[] = '   Diubah  : '.$updated->format('d M Y, H:i');
+            $lines[] = '   Dibuat  : '.$created->format(self::DATE_TIME_FORMAT);
+            if ($updated && $updated->gt($created)) $lines[] = '   Diubah  : '.$updated->format(self::DATE_TIME_FORMAT);
             $lines[] = '';
             foreach (preg_split('/\r\n|\r|\n/', $note->body) as $bodyLine) {
                 $lines[] = '   '.$bodyLine;

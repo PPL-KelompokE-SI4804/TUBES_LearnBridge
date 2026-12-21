@@ -14,12 +14,14 @@ use Illuminate\Support\Facades\Storage;
 
 class AnnouncementController extends Controller
 {
+    private const INSTITUTION_NOT_FOUND_MESSAGE = 'Profil institusi tidak ditemukan.';
+
     public function storeForInstitution(StoreAnnouncementRequest $request): JsonResponse
     {
-        $institution = $this->institutionFor($request);
-        if (! $institution) {
-            return response()->json(['message' => 'Profil institusi tidak ditemukan.'], 404);
-        }
+        // $institution = $this->institutionFor($request);
+        // if (! $institution) {
+        //     return $this->institutionNotFoundResponse();
+        // }
 
         $data = $request->validated();
         if ($request->hasFile('image')) {
@@ -81,7 +83,7 @@ class AnnouncementController extends Controller
     {
         $institution = $this->institutionFor($request);
         if (! $institution) {
-            return response()->json(['message' => 'Profil institusi tidak ditemukan.'], 404);
+            return $this->institutionNotFoundResponse();
         }
 
         $announcements = $this->institutionAnnouncements($institution, $request)
@@ -116,7 +118,7 @@ class AnnouncementController extends Controller
     {
         $institution = $this->institutionFor($request);
         if (! $institution) {
-            return response()->json(['message' => 'Profil institusi tidak ditemukan.'], 404);
+            return $this->institutionNotFoundResponse();
         }
 
         $announcement = $this->institutionAnnouncements($institution, $request)->find($id);
@@ -181,7 +183,7 @@ class AnnouncementController extends Controller
     {
         $institution = $this->institutionFor($request);
         if (! $institution) {
-            return response()->json(['message' => 'Profil institusi tidak ditemukan.'], 404);
+            return $this->institutionNotFoundResponse();
         }
 
         $announcement = $this->institutionAnnouncements($institution, $request)->find($id);
@@ -206,7 +208,7 @@ class AnnouncementController extends Controller
     {
         $institution = $this->institutionFor($request);
         if (! $institution) {
-            return response()->json(['message' => 'Profil institusi tidak ditemukan.'], 404);
+            return $this->institutionNotFoundResponse();
         }
 
         $announcement = $this->institutionAnnouncements($institution, $request)->find($id);
@@ -235,6 +237,11 @@ class AnnouncementController extends Controller
         }
 
         return response()->json(['message' => 'Pengumuman platform berhasil dihapus.']);
+    }
+
+    private function institutionNotFoundResponse(): JsonResponse
+    {
+        return response()->json(['message' => self::INSTITUTION_NOT_FOUND_MESSAGE], 404);
     }
 
     private function institutionFor(Request $request): ?Institution
