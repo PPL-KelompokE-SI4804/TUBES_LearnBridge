@@ -153,10 +153,12 @@ Route::prefix('v1')->middleware([FeatureApiErrors::class, 'api.basic'])->group(f
 
         Route::post('/materials/{materialId}/notes', [MaterialNoteApiController::class, 'storeForMaterial'])->whereNumber('materialId');
         Route::get('/materials/{materialId}/notes', [MaterialNoteApiController::class, 'indexForMaterial'])->whereNumber('materialId');
-        Route::get('/users/me/material-notes', [MaterialNoteApiController::class, 'indexMine']);
-        Route::get('/users/me/material-notes/{id}', [MaterialNoteApiController::class, 'showMine'])->whereNumber('id');
-        Route::patch('/users/me/material-notes/{id}', [MaterialNoteApiController::class, 'updateMine'])->whereNumber('id');
-        Route::delete('/users/me/material-notes/{id}', [MaterialNoteApiController::class, 'destroyMine'])->whereNumber('id');
+        Route::prefix('/users/me/material-notes')->group(function () {
+            Route::get('/', [MaterialNoteApiController::class, 'indexMine']);
+            Route::get('/{id}', [MaterialNoteApiController::class, 'showMine'])->whereNumber('id');
+            Route::patch('/{id}', [MaterialNoteApiController::class, 'updateMine'])->whereNumber('id');
+            Route::delete('/{id}', [MaterialNoteApiController::class, 'destroyMine'])->whereNumber('id');
+        });
 
         Route::post('/users/me/bookmarks', [BookmarkApiController::class, 'store']);
         Route::get('/users/me/bookmarks', [BookmarkApiController::class, 'index']);

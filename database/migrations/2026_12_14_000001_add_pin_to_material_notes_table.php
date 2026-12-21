@@ -22,9 +22,20 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (Schema::getConnection()->getDriverName() === 'mysql' && ! Schema::hasIndex('material_notes', ['user_id'])) {
+            Schema::table('material_notes', function (Blueprint $table) {
+                $table->index('user_id');
+            });
+        }
+
         Schema::table('material_notes', function (Blueprint $table) {
-            $table->dropIndex('material_notes_user_pinned_index');
-            $table->dropColumn(['is_pinned', 'pinned_at']);
+            if (Schema::hasIndex('material_notes', 'material_notes_user_pinned_index')) {
+                $table->dropIndex('material_notes_user_pinned_index');
+            }
+            $drop = array_values(array_filter(['is_pinned', 'pinned_at'], fn (string $col) => Schema::hasColumn('material_notes', $col)));
+            if ($drop !== []) {
+                $table->dropColumn($drop);
+            }
         });
     }
 };

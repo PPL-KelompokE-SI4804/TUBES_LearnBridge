@@ -23,9 +23,19 @@ return new class extends Migration {
 
     public function down(): void
     {
+        if (Schema::getConnection()->getDriverName() === 'mysql' && ! Schema::hasIndex('reports', ['user_id'])) {
+            Schema::table('reports', function (Blueprint $table) {
+                $table->index('user_id');
+            });
+        }
+
         Schema::table('reports', function (Blueprint $table) {
-            $table->dropIndex('reports_active_duplicate_lookup_index');
-            $table->dropIndex(['priority']);
+            if (Schema::hasIndex('reports', 'reports_active_duplicate_lookup_index')) {
+                $table->dropIndex('reports_active_duplicate_lookup_index');
+            }
+            if (Schema::hasIndex('reports', ['priority'])) {
+                $table->dropIndex(['priority']);
+            }
             $table->dropColumn([
                 'priority',
                 'admin_notes',
