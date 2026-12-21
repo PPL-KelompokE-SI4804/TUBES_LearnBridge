@@ -2,7 +2,6 @@
 
 namespace Tests\Browser;
 
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
@@ -14,8 +13,10 @@ class ExampleTest extends DuskTestCase
     public function test_basic_example(): void
     {
         $this->browse(function (Browser $browser) {
+            // Halaman awal LearnBridge mengarahkan tamu ke /login (bukan halaman welcome bawaan Laravel).
             $browser->visit('/')
-                ->waitForText("Let's get started");
+                ->assertPathIs('/login')
+                ->waitForText('Masuk ke akunmu');
         });
     }
 }

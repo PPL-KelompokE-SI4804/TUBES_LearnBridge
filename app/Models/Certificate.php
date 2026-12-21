@@ -2,50 +2,33 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToUser;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Certificate extends Model
 {
+    use BelongsToUser;
+
     // PBI 14 - Nilai kolom status. revoked_at tetap menjadi penanda utama pencabutan.
     public const STATUS_ACTIVE = 'aktif';
     public const STATUS_REVOKED = 'dicabut';
 
+    // Batas & format kode verifikasi yang diterima halaman verifikasi dan API (huruf, angka, tanda hubung).
+    // Sengaja longgar agar kode lama di luar pola LB-YYYY-XXXXX tetap dapat diverifikasi.
+    public const CODE_MAX_LENGTH = 64;
+
     protected $fillable = [
-        'user_id',
-        'program_type',
-        'program_id',
-        'verification_code',
-        'qr_path',
-        'status',
-        'issued_by',
-        'issued_at',
-        'revoked_at',
-        'revocation_reason',
+        'user_id', 'program_type', 'program_id', 'verification_code', 'qr_path', 'status',
+        'issued_by', 'issued_at', 'revoked_at', 'revocation_reason',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'issued_at' => 'datetime',
-            'revoked_at' => 'datetime',
-        ];
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
+    protected $casts = ['issued_at' => 'datetime', 'revoked_at' => 'datetime'];
 
     // URL verifikasi publik yang dituju QR Code sertifikat.
     public static function verifyUrl(string $code): string
     {
         return url('/certificates/verify/'.rawurlencode($code));
     }
-
-    // Batas & format kode verifikasi yang diterima halaman verifikasi dan API (huruf, angka, tanda hubung).
-    // Sengaja longgar agar kode lama di luar pola LB-YYYY-XXXXX tetap dapat diverifikasi.
-    public const CODE_MAX_LENGTH = 64;
 
     // Mengembalikan pesan kesalahan bila kode kosong/salah format, atau null bila formatnya dapat diperiksa.
     public static function codeFormatIssue(?string $code): ?string
